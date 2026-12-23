@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:aqim/core/asset_image.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Plays the logo coming to its feet over the app, then gets out of the way.
@@ -45,12 +45,9 @@ class _IntroGateState extends State<IntroGate>
   }
 
   Future<void> _begin() async {
-    final bytes = await rootBundle.load('assets/images/logo.png');
-    final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    if (!mounted) return frame.image.dispose();
-    setState(() => _logo = frame.image);
+    final logo = await decodeAsset('assets/images/logo.png');
+    if (!mounted) return logo.dispose();
+    setState(() => _logo = logo);
     await _controller.forward().orCancel.catchError((Object _) {});
   }
 

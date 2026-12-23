@@ -11,7 +11,7 @@ class SkyTimeline {
     required this.end,
     required this.rise,
     required this.set,
-    required this.stops,
+    required this.dark,
   });
 
   factory SkyTimeline.at(DateTime now, Place place, Settings settings) {
@@ -33,9 +33,7 @@ class SkyTimeline {
       end: today[Salah.isha],
       rise: today.sunrise,
       set: today[Salah.maghrib],
-      stops: [
-        for (final salah in Salah.values) (salah: salah, at: today[salah]),
-      ],
+      dark: today[Salah.isha],
     );
   }
 
@@ -48,11 +46,7 @@ class SkyTimeline {
       end: end,
       rise: start,
       set: end,
-      stops: [
-        (salah: Salah.maghrib, at: start),
-        (salah: Salah.isha, at: evening[Salah.isha]),
-        (salah: Salah.fajr, at: end),
-      ],
+      dark: evening[Salah.isha],
     );
   }
 
@@ -63,7 +57,9 @@ class SkyTimeline {
   /// When the sun or moon crosses the horizon.
   final DateTime rise;
   final DateTime set;
-  final List<({Salah salah, DateTime at})> stops;
+
+  /// When the last evening light is gone.
+  final DateTime dark;
 
   /// 0 at [start], 1 at [end].
   double fraction(DateTime time) =>
@@ -75,6 +71,20 @@ class SkyTimeline {
     final seconds = fraction * end.difference(start).inSeconds;
     final up = seconds - rise.difference(start).inSeconds;
     return sin(pi * up / set.difference(rise).inSeconds);
+  }
+
+  /// How lit the sky is: 1 at noon, 0 at sunrise and sunset, -0.4 in night.
+  double light(DateTime now) {
+    const night = -0.4;
+    if (isNight) {
+      final dusk = now.difference(start).inSeconds;
+      return night * (dusk / dark.difference(start).inSeconds).clamp(0.0, 1.0);
+    }
+    if (now.isBefore(rise)) {
+      final left = rise.difference(now).inSeconds;
+      return night * left / rise.difference(start).inSeconds;
+    }
+    return elevation(fraction(now));
   }
 
   @override

@@ -28,6 +28,7 @@ flutter:
   assets:
     - assets/data/
     - assets/images/
+    - assets/sky/
   fonts:
     - family: Alexandria
       fonts:

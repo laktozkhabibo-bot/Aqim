@@ -34,4 +34,6 @@ installed release.
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for
   newer versions at https://hadeethenc.com/en/check/ar/v1.8.0
 - Towns: GeoNames, CC BY 4.0. Address search: © OpenStreetMap contributors
+- Village photo: generated with Canva; `tool/prepare_sky.py PHOTO` cuts out its sky and makes the
+  clouds in `assets/sky`
 - Prayer times: `adhan_dart` (MIT). Fonts: Alexandria, Amiri (OFL 1.1)

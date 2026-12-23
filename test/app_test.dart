@@ -128,6 +128,16 @@ Future<void> _pump(
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Pictures decode outside the fake clock, one await at a time.
+Future<void> _decodePhotos(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await tester.pump();
+  }
+}
+
 /// With SHOTS=1, writes a screenshot for review.
 Future<void> _shoot(WidgetTester tester, String name) async {
   if (Platform.environment['SHOTS'] != '1') return;
@@ -283,6 +293,7 @@ void main() {
   ]) {
     testWidgets('the sky draws at $name', (tester) async {
       await _pump(tester, FakeSystem(), now: now);
+      await _decodePhotos(tester);
       await tester.pump(const Duration(seconds: 3));
       expect(tester.takeException(), isNull);
       await _shoot(tester, 'sky-$name');
@@ -311,6 +322,7 @@ void main() {
     for (final scale in [1.0, 1.6]) {
       testWidgets('all screens fit ${device.key} at ${scale}x', (tester) async {
         await _pump(tester, FakeSystem(), size: device.value, textScale: scale);
+        await _decodePhotos(tester);
         for (final screen in screens.entries) {
           final page = screen.value();
           if (page != null) {

@@ -150,8 +150,9 @@ class NextPrayerHeader extends ConsumerWidget {
         const SizedBox(height: 12),
         SkyScene(
           timeline: SkyTimeline.at(now, place, settings),
+          today: calculateDay(now, place, settings),
           now: now,
-          next: next.salah,
+          next: next,
         ),
       ],
     );
