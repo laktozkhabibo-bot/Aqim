@@ -1,0 +1,149 @@
+package com.aqim.aqim
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.util.Log
+import com.aqim.aqim.adhan.AlarmScheduler
+import com.aqim.aqim.adhan.AlarmStore
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.IOException
+
+class MainActivity : FlutterActivity() {
+    private lateinit var permissions: Permissions
+    private lateinit var compass: Compass
+    private val store by lazy { AlarmStore(this) }
+    private var pendingPick: MethodChannel.Result? = null
+    private var pendingFajr = false
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        permissions = Permissions(this)
+        compass = Compass(this)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "aqim/system").setMethodCallHandler(::handle)
+        EventChannel(messenger, "aqim/compass").setStreamHandler(compass)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "schedule" -> {
+                store.saveSchedule(
+                    call.argument<String>("times") ?: "",
+                    call.argument<String>("city") ?: "",
+                    call.argument<Int>("lockMinutes") ?: 20,
+                )
+                AlarmScheduler.scheduleNext(applicationContext)
+                result.success(null)
+            }
+            "test" -> {
+                AlarmScheduler.scheduleTest(applicationContext, call.argument<Int>("prayer") ?: 1, 10_000)
+                result.success(null)
+            }
+            "permissions" -> result.success(permissions.status())
+            "request" -> {
+                permissions.request(call.argument<String>("name") ?: "")
+                result.success(null)
+            }
+            "hasCompass" -> result.success(compass.isAvailable)
+            "sounds" -> result.success(sounds())
+            "pickSound" -> pickSound(call.argument<Boolean>("fajr") ?: false, result)
+            "clearSound" -> {
+                store.customSound(call.argument<Boolean>("fajr") ?: false).delete()
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun sounds(): Map<String, Any?> = mapOf(
+        "regular" to store.soundName(false),
+        "fajr" to store.soundName(true),
+        "bundledRegular" to hasRaw("adhan"),
+        "bundledFajr" to hasRaw("adhan_fajr"),
+    )
+
+    private fun hasRaw(name: String) = resources.getIdentifier(name, "raw", packageName) != 0
+
+    private fun pickSound(fajr: Boolean, result: MethodChannel.Result) {
+        pendingPick?.success(false)
+        pendingPick = result
+        pendingFajr = fajr
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("audio/*")
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, PICK_SOUND)
+        } catch (e: ActivityNotFoundException) {
+            pendingPick = null
+            result.error("no_picker", e.message, null)
+        }
+    }
+
+    @Deprecated("FlutterActivity still routes results here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_SOUND) return
+        val result = pendingPick ?: return
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(false)
+            return
+        }
+        val fajr = pendingFajr
+        Thread {
+            val saved = copySound(uri, fajr)
+            runOnUiThread {
+                if (saved) result.success(true) else result.error("bad_sound", null, null)
+            }
+        }.start()
+    }
+
+    /** Copies to a side file and proves it plays before replacing the current adhan. */
+    private fun copySound(uri: Uri, fajr: Boolean): Boolean {
+        val target = store.customSound(fajr)
+        val draft = File(target.path + ".new")
+        return try {
+            contentResolver.openInputStream(uri)?.use { input ->
+                draft.outputStream().use { input.copyTo(it) }
+            } ?: return false
+            val probe = MediaPlayer()
+            try {
+                probe.setDataSource(draft.path)
+                probe.prepare()
+            } finally {
+                probe.release()
+            }
+            store.saveSoundName(fajr, displayName(uri))
+            draft.renameTo(target)
+        } catch (e: IOException) {
+            Log.w("Aqim", "Rejected adhan file", e)
+            draft.delete()
+            false
+        } catch (e: SecurityException) {
+            Log.w("Aqim", "Cannot read adhan file", e)
+            draft.delete()
+            false
+        }
+    }
+
+    private fun displayName(uri: Uri): String =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: "ملف صوتي"
+
+    private companion object {
+        const val PICK_SOUND = 21
+    }
+}

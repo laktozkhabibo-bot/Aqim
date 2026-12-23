@@ -1,0 +1,245 @@
+import 'package:aqim/core/format.dart';
+import 'package:aqim/core/theme.dart';
+import 'package:aqim/core/widgets.dart';
+import 'package:aqim/data/hadith.dart';
+import 'package:aqim/data/prayer_calculator.dart';
+import 'package:aqim/data/providers.dart';
+import 'package:aqim/features/day_arc.dart';
+import 'package:aqim/features/hadith_screen.dart';
+import 'package:aqim/features/istighfar_screen.dart';
+import 'package:aqim/features/permits_screen.dart';
+import 'package:aqim/features/settings_screen.dart';
+import 'package:aqim/features/tasbih_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hijri/hijri_calendar.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Opens [page] on top of the tabs.
+Future<void> push(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => PageBody(
+    children: [
+      const _TopBar(),
+      const _PermitWarning(),
+      const NextPrayerHeader(),
+      const SizedBox(height: 28),
+      const _HadithOfDay(),
+      const SizedBox(height: 14),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _Shortcut(
+                title: 'المسبحة',
+                detail: 'سبِّح وعدَّ تسبيحك',
+                icon: Icons.touch_app_outlined,
+                onTap: () => push(context, const TasbihScreen()),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: _Shortcut(
+                title: 'سيد الاستغفار',
+                detail: 'صباحًا ومساءً',
+                icon: Icons.volunteer_activism_outlined,
+                onTap: () => push(context, const IstighfarScreen()),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _TopBar extends ConsumerWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(clockProvider)();
+    HijriCalendar.setLocal('ar');
+    final hijri = HijriCalendar.fromDate(today);
+    return Row(
+      children: [
+        Image.asset('assets/images/logo.png', height: 52, semanticLabel: 'أقم'),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${hijri.hDay} ${hijri.longMonthName} ${hijri.hYear}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              Muted(formatDay(today)),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'الإعدادات',
+          onPressed: () => push(context, const SettingsScreen()),
+          icon: const Icon(Icons.tune),
+        ),
+      ],
+    );
+  }
+}
+
+class _PermitWarning extends ConsumerWidget {
+  const _PermitWarning();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ready = ref.watch(permitsProvider).value?.ready ?? true;
+    if (ready) return const SizedBox(height: 20);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Panel(
+        color: AqimColors.raised,
+        onTap: () => push(context, const PermitsScreen()),
+        child: const Row(
+          children: [
+            Icon(Icons.notifications_off_outlined, color: AqimColors.alert),
+            SizedBox(width: 14),
+            Expanded(child: Text('الأذان قد لا يظهر. أكمل الأذونات الناقصة.')),
+            Icon(Icons.chevron_right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The countdown and the day's arc.
+class NextPrayerHeader extends ConsumerWidget {
+  const NextPrayerHeader({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final place = settings.place;
+    if (place == null) return const SizedBox.shrink();
+    final now = ref.watch(nowProvider).value ?? ref.watch(clockProvider)();
+    final next = nextPrayer(now, place, settings);
+    final sameDay = next.at.day == now.day;
+    final day = calculateDay(now, place, settings);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Muted('${next.salah.labelOn(next.at)} ${formatTime(next.at)}، بعد'),
+        Text(
+          formatCountdown(next.at.difference(now)),
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(
+            fontSize: 56,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 12),
+        DayArc(day: day, now: now, next: sameDay ? next.salah : null),
+      ],
+    );
+  }
+}
+
+class _HadithOfDay extends ConsumerWidget {
+  const _HadithOfDay();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final collection = ref.watch(hadithsProvider);
+    return switch (collection) {
+      AsyncData(:final value) => _HadithCard(
+        collection: value,
+        index: value.indexFor(ref.watch(clockProvider)()),
+      ),
+      AsyncError() => const Panel(child: Muted('تعذّر فتح ملف الأحاديث.')),
+      _ => const Panel(child: SizedBox(height: 160)),
+    };
+  }
+}
+
+class _HadithCard extends StatelessWidget {
+  const _HadithCard({required this.collection, required this.index});
+  final HadithCollection collection;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final hadith = collection.items[index];
+    return Panel(
+      onTap: () => push(
+        context,
+        HadithScreen(collection: collection, initialIndex: index),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'حديث اليوم',
+            style: TextStyle(
+              color: AqimColors.dawn,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hadith.text,
+            maxLines: 6,
+            overflow: TextOverflow.ellipsis,
+            style: scriptureStyle.copyWith(fontSize: 21),
+          ),
+          const SizedBox(height: 10),
+          Muted('${hadith.grade} · ${hadith.attribution}'),
+          const SizedBox(height: 6),
+          const Text(
+            'اقرأ الشرح',
+            style: TextStyle(
+              color: AqimColors.dawn,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.title,
+    required this.detail,
+    required this.icon,
+    required this.onTap,
+  });
+  final String title;
+  final String detail;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AqimColors.dawn, size: 28),
+        const SizedBox(height: 14),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        Muted(detail),
+      ],
+    ),
+  );
+}

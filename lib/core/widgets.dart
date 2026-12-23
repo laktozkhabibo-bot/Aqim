@@ -1,0 +1,56 @@
+import 'package:aqim/core/theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Scrolls, and keeps lines readable on wide screens.
+class PageBody extends StatelessWidget {
+  const PageBody({required this.children, this.maxWidth = 680, super.key});
+  final List<Widget> children;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final spare = (box.maxWidth - maxWidth) / 2;
+        final side = spare > 20 ? spare : 20.0;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 12, side, 32),
+          children: children,
+        );
+      },
+    ),
+  );
+}
+
+/// A raised surface for content that opens or stands alone.
+class Panel extends StatelessWidget {
+  const Panel({required this.child, this.onTap, this.color, super.key});
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? AqimColors.deep,
+    borderRadius: BorderRadius.circular(20),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.all(20), child: child),
+    ),
+  );
+}
+
+/// Quiet secondary text.
+class Muted extends StatelessWidget {
+  const Muted(this.text, {this.align, super.key});
+  final String text;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: align,
+    style: const TextStyle(color: AqimColors.muted, fontSize: 14, height: 1.6),
+  );
+}
