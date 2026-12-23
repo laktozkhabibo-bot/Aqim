@@ -23,12 +23,27 @@ class LocateException implements Exception {
 
 /// One row of the bundled city list.
 class City {
-  const City(this.arabic, this.latin, this.country, this.lat, this.lon);
+  const City(
+    this.arabic,
+    this.latin,
+    this.country,
+    this.lat,
+    this.lon, {
+    this._arabicKey,
+    this._latinKey,
+  });
   final String arabic;
   final String latin;
   final String country;
   final double lat;
   final double lon;
+  final String? _arabicKey;
+  final String? _latinKey;
+
+  /// Search forms, prepared off the UI thread: folding 88,000 names on every
+  /// keystroke freezes slow phones.
+  String get arabicKey => _arabicKey ?? foldArabic(arabic);
+  String get latinKey => _latinKey ?? latin.toLowerCase();
 
   String get name => arabic.isEmpty ? latin : arabic;
 }
@@ -44,14 +59,14 @@ class Gazetteer {
   List<Place> search(String query, {int limit = 30}) {
     final needle = foldArabic(query);
     if (needle.length < 2) return const [];
+    final withArticle = 'ال$needle';
     final starts = <City>[];
     final contains = <City>[];
     for (final city in cities) {
-      final arabic = foldArabic(city.arabic);
-      final latin = city.latin.toLowerCase();
+      final arabic = city.arabicKey;
       if (arabic.startsWith(needle) ||
-          arabic.startsWith('ال$needle') ||
-          latin.startsWith(needle)) {
+          arabic.startsWith(withArticle) ||
+          city.latinKey.startsWith(needle)) {
         starts.add(city);
         if (starts.length >= limit) break;
       } else if (contains.length < limit && arabic.contains(needle)) {
@@ -62,12 +77,18 @@ class Gazetteer {
   }
 
   /// The town closest to a point, used to name a GPS fix without internet.
-  City nearest(double lat, double lon) => cities.reduce(
-    (a, b) =>
-        distanceKm(lat, lon, a.lat, a.lon) <= distanceKm(lat, lon, b.lat, b.lon)
-        ? a
-        : b,
-  );
+  City nearest(double lat, double lon) {
+    var best = cities.first;
+    var bestKm = double.infinity;
+    for (final city in cities) {
+      final km = distanceKm(lat, lon, city.lat, city.lon);
+      if (km < bestKm) {
+        best = city;
+        bestKm = km;
+      }
+    }
+    return best;
+  }
 
   Place _place(City city) => Place(
     name: '${city.name}، ${countries[city.country] ?? city.country}',
@@ -93,7 +114,15 @@ Gazetteer _parse(Uint8List packed) {
         final lat,
         final lon,
       ])
-        City(arabic, latin, country, double.parse(lat), double.parse(lon)),
+        City(
+          arabic,
+          latin,
+          country,
+          double.parse(lat),
+          double.parse(lon),
+          arabicKey: foldArabic(arabic),
+          latinKey: latin.toLowerCase(),
+        ),
   ];
   return Gazetteer(cities, countries);
 }

@@ -21,6 +21,22 @@ final systemProvider = Provider<AqimSystem>((ref) => AndroidSystem());
 /// The current time; tests replace it.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+typedef ScheduleEncoder = Future<String> Function(
+  DateTime now,
+  Place place,
+  Settings settings,
+);
+
+/// Computes the 400-day schedule off the UI thread; tests run it inline.
+final scheduleEncoderProvider = Provider<ScheduleEncoder>(
+  (ref) =>
+      (now, place, settings) =>
+          compute(_encode, (now: now, place: place, settings: settings)),
+);
+
+String _encode(({DateTime now, Place place, Settings settings}) input) =>
+    encodeSchedule(input.now, input.place, input.settings);
+
 final gazetteerProvider = Provider<Future<Gazetteer>>((ref) => loadGazetteer());
 
 final placeFinderProvider = Provider<PlaceFinder>(
@@ -72,7 +88,14 @@ class SettingsNotifier extends Notifier<Settings> {
   Future<void> syncAlarms() async {
     final place = state.place;
     if (place == null) return;
-    final times = encodeSchedule(ref.read(clockProvider)(), place, state);
+    final settings = state;
+    final times = await ref.read(scheduleEncoderProvider)(
+      ref.read(clockProvider)(),
+      place,
+      settings,
+    );
+    // A newer change is already computing its own schedule.
+    if (!identical(settings, state)) return;
     await ref.read(systemProvider).schedule(times, place.name);
   }
 

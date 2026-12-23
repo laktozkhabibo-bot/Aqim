@@ -6,6 +6,7 @@ import 'package:aqim/app.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/models.dart';
 import 'package:aqim/data/places.dart';
+import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/hadith_screen.dart';
@@ -95,6 +96,9 @@ Future<void> _pump(
         preferencesProvider.overrideWithValue(preferences),
         systemProvider.overrideWithValue(system),
         clockProvider.overrideWithValue(() => DateTime(2027, 1, 7, 13, 40)),
+        scheduleEncoderProvider.overrideWithValue(
+          (now, place, settings) async => encodeSchedule(now, place, settings),
+        ),
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
       ],

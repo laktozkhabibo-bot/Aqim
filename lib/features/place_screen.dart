@@ -80,7 +80,10 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
     }
   }
 
+  /// Waits for a pause in typing before searching.
   Future<void> _searchTowns(String text) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!mounted || _query.text != text) return;
     final towns = await ref.read(placeFinderProvider).searchTowns(text);
     if (mounted && _query.text == text) setState(() => _results = towns);
   }

@@ -1,5 +1,6 @@
 package com.aqim.aqim.adhan
 
+import android.app.Activity
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -59,12 +60,19 @@ class AdhanService : Service() {
         val next = intent?.toSession() ?: store.session
         // Android requires the notification even when there is nothing left to do.
         goForeground(next?.prayer ?: 0)
+        val active = session
         if (next == null || next.endAt <= System.currentTimeMillis()) {
-            finish()
-            return START_NOT_STICKY
+            // Only this start is stale: a newer prayer may be running or queued.
+            if (active == null) {
+                store.session = null
+                stopSelf(startId)
+            }
+            return START_STICKY
         }
-        begin(next)
-        return START_REDELIVER_INTENT
+        // A repeated start must not restart the page or cut the adhan.
+        if (active == null || next.startAt > active.startAt) begin(next)
+        // Sticky, not redelivered: after a kill, the stored session is the truth.
+        return START_STICKY
     }
 
     private fun begin(next: Session) {
@@ -98,8 +106,15 @@ class AdhanService : Service() {
         }
         player.setPaused(inCall)
         val hidden = inCall || SystemClock.elapsedRealtime() < hiddenUntil
-        if (hidden) overlay?.hide() else showOverlay()
-        if (!hidden) reclaimScreen()
+        if (hidden) {
+            overlay?.hide()
+            // The activity must not cover the call or the emergency dialer either.
+            if (activityInFront) (lockView?.context as? Activity)?.moveTaskToBack(true)
+            coveredSince = 0
+        } else {
+            showOverlay()
+            reclaimScreen()
+        }
         overlay?.keepScreenOn(player.isActive)
         overlay?.view?.render(left)
         lockView?.render(left)
