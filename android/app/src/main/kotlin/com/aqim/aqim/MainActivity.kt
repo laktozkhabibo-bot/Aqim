@@ -23,6 +23,8 @@ class MainActivity : FlutterActivity() {
     private val store by lazy { AlarmStore(this) }
     private var pendingPick: MethodChannel.Result? = null
     private var pendingFajr = false
+    private var previewPlayer: MediaPlayer? = null
+    private var previewResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -60,18 +62,72 @@ class MainActivity : FlutterActivity() {
                 store.customSound(call.argument<Boolean>("fajr") ?: false).delete()
                 result.success(null)
             }
+            "useSound" -> useSound(call, result)
+            "preview" -> preview(call.argument<String>("path"), result)
+            "stopPreview" -> {
+                stopPreview()
+                result.success(null)
+            }
             else -> result.notImplemented()
         }
+    }
+
+    private fun useSound(call: MethodCall, result: MethodChannel.Result) {
+        val source = Uri.fromFile(File(call.argument<String>("path") ?: ""))
+        val fajr = call.argument<Boolean>("fajr") ?: false
+        val name = call.argument<String>("name") ?: ""
+        Thread {
+            val saved = copySound(source, fajr, name)
+            runOnUiThread {
+                if (saved) result.success(null) else result.error("bad_sound", null, null)
+            }
+        }.start()
+    }
+
+    /** Answers [result] when the sound ends or is stopped. */
+    private fun preview(path: String?, result: MethodChannel.Result) {
+        stopPreview()
+        val player = MediaPlayer()
+        previewPlayer = player
+        previewResult = result
+        try {
+            if (path == null) {
+                resources.openRawResourceFd(R.raw.adhan).use {
+                    player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+                }
+            } else {
+                player.setDataSource(path)
+            }
+            player.setOnPreparedListener { it.start() }
+            player.setOnCompletionListener { stopPreview() }
+            player.setOnErrorListener { _, _, _ ->
+                stopPreview(failed = true)
+                true
+            }
+            player.prepareAsync()
+        } catch (e: IOException) {
+            Log.w("Aqim", "Cannot preview the adhan", e)
+            stopPreview(failed = true)
+        }
+    }
+
+    private fun stopPreview(failed: Boolean = false) {
+        previewPlayer?.release()
+        previewPlayer = null
+        val result = previewResult ?: return
+        previewResult = null
+        if (failed) result.error("bad_sound", null, null) else result.success(null)
+    }
+
+    override fun onStop() {
+        stopPreview()
+        super.onStop()
     }
 
     private fun sounds(): Map<String, Any?> = mapOf(
         "regular" to store.soundName(false),
         "fajr" to store.soundName(true),
-        "bundledRegular" to hasRaw("adhan"),
-        "bundledFajr" to hasRaw("adhan_fajr"),
     )
-
-    private fun hasRaw(name: String) = resources.getIdentifier(name, "raw", packageName) != 0
 
     private fun pickSound(fajr: Boolean, result: MethodChannel.Result) {
         pendingPick?.success(false)
@@ -103,7 +159,7 @@ class MainActivity : FlutterActivity() {
         }
         val fajr = pendingFajr
         Thread {
-            val saved = copySound(uri, fajr)
+            val saved = copySound(uri, fajr, displayName(uri))
             runOnUiThread {
                 if (saved) result.success(true) else result.error("bad_sound", null, null)
             }
@@ -111,7 +167,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Copies to a side file and proves it plays before replacing the current adhan. */
-    private fun copySound(uri: Uri, fajr: Boolean): Boolean {
+    private fun copySound(uri: Uri, fajr: Boolean, name: String): Boolean {
         val target = store.customSound(fajr)
         val draft = File(target.path + ".new")
         return try {
@@ -125,7 +181,7 @@ class MainActivity : FlutterActivity() {
             } finally {
                 probe.release()
             }
-            store.saveSoundName(fajr, displayName(uri))
+            store.saveSoundName(fajr, name)
             draft.renameTo(target)
         } catch (e: IOException) {
             Log.w("Aqim", "Rejected adhan file", e)

@@ -36,7 +36,6 @@ class AdhanService : Service() {
     private var overlay: LockOverlay? = null
     private var session: Session? = null
     private var endElapsed = 0L
-    private var hiddenUntil = 0L
     private var pendingAdhan = false
     private var filterToRestore = -1
     private var coveredSince = 0L
@@ -82,7 +81,6 @@ class AdhanService : Service() {
         session = next
         current = next
         store.session = next
-        hiddenUntil = 0
         endElapsed = SystemClock.elapsedRealtime() + (next.endAt - System.currentTimeMillis())
         // A lock resumed after a reboot or crash must not replay the adhan.
         pendingAdhan = !resumed
@@ -105,17 +103,15 @@ class AdhanService : Service() {
             player.play(fajr = session?.prayer == 0)
         }
         player.setPaused(inCall)
-        val hidden = inCall || SystemClock.elapsedRealtime() < hiddenUntil
-        if (hidden) {
+        if (inCall) {
             overlay?.hide()
-            // The activity must not cover the call or the emergency dialer either.
+            // The activity must not cover the call either.
             if (activityInFront) (lockView?.context as? Activity)?.moveTaskToBack(true)
             coveredSince = 0
         } else {
             showOverlay()
             reclaimScreen()
         }
-        overlay?.keepScreenOn(player.isActive)
         overlay?.view?.render(left)
         lockView?.render(left)
         return true
@@ -184,11 +180,6 @@ class AdhanService : Service() {
         if (filterToRestore < 0) return
         getSystemService(NotificationManager::class.java).setInterruptionFilter(filterToRestore)
         filterToRestore = -1
-    }
-
-    private fun hideForEmergency() {
-        hiddenUntil = SystemClock.elapsedRealtime() + EMERGENCY_WINDOW_MILLIS
-        overlay?.hide()
     }
 
     private fun finish() {
@@ -273,7 +264,6 @@ class AdhanService : Service() {
         private const val QUIET_CHANNEL = "adhan_quiet"
         private const val RECLAIM_AFTER_MILLIS = 1_200L
         private const val NOTIFICATION_ID = 7
-        private const val EMERGENCY_WINDOW_MILLIS = 45_000L
 
         private var instance: AdhanService? = null
 
@@ -296,15 +286,6 @@ class AdhanService : Service() {
                 .putExtra("end", session.endAt)
                 .putExtra("test", session.isTest),
         )
-
-        /** The deliberate way out: a ten-second hold. */
-        fun dismiss() {
-            instance?.finish()
-        }
-
-        fun stepAsideForEmergency() {
-            instance?.hideForEmergency()
-        }
 
         fun lockIntent(context: Context): Intent = Intent(context, LockActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)

@@ -1,3 +1,4 @@
+import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,15 +31,18 @@ class Panel extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: color ?? AqimColors.deep,
-    borderRadius: BorderRadius.circular(20),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(20), child: child),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final surface = Material(
+      color: color ?? AqimColors.deep,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(20), child: child),
+      ),
+    );
+    return onTap == null ? surface : Pressable(child: surface);
+  }
 }
 
 /// Quiet secondary text.

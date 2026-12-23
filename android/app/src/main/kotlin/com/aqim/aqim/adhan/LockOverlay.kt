@@ -62,7 +62,11 @@ class LockOverlay(service: Context) {
     fun show() {
         if (root != null) return
         val page = LockView(context)
-        val holder = KeyTrap(context).apply { addView(page) }
+        val holder = KeyTrap(context).apply {
+            addView(page)
+            // The page stays lit for the whole countdown, long after the adhan ends.
+            keepScreenOn = true
+        }
         try {
             windows.addView(holder, params)
         } catch (e: RuntimeException) {
@@ -83,11 +87,6 @@ class LockOverlay(service: Context) {
         } catch (e: IllegalArgumentException) {
             Log.w("Aqim", "Overlay was already gone", e)
         }
-    }
-
-    /** The screen stays on for the adhan, then may sleep; the page is still there on wake. */
-    fun keepScreenOn(value: Boolean) {
-        root?.keepScreenOn = value
     }
 
     private class KeyTrap(context: Context) : FrameLayout(context) {

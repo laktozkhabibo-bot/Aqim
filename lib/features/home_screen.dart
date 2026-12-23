@@ -1,14 +1,16 @@
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
-import 'package:aqim/features/day_arc.dart';
 import 'package:aqim/features/hadith_screen.dart';
 import 'package:aqim/features/istighfar_screen.dart';
 import 'package:aqim/features/permits_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
+import 'package:aqim/features/sky_scene.dart';
+import 'package:aqim/features/sky_timeline.dart';
 import 'package:aqim/features/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hijri/hijri_calendar.dart';
@@ -26,32 +28,35 @@ class HomeScreen extends StatelessWidget {
     children: [
       const _TopBar(),
       const _PermitWarning(),
-      const NextPrayerHeader(),
+      const Entrance(child: NextPrayerHeader()),
       const SizedBox(height: 28),
-      const _HadithOfDay(),
+      const Entrance(order: 1, child: _HadithOfDay()),
       const SizedBox(height: 14),
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _Shortcut(
-                title: 'المسبحة',
-                detail: 'سبِّح وعدَّ تسبيحك',
-                icon: Icons.touch_app_outlined,
-                onTap: () => push(context, const TasbihScreen()),
+      Entrance(
+        order: 2,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Shortcut(
+                  title: 'المسبحة',
+                  detail: 'سبِّح وعدَّ تسبيحك',
+                  icon: Icons.touch_app_outlined,
+                  onTap: () => push(context, const TasbihScreen()),
+                ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: _Shortcut(
-                title: 'سيد الاستغفار',
-                detail: 'صباحًا ومساءً',
-                icon: Icons.volunteer_activism_outlined,
-                onTap: () => push(context, const IstighfarScreen()),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _Shortcut(
+                  title: 'سيد الاستغفار',
+                  detail: 'صباحًا ومساءً',
+                  icon: Icons.volunteer_activism_outlined,
+                  onTap: () => push(context, const IstighfarScreen()),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ],
@@ -117,7 +122,7 @@ class _PermitWarning extends ConsumerWidget {
   }
 }
 
-/// The countdown and the day's arc.
+/// The countdown and the living sky.
 class NextPrayerHeader extends ConsumerWidget {
   const NextPrayerHeader({super.key});
 
@@ -128,8 +133,6 @@ class NextPrayerHeader extends ConsumerWidget {
     if (place == null) return const SizedBox.shrink();
     final now = ref.watch(nowProvider).value ?? ref.watch(clockProvider)();
     final next = nextPrayer(now, place, settings);
-    final sameDay = next.at.day == now.day;
-    final day = calculateDay(now, place, settings);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -145,7 +148,11 @@ class NextPrayerHeader extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        DayArc(day: day, now: now, next: sameDay ? next.salah : null),
+        SkyScene(
+          timeline: SkyTimeline.at(now, place, settings),
+          now: now,
+          next: next.salah,
+        ),
       ],
     );
   }

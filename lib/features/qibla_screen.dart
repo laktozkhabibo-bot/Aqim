@@ -174,48 +174,135 @@ class _DialPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = size.width / 2 - 14;
-    canvas.drawCircle(center, radius, Paint()..color = AqimColors.deep);
-    final tick = Paint()..strokeWidth = 2;
+    final face = Rect.fromCircle(center: center, radius: radius);
+    canvas
+      ..drawCircle(
+        center,
+        radius,
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [Color(0xFF294452), AqimColors.deep],
+          ).createShader(face),
+      )
+      ..drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = aligned ? AqimColors.dawn : AqimColors.line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = aligned ? 3 : 1.5,
+      );
+    final tick = Paint()
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
     for (var degrees = 0; degrees < 360; degrees += 5) {
       final major = degrees % 30 == 0;
+      if (_nearQibla(degrees, 13)) continue;
       tick.color = major ? AqimColors.muted : AqimColors.line;
       canvas.drawLine(
-        _at(center, radius - 6, degrees.toDouble()),
-        _at(center, radius - (major ? 18 : 12), degrees.toDouble()),
+        _at(center, radius - 8, degrees.toDouble()),
+        _at(center, radius - (major ? 19 : 13), degrees.toDouble()),
         tick,
       );
     }
     const names = {0: 'شمال', 90: 'شرق', 180: 'جنوب', 270: 'غرب'};
     for (final MapEntry(:key, :value) in names.entries) {
-      _text(canvas, value, _at(center, radius - 40, key.toDouble()));
+      if (_nearQibla(key, 24)) continue;
+      _text(canvas, value, _at(center, radius - 38, key.toDouble()));
     }
-    _needle(canvas, center, radius);
+    _arrow(canvas, center, radius);
+    _kaaba(canvas, _at(center, radius - 36, bearing), radius * 0.17);
     _pointer(canvas, center, radius);
   }
 
-  void _needle(Canvas canvas, Offset center, double radius) {
-    final tip = _at(center, radius - 62, bearing);
+  /// Marks this close to the Kaaba give way to it.
+  bool _nearQibla(int degrees, int gap) =>
+      turnBetween(degrees.toDouble(), bearing).abs() < gap;
+
+  /// A folded-paper arrow: one half catches the light.
+  void _arrow(Canvas canvas, Offset center, double radius) {
+    final length = radius * 0.52;
+    final half = radius * 0.2;
     canvas
-      ..drawLine(
-        center,
-        tip,
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate((bearing - heading) * pi / 180);
+    Path side(double sign) => Path()
+      ..moveTo(0, -length)
+      ..lineTo(sign * half, length * 0.62)
+      ..lineTo(0, length * 0.36)
+      ..close();
+    final outline = Path()
+      ..addPath(side(-1), Offset.zero)
+      ..addPath(side(1), Offset.zero);
+    canvas
+      ..drawPath(
+        outline,
         Paint()
-          ..color = AqimColors.dawn
-          ..strokeWidth = 6
-          ..strokeCap = StrokeCap.round,
+          ..color = AqimColors.dawn.withValues(alpha: aligned ? 0.75 : 0.28)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, aligned ? 16 : 9),
       )
-      ..drawCircle(center, 9, Paint()..color = AqimColors.dawn);
-    // A small Kaaba at the tip, kept upright.
-    final cube = Rect.fromCenter(center: tip, width: 34, height: 34);
+      ..drawPath(side(-1), Paint()..color = const Color(0xFFFFD391))
+      ..drawPath(side(1), Paint()..color = const Color(0xFFCF8F45))
+      ..restore();
+  }
+
+  /// The Kaaba in three faces, kept upright: black cloth, gold band, door.
+  void _kaaba(Canvas canvas, Offset at, double half) {
+    final depth = half * 0.42;
+    final tall = half * 1.12;
+    Offset p(double x, double y) => at + Offset(x * half, y);
+    Path face(List<Offset> points) => Path()..addPolygon(points, true);
+    // Height along a side wall, 0 at the roof and 1 at the ground.
+    Path band(double from, double to, double sign) => face([
+      p(0, -tall + depth * 2 + (tall * 2 - depth * 2) * from),
+      p(sign, -tall + depth + (tall * 2 - depth * 2) * from),
+      p(sign, -tall + depth + (tall * 2 - depth * 2) * to),
+      p(0, -tall + depth * 2 + (tall * 2 - depth * 2) * to),
+    ]);
     canvas
-      ..drawRRect(
-        RRect.fromRectAndRadius(cube, const Radius.circular(5)),
-        Paint()..color = AqimColors.paper,
+      ..drawCircle(
+        at,
+        half * 1.55,
+        Paint()
+          ..color = AqimColors.dawn.withValues(alpha: aligned ? 0.5 : 0.2)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       )
-      ..drawRect(
-        Rect.fromLTWH(cube.left, cube.top + 8, 34, 5),
-        Paint()..color = AqimColors.dawn,
-      );
+      ..drawPath(band(0, 1, -1), Paint()..color = const Color(0xFF1B1B1E))
+      ..drawPath(band(0, 1, 1), Paint()..color = const Color(0xFF0C0C0E))
+      ..drawPath(
+        face([
+          p(0, -tall),
+          p(1, -tall + depth),
+          p(0, -tall + depth * 2),
+          p(-1, -tall + depth),
+        ]),
+        Paint()..color = const Color(0xFF4A4A50),
+      )
+      ..drawPath(band(0.2, 0.34, -1), Paint()..color = const Color(0xFFF0C26B))
+      ..drawPath(band(0.2, 0.34, 1), Paint()..color = const Color(0xFFB98236));
+    // The gold door on the lit wall.
+    Offset wall(double along, double height) => Offset.lerp(
+      p(0, -tall + depth * 2 + (tall * 2 - depth * 2) * height),
+      p(-1, -tall + depth + (tall * 2 - depth * 2) * height),
+      along,
+    )!;
+    final edges = Paint()
+      ..color = const Color(0x80F0C26B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas
+      ..drawPath(
+        face([
+          wall(0.28, 0.5),
+          wall(0.56, 0.5),
+          wall(0.56, 0.92),
+          wall(0.28, 0.92),
+        ]),
+        Paint()..color = const Color(0xFFE0AC55),
+      )
+      ..drawPath(band(0, 1, -1), edges)
+      ..drawPath(band(0, 1, 1), edges);
   }
 
   void _pointer(Canvas canvas, Offset center, double radius) {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/providers.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,13 +87,6 @@ class TasbihNotifier extends Notifier<TasbihState> {
 class TasbihScreen extends ConsumerWidget {
   const TasbihScreen({super.key});
 
-  void _tap(WidgetRef ref) {
-    final done = ref.read(tasbihProvider.notifier).tap();
-    unawaited(
-      done ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick(),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(tasbihProvider);
@@ -135,7 +127,7 @@ class TasbihScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: _Counter(state: state, onTap: () => _tap(ref)),
+              child: _Counter(state: state, onTap: notifier.tap),
             ),
             SegmentedButton<int>(
               showSelectedIcon: false,
@@ -177,7 +169,8 @@ class _Counter extends StatelessWidget {
       label: 'سبِّح، العدد $shown',
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Center(
           child: FittedBox(

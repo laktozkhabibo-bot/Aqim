@@ -29,6 +29,7 @@ class LockActivity : Activity() {
         }
         volumeControlStream = AudioManager.STREAM_ALARM
         val view = LockView(this)
+        view.keepScreenOn = true
         setContentView(view)
         AdhanService.lockView = view
         AdhanService.onEnd = close

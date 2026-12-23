@@ -1,3 +1,4 @@
+import 'package:aqim/core/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Colours sampled from the logo, plus one warm accent for "now".
@@ -38,7 +39,24 @@ ThemeData buildTheme() {
     onError: AqimColors.deep,
   );
   final base = ThemeData(colorScheme: scheme, fontFamily: 'Alexandria');
+  Widget press(BuildContext _, Set<WidgetState> states, Widget? child) =>
+      PressScale(
+        pressed: states.contains(WidgetState.pressed),
+        child: child ?? const SizedBox.shrink(),
+      );
   return base.copyWith(
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: RisePageTransitions()},
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: press),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: press),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: press),
+    ),
     scaffoldBackgroundColor: AqimColors.ink,
     appBarTheme: const AppBarTheme(
       backgroundColor: AqimColors.ink,
@@ -78,7 +96,7 @@ ThemeData buildTheme() {
           fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
-      ),
+      ).copyWith(foregroundBuilder: press),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,

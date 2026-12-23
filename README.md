@@ -29,7 +29,8 @@ installed release.
 
 ## Sources
 
-- Adhan: "Beautiful adhan.ogg" by Adam-synagda, Wikimedia Commons, CC0 1.0
+- Adhans: Wikimedia Commons; credits and licences are in `lib/data/adhans.dart`. One ships in the
+  app, the rest download when the user picks them
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for
   newer versions at https://hadeethenc.com/en/check/ar/v1.8.0
 - Towns: GeoNames, CC BY 4.0. Address search: © OpenStreetMap contributors

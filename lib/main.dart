@@ -1,4 +1,5 @@
 import 'package:aqim/app.dart';
+import 'package:aqim/data/adhans.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    yield const LicenseEntryWithLineBreaks([
-      'الأذان',
-    ], '"Beautiful adhan.ogg" by Adam-synagda, Wikimedia Commons, CC0 1.0.');
+    yield LicenseEntryWithLineBreaks(
+      const ['الأذان'],
+      [
+        'Recordings from Wikimedia Commons (commons.wikimedia.org):',
+        for (final voice in adhanVoices) voice.credit,
+        'https://creativecommons.org/licenses/by/3.0/',
+        'https://creativecommons.org/licenses/by-sa/4.0/',
+      ].join('\n\n'),
+    );
     yield const LicenseEntryWithLineBreaks([
       'الأحاديث وشروحها',
     ], 'موسوعة الأحاديث النبوية، HadeethEnc.com، الإصدار v1.8.0، دون تعديل.');

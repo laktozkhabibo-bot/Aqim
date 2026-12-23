@@ -24,8 +24,6 @@ class AdhanPlayer(private val context: Context, private val onFinished: () -> Un
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build()
 
-    val isActive: Boolean get() = player != null
-
     fun play(fajr: Boolean) {
         raiseVolume()
         requestFocus()

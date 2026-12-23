@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/home_screen.dart';
+import 'package:aqim/features/intro.dart';
 import 'package:aqim/features/onboarding_screen.dart';
 import 'package:aqim/features/qibla_screen.dart';
 import 'package:aqim/features/times_screen.dart';
@@ -10,7 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AqimApp extends ConsumerWidget {
-  const AqimApp({super.key});
+  const AqimApp({this.intro = true, super.key});
+
+  /// Whether to play the logo animation; screen tests skip it.
+  final bool intro;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,6 +27,7 @@ class AqimApp extends ConsumerWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (_, page) => intro ? IntroGate(child: page!) : page!,
       home: onboarded ? const HomeShell() : const OnboardingScreen(),
     );
   }
@@ -90,19 +96,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   for (final tab in _tabs)
                     NavigationRailDestination(
                       icon: Icon(tab.icon),
-                      selectedIcon: Icon(tab.active),
+                      selectedIcon: PopIcon(tab.active),
                       label: Text(tab.label),
                     ),
                 ],
               ),
             ),
-            Expanded(child: page),
+            Expanded(child: TabFade(child: page)),
           ],
         ),
       );
     }
     return Scaffold(
-      body: page,
+      body: TabFade(child: page),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _select,
@@ -110,7 +116,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           for (final tab in _tabs)
             NavigationDestination(
               icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.active),
+              selectedIcon: PopIcon(tab.active),
               label: tab.label,
             ),
         ],

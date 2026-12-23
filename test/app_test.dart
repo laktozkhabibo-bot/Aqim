@@ -11,7 +11,10 @@ import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/hadith_screen.dart';
 import 'package:aqim/features/istighfar_screen.dart';
+import 'package:aqim/data/adhans.dart';
+import 'package:aqim/features/intro.dart';
 import 'package:aqim/features/settings_screen.dart';
+import 'package:aqim/features/sound_settings.dart';
 import 'package:aqim/features/tasbih_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +28,7 @@ class FakeSystem implements AqimSystem {
   final Set<Permit> granted;
   String? scheduled;
   int? tested;
+  ({bool fajr, String name})? used;
 
   @override
   Future<void> schedule(String times, String city) async => scheduled = times;
@@ -40,6 +44,16 @@ class FakeSystem implements AqimSystem {
   Future<bool> pickSound({required bool fajr}) async => false;
   @override
   Future<void> clearSound({required bool fajr}) async {}
+  @override
+  Future<void> useSound({
+    required bool fajr,
+    required String path,
+    required String name,
+  }) async => used = (fajr: fajr, name: name);
+  @override
+  Future<void> preview(String? path) async {}
+  @override
+  Future<void> stopPreview() async {}
   @override
   Future<bool> hasCompass() async => compass;
   @override
@@ -79,6 +93,8 @@ Future<void> _pump(
   Size size = const Size(390, 844),
   double textScale = 1,
   Settings settings = const Settings(place: cairo, onboarded: true),
+  DateTime? now,
+  bool intro = false,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -95,18 +111,39 @@ Future<void> _pump(
       overrides: [
         preferencesProvider.overrideWithValue(preferences),
         systemProvider.overrideWithValue(system),
-        clockProvider.overrideWithValue(() => DateTime(2027, 1, 7, 13, 40)),
+        clockProvider.overrideWithValue(
+          () => now ?? DateTime(2027, 1, 7, 13, 40),
+        ),
         scheduleEncoderProvider.overrideWithValue(
           (now, place, settings) async => encodeSchedule(now, place, settings),
         ),
+        adhanLibraryProvider.overrideWithValue(_ReadyLibrary()),
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
       ],
-      child: const AqimApp(),
+      child: AqimApp(intro: intro),
     ),
   );
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
+}
+
+/// With SHOTS=1, writes a screenshot for review.
+Future<void> _shoot(WidgetTester tester, String name) async {
+  if (Platform.environment['SHOTS'] != '1') return;
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('../build/shots/$name.png'),
+  );
+}
+
+/// Pretends every recording is already on the phone.
+class _ReadyLibrary extends AdhanLibrary {
+  @override
+  Future<File> fetch(
+    AdhanVoice voice, {
+    void Function(double fraction)? onProgress,
+  }) async => File('ready');
 }
 
 Future<void> _loadFonts() async {
@@ -183,6 +220,74 @@ void main() {
     expect(notifier.tap(), isTrue);
     expect(container.read(tasbihProvider).total, 33);
   });
+
+  testWidgets('choosing a downloaded adhan hands its file to the alarm', (
+    tester,
+  ) async {
+    final system = FakeSystem();
+    await _pump(tester, system);
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+          ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.text('أذان بقية الصلوات'), 200);
+    await tester.tap(find.text('أذان بقية الصلوات'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // A fajr recording says "prayer is better than sleep": never offered here.
+    expect(find.text('بسيم عظيمي'), findsNothing);
+    expect(find.text('صوت من هاتفك'), findsOneWidget);
+    await _shoot(tester, 'voices');
+    await tester.tap(find.text('من الحرم المكي'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(system.used, (fajr: false, name: 'من الحرم المكي'));
+  });
+
+  testWidgets('the intro plays once and leaves the home page', (tester) async {
+    // Real decoding happens outside the fake clock.
+    await tester.runAsync(() async {
+      await _pump(tester, FakeSystem(), intro: true);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await tester.pump();
+    expect(find.byType(CustomPaint), findsWidgets);
+    // With SHOTS=1 these are the frames of a 30 fps film of the intro.
+    for (var frame = 0; frame < 96; frame++) {
+      await tester.pump(const Duration(microseconds: 33333));
+      await _shoot(tester, 'intro/${'$frame'.padLeft(3, '0')}');
+    }
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is IntroPainter,
+      ),
+      findsNothing,
+    );
+    expect(find.text('حديث اليوم'), findsOneWidget);
+  });
+
+  for (final (name, now) in [
+    ('dawn', DateTime(2027, 1, 7, 5, 40)),
+    ('morning', DateTime(2027, 1, 7, 7, 40)),
+    ('noon', DateTime(2027, 1, 7, 11, 50)),
+    ('sunset', DateTime(2027, 1, 7, 16, 50)),
+    ('evening', DateTime(2027, 1, 7, 18)),
+    ('night', DateTime(2027, 1, 20, 1)),
+  ]) {
+    testWidgets('the sky draws at $name', (tester) async {
+      await _pump(tester, FakeSystem(), now: now);
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+      await _shoot(tester, 'sky-$name');
+    });
+  }
 
   // Every screen on every class of device, at normal and large text.
   // Overflow fails the test; SHOTS=1 also writes screenshots for review.

@@ -33,22 +33,13 @@ class PermitStatus {
       Permit.values.where((p) => p.required).every(granted.contains);
 }
 
-/// Names of the chosen adhan files; null means the default sound.
+/// Names of the chosen adhans; null means the one inside the app.
 class AdhanSounds {
-  const AdhanSounds({
-    this.regular,
-    this.fajr,
-    this.bundledRegular = false,
-    this.bundledFajr = false,
-  });
+  const AdhanSounds({this.regular, this.fajr});
   final String? regular;
+
+  /// Null also means "the same as the other prayers".
   final String? fajr;
-  final bool bundledRegular;
-  final bool bundledFajr;
-
-  bool get complete => hasRegular && (fajr != null || bundledFajr);
-
-  bool get hasRegular => regular != null || bundledRegular;
 }
 
 /// A compass reading.
@@ -70,6 +61,17 @@ abstract interface class AqimSystem {
   /// False when the user backed out. Throws [PlatformException] on a bad file.
   Future<bool> pickSound({required bool fajr});
   Future<void> clearSound({required bool fajr});
+
+  /// Copies [path] into the alarm. Throws [PlatformException] on a bad file.
+  Future<void> useSound({
+    required bool fajr,
+    required String path,
+    required String name,
+  });
+
+  /// Plays a file, or the built-in adhan; completes when it ends or stops.
+  Future<void> preview(String? path);
+  Future<void> stopPreview();
   Future<bool> hasCompass();
   Stream<Heading> headings(double lat, double lon);
 }
@@ -108,8 +110,6 @@ class AndroidSystem implements AqimSystem {
     return AdhanSounds(
       regular: map?['regular'] as String?,
       fajr: map?['fajr'] as String?,
-      bundledRegular: map?['bundledRegular'] == true,
-      bundledFajr: map?['bundledFajr'] == true,
     );
   }
 
@@ -120,6 +120,24 @@ class AndroidSystem implements AqimSystem {
   @override
   Future<void> clearSound({required bool fajr}) =>
       _channel.invokeMethod('clearSound', {'fajr': fajr});
+
+  @override
+  Future<void> useSound({
+    required bool fajr,
+    required String path,
+    required String name,
+  }) => _channel.invokeMethod('useSound', {
+    'fajr': fajr,
+    'path': path,
+    'name': name,
+  });
+
+  @override
+  Future<void> preview(String? path) =>
+      _channel.invokeMethod('preview', {'path': path});
+
+  @override
+  Future<void> stopPreview() => _channel.invokeMethod('stopPreview');
 
   @override
   Future<bool> hasCompass() async =>

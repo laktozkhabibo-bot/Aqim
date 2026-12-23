@@ -1,19 +1,14 @@
 package com.aqim.aqim.adhan
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.os.SystemClock
-import android.util.Log
+import android.text.Layout
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -25,13 +20,14 @@ import kotlin.math.min
 
 private const val INK = 0xFF223843.toInt()
 private const val PAPER = 0xFFE7ECEF.toInt()
-private const val MUTED = 0xFF9FB1BA.toInt()
 private const val TRACK = 0xFF35505D.toInt()
 private const val DAWN = 0xFFE8B26A.toInt()
 private const val PHRASE_MILLIS = 12_000L
-private const val HOLD_MILLIS = 10_000L
 
-/** The full-screen page: prayer name, call, countdown ring, and a rotating reminder. */
+/**
+ * The full-screen page: prayer name, call, countdown ring, and a rotating
+ * reminder. By design it offers no way out before the time is up.
+ */
 class LockView(context: Context) : FrameLayout(context) {
     private val session = AdhanService.current ?: Session(0, 0, 1, isTest = true)
     private val total = (session.endAt - session.startAt).coerceAtLeast(1)
@@ -42,9 +38,8 @@ class LockView(context: Context) : FrameLayout(context) {
     private val ring = RingView(context, bold)
     private val phrase = label(24f, PAPER, bold)
     private val source = label(13f, DAWN, body)
-    private val exit = label(13f, MUTED, body)
-    private var holdStart = 0L
     private var phraseIndex = -1
+    private var phraseSize = 24f
 
     init {
         setBackgroundColor(INK)
@@ -59,10 +54,11 @@ class LockView(context: Context) : FrameLayout(context) {
     /** Rebuilds the layout, side by side when the window is wider than tall. */
     private fun arrange() {
         removeAllViews()
-        listOf(ring, phrase, source, exit).forEach { (it.parent as? LinearLayout)?.removeView(it) }
+        listOf(ring, phrase, source).forEach { (it.parent as? LinearLayout)?.removeView(it) }
         val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val large = resources.configuration.smallestScreenWidthDp >= 600
-        phrase.setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (large) 32f else 24f)
+        phraseSize = if (large) 32f else 24f
+        fitPhrase()
         val heading = column().apply {
             addView(label(if (large) 60f else 46f, PAPER, bold).apply { text = prayerTitle() })
             addView(label(if (large) 24f else 19f, DAWN, body).apply {
@@ -73,6 +69,7 @@ class LockView(context: Context) : FrameLayout(context) {
             gravity = Gravity.CENTER
             addView(phrase)
             addView(source)
+            source.setPadding(0, dp(10), 0, 0)
         }
         val content = LinearLayout(context).apply {
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -83,14 +80,12 @@ class LockView(context: Context) : FrameLayout(context) {
                 gravity = Gravity.CENTER
                 addView(heading, LinearLayout.LayoutParams(MATCH, WRAP))
                 addView(reminder, LinearLayout.LayoutParams(MATCH, 0, 1f))
-                addView(footer(), LinearLayout.LayoutParams(MATCH, WRAP))
             }
             content.addView(side, LinearLayout.LayoutParams(0, MATCH, 1f))
         } else {
             content.addView(heading, LinearLayout.LayoutParams(MATCH, WRAP))
             content.addView(ring, LinearLayout.LayoutParams(MATCH, 0, 5f))
             content.addView(reminder, LinearLayout.LayoutParams(MATCH, 0, 3f))
-            content.addView(footer(), LinearLayout.LayoutParams(MATCH, WRAP))
         }
         content.setPadding(dp(24), dp(if (wide) 28 else 64), dp(24), dp(28))
         addView(content, LayoutParams(MATCH, MATCH))
@@ -107,68 +102,6 @@ class LockView(context: Context) : FrameLayout(context) {
         return "صلاة $name"
     }
 
-    private fun footer(): View = LinearLayout(context).apply {
-        gravity = Gravity.CENTER
-        addView(footerButton(label(13f, PAPER, body).apply { text = "مكالمة طوارئ" }) { openDialer() })
-        addView(footerButton(exit) { }, LinearLayout.LayoutParams(0, WRAP, 1f))
-        exit.text = EXIT_HINT
-        attachHold(exit)
-    }
-
-    private fun footerButton(view: TextView, onClick: () -> Unit): TextView {
-        view.minHeight = dp(48)
-        view.gravity = Gravity.CENTER
-        view.setPadding(dp(16), 0, dp(16), 0)
-        view.setOnClickListener { onClick() }
-        return view
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun attachHold(view: View) = view.setOnTouchListener { _, event ->
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                holdStart = SystemClock.elapsedRealtime()
-                view.post(holdTick)
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> cancelHold()
-        }
-        true
-    }
-
-    private val holdTick = object : Runnable {
-        override fun run() {
-            if (holdStart == 0L) return
-            val left = HOLD_MILLIS - (SystemClock.elapsedRealtime() - holdStart)
-            if (left <= 0) {
-                cancelHold()
-                AdhanService.dismiss()
-                return
-            }
-            exit.text = "واصل الضغط: ${ceil(left / 1000.0).toInt()}"
-            postDelayed(this, 200)
-        }
-    }
-
-    private fun cancelHold() {
-        holdStart = 0
-        exit.text = EXIT_HINT
-    }
-
-    private fun openDialer() {
-        AdhanService.stepAsideForEmergency()
-        val attempts = listOf("com.android.phone.EmergencyDialer.DIAL", Intent.ACTION_DIAL)
-        for (action in attempts) {
-            try {
-                context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return
-            } catch (e: ActivityNotFoundException) {
-                Log.i("Aqim", "No handler for $action", e)
-            } catch (e: SecurityException) {
-                Log.i("Aqim", "$action is not open to apps", e)
-            }
-        }
-    }
-
     fun render(leftMillis: Long) {
         ring.update(leftMillis, total)
         // Start on a different line each prayer, then step through the list.
@@ -179,9 +112,23 @@ class LockView(context: Context) : FrameLayout(context) {
         val next = PHRASES[index]
         phrase.typeface = if (next.source == null) bold else scripture
         phrase.text = next.text
+        fitPhrase()
         source.text = next.source ?: ""
         phrase.alpha = 0f
         phrase.animate().alpha(1f).setDuration(600).start()
+    }
+
+    /**
+     * Naskh carries marks above and below its letters, so its lines need far
+     * more air than the plain face, and long verses a slightly smaller size.
+     */
+    private fun fitPhrase() {
+        val isScripture = phrase.typeface === scripture
+        val isLong = phrase.text.length > LONG_PHRASE
+        val size = if (isLong) phraseSize * 0.88f else phraseSize
+        phrase.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+        val air = size * (if (isScripture) 0.45f else 0.4f) * resources.displayMetrics.density
+        phrase.setLineSpacing(air, 1f)
     }
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -192,6 +139,8 @@ class LockView(context: Context) : FrameLayout(context) {
         typeface = face
         gravity = Gravity.CENTER
         textDirection = TEXT_DIRECTION_RTL
+        // Even lines, never one stray word on the second.
+        breakStrategy = Layout.BREAK_STRATEGY_BALANCED
         layoutParams = LinearLayout.LayoutParams(
             if (size == 13f) WRAP else MATCH, WRAP,
         ).apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -202,7 +151,7 @@ class LockView(context: Context) : FrameLayout(context) {
     private companion object {
         const val MATCH = LayoutParams.MATCH_PARENT
         const val WRAP = LayoutParams.WRAP_CONTENT
-        const val EXIT_HINT = "للخروج: اضغط 10 ثوانٍ"
+        const val LONG_PHRASE = 60
     }
 }
 

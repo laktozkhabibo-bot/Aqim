@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/permits_screen.dart';
 import 'package:aqim/features/place_screen.dart';
-import 'package:aqim/features/settings_screen.dart';
+import 'package:aqim/features/sound_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,7 +59,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _ => [
           const _Intro(
             title: 'صوت الأذان',
-            text: 'استمع وجرّب صفحة الأذان قبل أول صلاة.',
+            text: 'الأذان جاهز. غيّر الصوت إن شئت، أو جرّب الصفحة الآن.',
           ),
           const SoundSettings(),
           const SizedBox(height: 24),
@@ -80,26 +81,29 @@ class _Intro extends StatelessWidget {
   final bool showLogo;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 28, bottom: 28),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (showLogo) ...[
-          Image.asset('assets/images/logo.png', height: 120),
-          const SizedBox(height: 32),
-        ],
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w700,
-            color: AqimColors.paper,
+  Widget build(BuildContext context) => Entrance(
+    key: ValueKey(title),
+    child: Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (showLogo) ...[
+            Image.asset('assets/images/logo.png', height: 120),
+            const SizedBox(height: 32),
+          ],
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+              color: AqimColors.paper,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Muted(text),
-      ],
+          const SizedBox(height: 8),
+          Muted(text),
+        ],
+      ),
     ),
   );
 }
