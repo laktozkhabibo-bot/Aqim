@@ -287,6 +287,18 @@ class AdhanService : Service() {
                 .putExtra("test", session.isTest),
         )
 
+        /** Brings back a prayer page that a killed process left unfinished. */
+        fun resume(context: Context) {
+            if (current != null) return
+            val left = AlarmStore(context).session ?: return
+            if (left.endAt <= System.currentTimeMillis()) return
+            try {
+                start(context, left)
+            } catch (e: IllegalStateException) {
+                Log.w("Aqim", "Android refused to resume the prayer page", e)
+            }
+        }
+
         fun lockIntent(context: Context): Intent = Intent(context, LockActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
