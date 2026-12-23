@@ -119,15 +119,15 @@ class LockView(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * Naskh carries marks above and below its letters, so its lines need far
-     * more air than the plain face, and long verses a slightly smaller size.
+     * Marks above and below the letters must never meet the next line, so both
+     * faces get extra air, and long verses a slightly smaller size.
      */
     private fun fitPhrase() {
         val isScripture = phrase.typeface === scripture
         val isLong = phrase.text.length > LONG_PHRASE
         val size = if (isLong) phraseSize * 0.88f else phraseSize
         phrase.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
-        val air = size * (if (isScripture) 0.45f else 0.4f) * resources.displayMetrics.density
+        val air = size * (if (isScripture) 0.45f else 0.7f) * resources.displayMetrics.density
         phrase.setLineSpacing(air, 1f)
     }
 
