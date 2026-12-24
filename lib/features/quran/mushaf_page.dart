@@ -112,53 +112,33 @@ class _MushafPageViewState extends State<MushafPageView> {
               ),
               const SizedBox(height: 4),
               Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: paper.gold, width: 1.2),
-                  ),
-                  child: Container(
-                    margin: const EdgeInsets.all(3),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: paper.gold.withAlpha(150),
-                        width: 0.6,
-                      ),
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        if (!_ready) return const SizedBox.expand();
-                        final layout = _layoutFor(box.biggest);
-                        return Semantics(
-                          label: text == null
-                              ? 'صفحة ${widget.number}'
-                              : text
-                                    .sublist(first - 1, _page.lastAyah)
-                                    .join(' '),
-                          child: GestureDetector(
-                            onLongPressStart: (press) {
-                              final ayah = layout.ayahAt(press.localPosition);
-                              if (ayah != null) widget.onAyah(ayah);
-                            },
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                size: box.biggest,
-                                painter: PagePainter(
-                                  layout: layout,
-                                  paper: paper,
-                                  marks: widget.marks,
-                                  selected: widget.selected,
-                                ),
-                              ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    if (!_ready) return const SizedBox.expand();
+                    final layout = _layoutFor(box.biggest);
+                    return Semantics(
+                      label: text == null
+                          ? 'صفحة ${widget.number}'
+                          : text.sublist(first - 1, _page.lastAyah).join(' '),
+                      child: GestureDetector(
+                        onLongPressStart: (press) {
+                          final ayah = layout.ayahAt(press.localPosition);
+                          if (ayah != null) widget.onAyah(ayah);
+                        },
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            size: box.biggest,
+                            painter: PagePainter(
+                              layout: layout,
+                              paper: paper,
+                              marks: widget.marks,
+                              selected: widget.selected,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               SizedBox(

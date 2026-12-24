@@ -24,7 +24,7 @@ import android.widget.TextView
 import com.aqim.aqim.MainActivity
 import java.io.IOException
 
-/** One ayah on a sheet of mushaf paper, over whatever was open, until it is closed. */
+/** One ayah on a sheet of white paper, over whatever was open, until it is closed. */
 class VerseWindow(service: Context) {
     private val context: Context = if (Build.VERSION.SDK_INT >= 30) {
         val display = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -91,7 +91,6 @@ class VerseWindow(service: Context) {
             background = GradientDrawable().apply {
                 setColor(PAPER)
                 cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), GOLD)
             }
         }
         sheet.addView(label("سورة ${ayah.surah}، الآية ${ayah.number}", 15f, GOLD_INK))
@@ -167,11 +166,10 @@ class VerseWindow(service: Context) {
     }
 
     private companion object {
-        val PAPER = Color.rgb(253, 248, 236)
-        val INK = Color.rgb(24, 22, 18)
-        val GOLD = Color.rgb(201, 162, 96)
+        val PAPER = Color.WHITE
+        val INK = Color.rgb(34, 56, 67)
         val GOLD_INK = Color.rgb(132, 94, 30)
-        val FAINT = Color.rgb(120, 110, 92)
+        val FAINT = Color.rgb(91, 111, 121)
         val BRAND = Color.rgb(34, 56, 67)
         val SCRIM = Color.argb(200, 16, 26, 32)
     }

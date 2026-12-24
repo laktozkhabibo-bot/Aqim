@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,27 +12,30 @@ class Paper {
     required this.ink,
     required this.gold,
     required this.faint,
-    required this.selection,
+    required this.banner,
   });
   final Color ground;
   final Color ink;
   final Color gold;
   final Color faint;
-  final Color selection;
 
+  /// Fills the surah plaque, whose name is always written in light ink.
+  final Color banner;
+
+  static const selection = Color(0x40E8B26A);
   static const day = Paper(
-    ground: Color(0xFFFDF8EC),
-    ink: Color(0xFF181612),
-    gold: Color(0xFFB98F4A),
-    faint: Color(0xFF6E6350),
-    selection: Color(0x40E8B26A),
+    ground: Color(0xFFFFFFFF),
+    ink: AqimColors.ink,
+    gold: Color(0xFFA67C37),
+    faint: Color(0xFF5B6F79),
+    banner: AqimColors.ink,
   );
   static const night = Paper(
     ground: Color(0xFF14212A),
     ink: Color(0xFFE9E4D6),
-    gold: Color(0xFFB9985F),
+    gold: Color(0xFFC9A566),
     faint: Color(0xFF9FAFB6),
-    selection: Color(0x40E8B26A),
+    banner: AqimColors.raised,
   );
 }
 
@@ -50,9 +54,16 @@ class _Word {
 }
 
 class _PlacedLine {
-  const _PlacedLine(this.kind, this.top, this.baseline, this.words);
+  const _PlacedLine(
+    this.kind,
+    this.top,
+    this.height,
+    this.baseline,
+    this.words,
+  );
   final LineKind kind;
   final double top;
+  final double height;
   final double baseline;
   final List<_Word> words;
 }
@@ -81,14 +92,19 @@ class PageLayout {
     for (final (i, line) in page.lines.indexed) {
       if (line.kind == LineKind.text) widest = max(widest, sum(widths[i]));
     }
-    final em = min(size.width / widest, size.height / (15 * _tightestPitch));
-    pitch = min(size.height / 15, em * _loosestPitch);
+    final slots = page.number <= 2 ? page.lines.last.slot : 15;
+    final shares = List.filled(slots, 1.0);
+    for (final line in page.lines) {
+      shares[line.slot - 1] = _share(line.kind);
+    }
+    final rows = max(15, sum(shares)).toDouble();
+    final em = min(size.width / widest, size.height / (rows * _tightestPitch));
+    pitch = min(size.height / rows, em * _loosestPitch);
     final column = min(size.width, em * widest * 1.02);
-    final used = page.number <= 2 ? page.lines.last.slot : 15;
-    final top = (size.height - pitch * used) / 2;
+    final top = (size.height - pitch * sum(shares)) / 2;
     for (final (i, line) in page.lines.indexed) {
       final isHeader = line.kind == LineKind.surahHeader;
-      final fontSize = isHeader ? em * 1.12 : em;
+      final fontSize = isHeader ? em * 1.02 : em;
       final natural = sum(widths[i]) * fontSize;
       final fills = line.kind == LineKind.text && natural > column * 0.9;
       final gap = fills && widths[i].length > 1
@@ -104,7 +120,7 @@ class PageLayout {
               String.fromCharCode(glyph),
               _family(page, line),
               fontSize,
-              paper.ink,
+              isHeader ? _plaqueInk : paper.ink,
             ),
             right - width,
             right,
@@ -113,9 +129,18 @@ class PageLayout {
         );
         right -= width + gap;
       }
-      final lineTop = top + (line.slot - 1) * pitch;
+      final lineTop = top + sum(shares.sublist(0, line.slot - 1)) * pitch;
+      final height = shares[line.slot - 1] * pitch;
       _lines.add(
-        _PlacedLine(line.kind, lineTop, lineTop + pitch / 2 + em * 0.3, words),
+        _PlacedLine(
+          line.kind,
+          lineTop,
+          height,
+          isHeader
+              ? lineTop + height * _plaqueCentre + em * 0.15
+              : lineTop + height / 2 + em * 0.3,
+          words,
+        ),
       );
     }
     _column = column;
@@ -123,6 +148,15 @@ class PageLayout {
 
   static const _tightestPitch = 1.6;
   static const _loosestPitch = 2.25;
+  static const _plaqueCentre = 0.46;
+  static const _plaqueInk = Color(0xFFFFFFFF);
+
+  /// Slots a line takes: the plaque and the basmala breathe more than text.
+  static double _share(LineKind kind) => switch (kind) {
+    LineKind.text => 1,
+    LineKind.surahHeader => 1.3,
+    LineKind.basmala => 1.15,
+  };
 
   static String _family(MushafPage page, MushafLine line) =>
       switch (line.kind) {
@@ -152,7 +186,7 @@ class PageLayout {
   /// The ayah under [point], or null.
   int? ayahAt(Offset point) {
     for (final line in _lines) {
-      if (point.dy < line.top || point.dy >= line.top + pitch) continue;
+      if (point.dy < line.top || point.dy >= line.top + line.height) continue;
       for (final word in line.words) {
         if (point.dx >= word.left - 4 && point.dx <= word.right + 4) {
           return word.ayah;
@@ -171,7 +205,7 @@ class PageLayout {
   }
 }
 
-/// Paints a [PageLayout] with its surah frames, selection and bookmarks.
+/// Paints a [PageLayout] with its surah plaques, selection and bookmarks.
 class PagePainter extends CustomPainter {
   PagePainter({
     required this.layout,
@@ -188,10 +222,10 @@ class PagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final colors = {
       for (final mark in marks) mark.ayah: markColor(mark.kind).withAlpha(46),
-      ?selected: paper.selection,
+      ?selected: Paper.selection,
     };
     for (final line in layout._lines) {
-      if (line.kind == LineKind.surahHeader) _frame(canvas, size, line.top);
+      if (line.kind == LineKind.surahHeader) _plaque(canvas, size, line);
       _tint(canvas, line, colors);
       for (final word in line.words) {
         final ascent = word.painter.computeDistanceToActualBaseline(
@@ -222,40 +256,77 @@ class PagePainter extends CustomPainter {
     }
   }
 
-  void _frame(Canvas canvas, Size size, double top) {
-    final height = layout.pitch * 0.86;
-    final box = Rect.fromCenter(
-      center: Offset(size.width / 2, top + layout.pitch / 2),
-      width: layout._column,
-      height: height,
+  /// The surah's name on a plaque with pointed ends, as on a book's spine,
+  /// held by a thin gold line that runs to the margins.
+  void _plaque(Canvas canvas, Size size, _PlacedLine header) {
+    final height = layout.pitch * 0.98;
+    final centre = Offset(
+      size.width / 2,
+      header.top + header.height * PageLayout._plaqueCentre,
     );
-    final line = Paint()
+    final half = min(layout._column * 0.33, height * 3.3);
+    final gold = Paint()
       ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
       ..color = paper.gold
-      ..strokeWidth = 1.4;
+      ..strokeWidth = 1.1;
     canvas
-      ..drawRect(box, Paint()..color = paper.gold.withAlpha(24))
-      ..drawRect(box, line);
-    line.strokeWidth = 0.7;
-    canvas.drawRect(box.deflate(3), line);
-    for (final side in [-1, 1]) {
-      final centre = Offset(
-        box.center.dx + side * box.width * 0.36,
-        box.center.dy,
+      ..drawPath(
+        _plaqueShape(centre, half, height / 2),
+        Paint()..color = paper.banner,
+      )
+      ..drawPath(
+        _plaqueShape(centre, half - height * 0.13, height * 0.41),
+        gold..color = AqimColors.dawn,
       );
-      _star(canvas, centre, height * 0.3, line);
+    gold.color = paper.gold;
+    for (final side in [-1, 1]) {
+      final tip = centre.dx + side * half;
+      final star = Offset(tip + side * height * 0.42, centre.dy);
+      final edge = centre.dx + side * layout._column / 2;
+      _star(canvas, star, height * 0.17, gold);
       canvas
+        ..drawCircle(star, height * 0.04, Paint()..color = paper.gold)
         ..drawLine(
-          Offset(centre.dx - height * 0.75, centre.dy),
-          Offset(centre.dx - height * 0.36, centre.dy),
-          line,
-        )
-        ..drawLine(
-          Offset(centre.dx + height * 0.36, centre.dy),
-          Offset(centre.dx + height * 0.75, centre.dy),
-          line,
+          Offset(star.dx + side * height * 0.3, centre.dy),
+          Offset(edge, centre.dy),
+          gold,
         );
     }
+  }
+
+  /// A bar whose ends narrow through a curved shoulder to a point.
+  Path _plaqueShape(Offset centre, double half, double rise) {
+    final path = Path()..moveTo(centre.dx - half, centre.dy);
+    void corner(int x, int y, {required bool outwards}) {
+      final tip = Offset(centre.dx + x * half, centre.dy);
+      final neck = Offset(
+        centre.dx + x * (half - rise * 0.55),
+        centre.dy + y * rise * 0.5,
+      );
+      final shoulder = Offset(
+        centre.dx + x * (half - rise * 1.25),
+        centre.dy + y * rise,
+      );
+      final low = Offset(neck.dx, centre.dy + y * rise * 0.12);
+      final high = Offset(neck.dx, shoulder.dy);
+      if (outwards) {
+        path
+          ..lineTo(shoulder.dx, shoulder.dy)
+          ..quadraticBezierTo(high.dx, high.dy, neck.dx, neck.dy)
+          ..quadraticBezierTo(low.dx, low.dy, tip.dx, tip.dy);
+      } else {
+        path
+          ..quadraticBezierTo(low.dx, low.dy, neck.dx, neck.dy)
+          ..quadraticBezierTo(high.dx, high.dy, shoulder.dx, shoulder.dy);
+      }
+    }
+
+    corner(-1, -1, outwards: false);
+    corner(1, -1, outwards: true);
+    corner(1, 1, outwards: false);
+    corner(-1, 1, outwards: true);
+    return path..close();
   }
 
   /// The eight-pointed star of mushaf margins: two squares, one turned.
