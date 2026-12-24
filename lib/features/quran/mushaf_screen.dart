@@ -147,7 +147,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   Widget _book(Mushaf mushaf, Reading reading, Paper paper) {
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     final texts = ref.watch(ayahTextsProvider).value;
     Widget page(int number) => MushafPageView(
       key: ValueKey(number),
@@ -288,7 +288,7 @@ class _ToolsState extends ConsumerState<_Tools> {
   Widget build(BuildContext context) {
     final shown = _dragged?.round() ?? widget.page;
     final mark = _mark;
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     final read = widget.reading.readOn(today);
     return Positioned.fill(
       child: ClipRect(

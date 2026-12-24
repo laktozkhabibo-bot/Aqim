@@ -23,7 +23,7 @@ class MyWird extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reading = ref.watch(readingProvider);
-    final read = reading.readOn(ref.watch(clockProvider)());
+    final read = reading.readOn(ref.watch(todayProvider));
     final left = reading.target - read;
     return Panel(
       color: AqimColors.raised,
@@ -81,7 +81,7 @@ class MembersBoard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

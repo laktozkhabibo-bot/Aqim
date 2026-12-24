@@ -68,7 +68,7 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     HijriCalendar.setLocal('ar');
     final hijri = HijriCalendar.fromDate(today);
     return Row(
@@ -169,7 +169,7 @@ class _HadithOfDay extends ConsumerWidget {
     return switch (collection) {
       AsyncData(:final value) => _HadithCard(
         collection: value,
-        index: value.indexFor(ref.watch(clockProvider)()),
+        index: value.indexFor(ref.watch(todayProvider)),
       ),
       AsyncError() => const Panel(child: Muted('تعذّر فتح ملف الأحاديث.')),
       _ => const Panel(child: SizedBox(height: 160)),

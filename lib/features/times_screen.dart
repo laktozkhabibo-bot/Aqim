@@ -26,6 +26,8 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
     final settings = ref.watch(settingsProvider);
     final place = settings.place;
     if (place == null) return const SizedBox.shrink();
+    // Once a minute is enough to move the mark to the next prayer.
+    ref.watch(nowProvider.select((now) => now.value?.minute));
     final now = ref.watch(clockProvider)();
     final day = DateTime(now.year, now.month, now.day + _offset);
     final times = calculateDay(day, place, settings);

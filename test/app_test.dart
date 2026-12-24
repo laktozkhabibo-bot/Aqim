@@ -187,6 +187,7 @@ Future<void> _pump(
   Settings settings = const Settings(place: cairo, onboarded: true),
   DateTime? now,
   bool intro = false,
+  DateTime Function()? clock,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -208,7 +209,7 @@ Future<void> _pump(
         preferencesProvider.overrideWithValue(preferences),
         systemProvider.overrideWithValue(system),
         clockProvider.overrideWithValue(
-          () => now ?? DateTime(2027, 1, 7, 13, 40),
+          clock ?? () => now ?? DateTime(2027, 1, 7, 13, 40),
         ),
         scheduleEncoderProvider.overrideWithValue(
           (now, place, settings) async => encodeSchedule(now, place, settings),
@@ -303,6 +304,18 @@ void main() {
   testWidgets('warning disappears once permits are granted', (tester) async {
     await _pump(tester, FakeSystem(granted: Permit.values.toSet()));
     expect(find.textContaining('بعض الأذونات ناقصة'), findsNothing);
+  });
+
+  testWidgets('the date turns over at midnight while the app is open', (
+    tester,
+  ) async {
+    var time = DateTime(2027, 1, 7, 23, 59, 58);
+    await _pump(tester, FakeSystem(), clock: () => time);
+    expect(find.text('الخميس 7 يناير'), findsOneWidget);
+    time = DateTime(2027, 1, 8, 0, 0, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('الجمعة 8 يناير'), findsOneWidget);
   });
 
   testWidgets('first run asks for the address, then permits, then sound', (

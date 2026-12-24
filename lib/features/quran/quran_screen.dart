@@ -158,7 +158,7 @@ class _WirdCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reading = ref.watch(readingProvider);
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     final read = reading.readOn(today);
     final streak = reading.streak(today);
     final done = read >= reading.target;

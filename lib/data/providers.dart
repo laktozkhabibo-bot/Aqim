@@ -53,6 +53,13 @@ final nowProvider = StreamProvider.autoDispose<DateTime>((ref) {
   return Stream.periodic(const Duration(seconds: 1), (_) => clock());
 });
 
+/// Today's date. Screens stay open past midnight, so they watch this rather
+/// than reading the clock once.
+final todayProvider = Provider.autoDispose<DateTime>((ref) {
+  final now = ref.watch(nowProvider).value ?? ref.watch(clockProvider)();
+  return DateTime(now.year, now.month, now.day);
+});
+
 final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(
   SettingsNotifier.new,
 );

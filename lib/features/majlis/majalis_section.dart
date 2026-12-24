@@ -103,7 +103,7 @@ class _SeatRow extends ConsumerWidget {
       majlis?.name ?? seat.name,
       style: const TextStyle(fontWeight: FontWeight.w600),
     ),
-    subtitle: Muted(_detail(ref.watch(clockProvider)())),
+    subtitle: Muted(_detail(ref.watch(todayProvider))),
     trailing: const Icon(Icons.chevron_right),
     onTap: () => push(context, MajlisScreen(code: seat.code)),
   );
