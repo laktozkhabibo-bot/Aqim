@@ -35,6 +35,7 @@ class MushafLine {
     required this.kind,
     required this.glyphs,
     this.ayahs = const [],
+    this.inkMiddle = 0,
   });
 
   /// 1 to 15, from the top.
@@ -44,6 +45,10 @@ class MushafLine {
 
   /// The ayah each glyph belongs to; empty for headers and basmalas.
   final List<int> ayahs;
+
+  /// For a surah's name: how far its ink's middle is above the baseline, in ems.
+  /// Names differ in tall letters and tails, so each is centred by its own.
+  final double inkMiddle;
 }
 
 class MushafPage {
@@ -126,6 +131,7 @@ class Mushaf {
           ? LineKind.basmala
           : LineKind.text,
       glyphs: line['t'] as String,
+      inkMiddle: (line['c'] as num? ?? 0).toDouble(),
       ayahs: [
         for (var i = 0; i < runs.length; i += 2)
           for (var j = 0; j < runs[i + 1]; j++) runs[i],

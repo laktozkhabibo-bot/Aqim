@@ -14,9 +14,23 @@ import json
 import pathlib
 import sys
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'assets/quran'
+
+
+def ink_middles(source):
+    """Height of the middle of each glyph's ink above the baseline, in ems."""
+    font = TTFont(source)
+    glyphs = font.getGlyphSet()
+    middles = {}
+    for code, name in font.getBestCmap().items():
+        pen = BoundsPen(glyphs)
+        glyphs[name].draw(pen)
+        if pen.bounds:
+            middles[chr(code)] = round((pen.bounds[1] + pen.bounds[3]) / 2 / font['head'].unitsPerEm, 3)
+    return middles
 
 
 def convert(job):
@@ -40,6 +54,7 @@ def main(qcf, library):
     assert len(ids) == 6236
     assert [len(s['ayahs']) for s in surahs] == [c['verses_count'] for c in chapters]
 
+    middles = ink_middles(qcf / 'fonts-woff2/QCF4_QBSML.woff2')
     glyphs = {}  # ayah id -> [font, text]
     first_page = {}
     out_pages = []
@@ -51,7 +66,7 @@ def main(qcf, library):
             kinds = {w['type'] for w in line['words']}
             if 'surah_header' in kinds:
                 (word,) = line['words']
-                lines.append({'n': line['line'], 'h': word['sura'], 't': word['char']})
+                lines.append({'n': line['line'], 'h': word['sura'], 't': word['char'], 'c': middles[word['char']]})
                 continue
             if 'bismillah' in kinds:
                 (word,) = line['words']

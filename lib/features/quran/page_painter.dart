@@ -104,7 +104,7 @@ class PageLayout {
     final top = (size.height - pitch * sum(shares)) / 2;
     for (final (i, line) in page.lines.indexed) {
       final isHeader = line.kind == LineKind.surahHeader;
-      final fontSize = isHeader ? em * 1.02 : em;
+      final fontSize = isHeader ? min(em, pitch * _tallestName) : em;
       final natural = sum(widths[i]) * fontSize;
       final fills = line.kind == LineKind.text && natural > column * 0.9;
       final gap = fills && widths[i].length > 1
@@ -137,7 +137,7 @@ class PageLayout {
           lineTop,
           height,
           isHeader
-              ? lineTop + height * _plaqueCentre + em * 0.15
+              ? lineTop + height * _plaqueCentre + line.inkMiddle * fontSize
               : lineTop + height / 2 + em * 0.3,
           words,
         ),
@@ -149,6 +149,9 @@ class PageLayout {
   static const _tightestPitch = 1.6;
   static const _loosestPitch = 2.25;
   static const _plaqueCentre = 0.46;
+
+  /// Keeps the tallest surah name clear of the plaque's gold line.
+  static const _tallestName = 0.5;
   static const _plaqueInk = Color(0xFFFFFFFF);
 
   /// Slots a line takes: the plaque and the basmala breathe more than text.
