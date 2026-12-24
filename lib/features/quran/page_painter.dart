@@ -285,13 +285,12 @@ class PagePainter extends CustomPainter {
     gold.color = paper.gold;
     for (final side in [-1, 1]) {
       final tip = centre.dx + side * half;
-      final star = Offset(tip + side * height * 0.42, centre.dy);
+      final dot = Offset(tip + side * height * 0.32, centre.dy);
       final edge = centre.dx + side * layout._column / 2;
-      _star(canvas, star, height * 0.17, gold);
       canvas
-        ..drawCircle(star, height * 0.04, Paint()..color = paper.gold)
+        ..drawCircle(dot, height * 0.055, Paint()..color = paper.gold)
         ..drawLine(
-          Offset(star.dx + side * height * 0.3, centre.dy),
+          Offset(dot.dx + side * height * 0.2, centre.dy),
           Offset(edge, centre.dy),
           gold,
         );
@@ -330,18 +329,6 @@ class PagePainter extends CustomPainter {
     corner(1, 1, outwards: false);
     corner(-1, 1, outwards: true);
     return path..close();
-  }
-
-  /// The eight-pointed star of mushaf margins: two squares, one turned.
-  void _star(Canvas canvas, Offset centre, double radius, Paint paint) {
-    for (final turn in [0.0, pi / 4]) {
-      final path = Path();
-      for (var i = 0; i < 4; i++) {
-        final at = centre + Offset.fromDirection(turn + i * pi / 2, radius);
-        i == 0 ? path.moveTo(at.dx, at.dy) : path.lineTo(at.dx, at.dy);
-      }
-      canvas.drawPath(path..close(), paint);
-    }
   }
 
   @override
