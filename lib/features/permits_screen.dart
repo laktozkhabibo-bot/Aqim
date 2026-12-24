@@ -12,7 +12,7 @@ class PermitsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('أذونات الأذان')),
+    appBar: AppBar(title: const Text('الأذونات')),
     body: const PageBody(children: [PermitList()]),
   );
 }
@@ -59,6 +59,10 @@ class _PermitListState extends ConsumerState<PermitList> {
             granted: status.granted.contains(permit),
             onRequest: () => _request(permit.name),
           ),
+        if (!status.granted.contains(Permit.overlay)) ...[
+          const SizedBox(height: 16),
+          _RestrictedHelp(onOpenApp: () => _request('app')),
+        ],
         if (advice != null) ...[
           const SizedBox(height: 16),
           Panel(
@@ -87,6 +91,37 @@ class _PermitListState extends ConsumerState<PermitList> {
       ],
     );
   }
+}
+
+/// Android blocks this permit for apps installed outside a store until the
+/// user allows it from the app's own page.
+class _RestrictedHelp extends StatelessWidget {
+  const _RestrictedHelp({required this.onOpenApp});
+  final VoidCallback onOpenApp;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    onTap: onOpenApp,
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'إن قال هاتفك «إعداد مقيّد»',
+          style: TextStyle(color: AqimColors.dawn, fontWeight: FontWeight.w600),
+        ),
+        SizedBox(height: 6),
+        Text(
+          '1. افتح صفحة أقم من هنا.\n'
+          '2. اضغط النقاط الثلاث أعلى الصفحة.\n'
+          '3. اختر «السماح بالإعدادات المقيّدة».\n'
+          '4. عُد وفعّل «الظهور فوق التطبيقات».',
+          style: TextStyle(height: 1.8),
+        ),
+        SizedBox(height: 8),
+        Text('افتح صفحة أقم', style: TextStyle(color: AqimColors.dawn)),
+      ],
+    ),
+  );
 }
 
 /// These makers stop background alarms unless told otherwise.

@@ -6,7 +6,9 @@ import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/home_screen.dart';
 import 'package:aqim/features/intro.dart';
 import 'package:aqim/features/onboarding_screen.dart';
+import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/features/qibla_screen.dart';
+import 'package:aqim/features/quran/quran_screen.dart';
 import 'package:aqim/features/times_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,7 +35,7 @@ class AqimApp extends ConsumerWidget {
   }
 }
 
-/// The three tabs; a rail replaces the bar on tablets and laptops.
+/// The four tabs; a rail replaces the bar on tablets and laptops.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -49,6 +51,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       icon: Icons.schedule_outlined,
       active: Icons.watch_later,
     ),
+    (label: 'القرآن', icon: Icons.menu_book_outlined, active: Icons.menu_book),
     (label: 'القبلة', icon: Icons.explore_outlined, active: Icons.explore),
   ];
 
@@ -65,6 +68,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void _refresh() {
     ref.invalidate(permitsProvider);
     unawaited(ref.read(settingsProvider.notifier).refresh());
+    unawaited(_openRequestedAyah());
+  }
+
+  /// "Open in the mushaf" on the unlock window leads here.
+  Future<void> _openRequestedAyah() async {
+    final ayah = await ref.read(systemProvider).takeAyah();
+    if (ayah == 0) return;
+    final mushaf = await ref.read(mushafProvider.future);
+    if (mounted) await openAyah(context, mushaf, ayah);
   }
 
   @override
@@ -81,6 +93,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final page = switch (_index) {
       0 => const HomeScreen(),
       1 => const TimesScreen(),
+      2 => const QuranScreen(),
       _ => const QiblaScreen(),
     };
     if (MediaQuery.sizeOf(context).width >= 720) {

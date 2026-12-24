@@ -102,7 +102,8 @@ class _PermitWarning extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ready = ref.watch(permitsProvider).value?.ready ?? true;
+    final settings = ref.watch(settingsProvider);
+    final ready = ref.watch(permitsProvider).value?.readyFor(settings) ?? true;
     if (ready) return const SizedBox(height: 20);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -113,7 +114,7 @@ class _PermitWarning extends ConsumerWidget {
           children: [
             Icon(Icons.notifications_off_outlined, color: AqimColors.alert),
             SizedBox(width: 14),
-            Expanded(child: Text('الأذان قد لا يظهر. أكمل الأذونات الناقصة.')),
+            Expanded(child: Text('بعض الأذونات ناقصة. أكملها ليعمل كل شيء.')),
             Icon(Icons.chevron_right),
           ],
         ),

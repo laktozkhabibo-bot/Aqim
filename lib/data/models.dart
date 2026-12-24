@@ -149,6 +149,10 @@ class Settings {
     this.hanafi = false,
     this.adjustments = const [0, 0, 0, 0, 0],
     this.onboarded = false,
+    this.holdsPhone = false,
+    this.holdMinutes = 20,
+    this.showsBar = true,
+    this.showsVerse = true,
   });
 
   factory Settings.fromJson(Map<String, dynamic> json) => Settings(
@@ -159,6 +163,10 @@ class Settings {
     hanafi: json['hanafi'] as bool? ?? false,
     adjustments: (json['adjustments'] as List<dynamic>).cast<int>(),
     onboarded: json['onboarded'] as bool? ?? false,
+    holdsPhone: json['holdsPhone'] as bool? ?? false,
+    holdMinutes: json['holdMinutes'] as int? ?? 20,
+    showsBar: json['showsBar'] as bool? ?? true,
+    showsVerse: json['showsVerse'] as bool? ?? true,
   );
 
   final Place? place;
@@ -171,6 +179,17 @@ class Settings {
   final List<int> adjustments;
   final bool onboarded;
 
+  /// Whether the prayer page holds the phone; otherwise the adhan is a
+  /// notification.
+  final bool holdsPhone;
+  final int holdMinutes;
+
+  /// The lasting notification with the time to and since a prayer.
+  final bool showsBar;
+
+  /// An ayah after every unlock.
+  final bool showsVerse;
+
   Method get effectiveMethod =>
       method ?? Method.forCountry(place?.country ?? '');
 
@@ -180,12 +199,20 @@ class Settings {
     bool? hanafi,
     List<int>? adjustments,
     bool? onboarded,
+    bool? holdsPhone,
+    int? holdMinutes,
+    bool? showsBar,
+    bool? showsVerse,
   }) => Settings(
     place: place ?? this.place,
     method: method == null ? this.method : method(),
     hanafi: hanafi ?? this.hanafi,
     adjustments: adjustments ?? this.adjustments,
     onboarded: onboarded ?? this.onboarded,
+    holdsPhone: holdsPhone ?? this.holdsPhone,
+    holdMinutes: holdMinutes ?? this.holdMinutes,
+    showsBar: showsBar ?? this.showsBar,
+    showsVerse: showsVerse ?? this.showsVerse,
   );
 
   Map<String, dynamic> toJson() => {
@@ -194,5 +221,9 @@ class Settings {
     'hanafi': hanafi,
     'adjustments': adjustments,
     'onboarded': onboarded,
+    'holdsPhone': holdsPhone,
+    'holdMinutes': holdMinutes,
+    'showsBar': showsBar,
+    'showsVerse': showsVerse,
   };
 }

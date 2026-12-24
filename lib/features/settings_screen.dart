@@ -4,6 +4,7 @@ import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
 import 'package:aqim/data/providers.dart';
+import 'package:aqim/features/outside_settings.dart';
 import 'package:aqim/features/permits_screen.dart';
 import 'package:aqim/features/sound_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,10 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('الإعدادات')),
       body: PageBody(
         children: [
+          const _Section('عند الأذان'),
+          const HoldSettings(),
+          const _Section('خارج التطبيق'),
+          const OutsideSettings(),
           const _Section('حساب المواقيت'),
           DropdownButtonFormField<Method?>(
             initialValue: settings.method,

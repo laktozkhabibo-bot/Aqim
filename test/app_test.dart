@@ -4,21 +4,32 @@ import 'dart:io';
 
 import 'package:aqim/app.dart';
 import 'package:aqim/data/hadith.dart';
+import 'package:aqim/data/majlis.dart';
+import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/models.dart';
+import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/places.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
+import 'package:aqim/data/reading.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/hadith_screen.dart';
 import 'package:aqim/features/istighfar_screen.dart';
 import 'package:aqim/data/adhans.dart';
 import 'package:aqim/features/intro.dart';
+import 'package:aqim/features/majlis/majlis_form.dart';
+import 'package:aqim/features/majlis/majlis_screen.dart';
+import 'package:aqim/features/quran/mushaf_screen.dart';
+import 'package:aqim/features/quran/page_painter.dart';
+import 'package:aqim/features/quran/quran_search.dart';
 import 'package:aqim/features/settings_screen.dart';
 import 'package:aqim/features/sound_settings.dart';
 import 'package:aqim/features/tasbih_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,11 +38,25 @@ class FakeSystem implements AqimSystem {
   final bool compass;
   final Set<Permit> granted;
   String? scheduled;
+  String? shared;
   int? tested;
   ({bool fajr, String name})? used;
 
   @override
-  Future<void> schedule(String times, String city) async => scheduled = times;
+  Future<void> schedule(String times, Settings settings) async =>
+      scheduled = times;
+  @override
+  Future<int> nextVerse() async => 262;
+  @override
+  Future<void> setNextVerse(int ayah) async {}
+  @override
+  Future<bool> tryVerse() async => false;
+  @override
+  Future<int> takeAyah() async => 0;
+  @override
+  Future<void> share(String text) async => shared = text;
+  @override
+  Future<void> keepAwake({required bool on}) async {}
   @override
   Future<void> test(int prayer) async => tested = prayer;
   @override
@@ -72,6 +97,73 @@ final _collection = HadithCollection('مصدر', [
   }),
 ]);
 
+final _mushaf = Mushaf.parse(
+  File('assets/quran/mushaf.json').readAsStringSync(),
+);
+
+final _today = DateTime(2027, 1, 7, 13, 40);
+
+final _reading = Reading(
+  lastPage: 293,
+  marks: const [Mark(262, MarkKind.memorising), Mark(2141, MarkKind.reading)],
+  days: {
+    '2027-01-06': {288, 289, 290, 291, 292},
+    '2027-01-07': {293, 294, 295},
+  },
+  khatma: {for (var page = 1; page < 296; page++) page},
+);
+
+/// What the server answers, with one member of each sort.
+final Map<String, dynamic> _session = () {
+  final day = epochDay(_today);
+  final at = _today.millisecondsSinceEpoch;
+  Map<String, dynamic> member(
+    String id,
+    String name,
+    int target,
+    List<int> read, [
+    int? page,
+  ]) => {
+    'id': id,
+    'name': name,
+    'hidden': false,
+    'target': target,
+    'total': read.fold(0, (a, b) => a + b),
+    'days': {
+      for (final (i, count) in read.indexed)
+        if (count > 0) '${day - i}': count,
+    },
+    'reading': page,
+  };
+  return {
+    'code': 'ABCDEFGH',
+    'name': 'ورد العائلة',
+    'owner': 'a',
+    'round': 2,
+    'covered': '${'1' * 141}${'0' * 40}${'1' * 12}${'0' * 389}${'1' * 22}',
+    'claims': {'9': 'b', '10': 'a', '30': 'c'},
+    'serverTime': at,
+    'members': [
+      member('a', 'أحمد', 5, [3, 5]),
+      member('b', 'سارة عبد الرحمن', 20, [20, 20, 21, 20], 182),
+      member('c', 'يوسف', 2, [0, 2]),
+      {'id': 'd', 'name': 'أم خالد', 'hidden': true},
+    ],
+    'events': [
+      for (final (i, event) in <Map<String, dynamic>>[
+        {'kind': 'cheer', 'name': 'سارة', 'toName': 'أحمد', 'phrase': 1},
+        {'kind': 'read', 'name': 'سارة', 'from': 162, 'upTo': 181, 'count': 20},
+        {'kind': 'goal', 'name': 'سارة'},
+        {'kind': 'claimed', 'name': 'يوسف', 'juz': 30},
+        {'kind': 'juz', 'name': 'أحمد', 'juz': 7},
+        {'kind': 'khatma', 'round': 1},
+        {'kind': 'joined', 'name': 'أم خالد'},
+      ].indexed)
+        {...event, 'at': at - i * i * 1700000},
+    ],
+  };
+}();
+
 const _gazetteer = Gazetteer(
   [
     City('القاهرة', 'Cairo', 'EG', 30.0626, 31.2497),
@@ -104,6 +196,10 @@ Future<void> _pump(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   SharedPreferences.setMockInitialValues({
     'settings': jsonEncode(settings.toJson()),
+    'reading': jsonEncode(_reading.toJson()),
+    'majalis': jsonEncode(const [
+      Seat(code: 'ABCDEFGH', id: 'a', token: 't', name: 'ورد العائلة'),
+    ]),
   });
   final preferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -120,6 +216,15 @@ Future<void> _pump(
         adhanLibraryProvider.overrideWithValue(_ReadyLibrary()),
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
+        mushafProvider.overrideWith((ref) => _mushaf),
+        majlisApiProvider.overrideWithValue(
+          MajlisApi(
+            MockClient(
+              (_) async =>
+                  http.Response.bytes(utf8.encode(jsonEncode(_session)), 200),
+            ),
+          ),
+        ),
       ],
       child: AqimApp(intro: intro),
     ),
@@ -167,6 +272,10 @@ Future<void> _loadFonts() async {
     }
     await loader.load();
   }
+  // Mushaf pages wait for these; the fake clock cannot load them later.
+  for (final page in {1, 2, 293, 294, 604}) {
+    await loadPageFonts(_mushaf.page(page));
+  }
   final icons = File(
     '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
     'material_fonts/MaterialIcons-Regular.otf',
@@ -188,12 +297,12 @@ void main() {
     final system = FakeSystem();
     await _pump(tester, system);
     expect(system.scheduled, isNotEmpty);
-    expect(find.textContaining('الأذان قد لا يظهر'), findsOneWidget);
+    expect(find.textContaining('بعض الأذونات ناقصة'), findsOneWidget);
   });
 
   testWidgets('warning disappears once permits are granted', (tester) async {
     await _pump(tester, FakeSystem(granted: Permit.values.toSet()));
-    expect(find.textContaining('الأذان قد لا يظهر'), findsNothing);
+    expect(find.textContaining('بعض الأذونات ناقصة'), findsNothing);
   });
 
   testWidgets('first run asks for the address, then permits, then sound', (
@@ -216,6 +325,85 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('حديث اليوم'), findsOneWidget);
+  });
+
+  testWidgets('turning a page moves the bookmark and the tick counts it', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MushafScreen(page: 1),
+            ),
+          ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MushafScreen)),
+    );
+    Reading reading() => container.read(readingProvider);
+    // Pages turn as in print: the next one comes from the left.
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(reading().lastPage, 2);
+    expect(reading().isRead(2, _today), isFalse);
+    await tester.tap(find.text('قرأتها').first);
+    await tester.pump();
+    expect(reading().isRead(2, _today), isTrue);
+    await tester.tap(find.text('قُرئت').first);
+    await tester.pump();
+    expect(reading().isRead(2, _today), isFalse);
+    await tester.pump(const Duration(seconds: 26));
+    expect(reading().isRead(2, _today), isTrue);
+    // Holding a word opens its ayah.
+    await _decodePhotos(tester);
+    await tester.longPress(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is PagePainter,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('نسخ الآية'), findsOneWidget);
+    expect(find.textContaining('سورة البقرة، الآية'), findsOneWidget);
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(reading().marks.first.kind, MarkKind.memorising);
+    expect(reading().marks, hasLength(3));
+  });
+
+  testWidgets('a session shows friends and sends a dua', (tester) async {
+    final system = FakeSystem();
+    await _pump(tester, system, size: const Size(390, 2600));
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MajlisScreen(code: 'ABCDEFGH'),
+            ),
+          ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.textContaining('في المصحف الآن'), findsOneWidget);
+    expect(find.text('يقرأ في خفاء'), findsOneWidget);
+    await _shoot(tester, 'majlis-long');
+    await tester.tap(find.byTooltip('ادعُ أصحابك'));
+    expect(system.shared, contains('ABCDEFGH'));
+    await tester.tap(find.text('سارة عبد الرحمن').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, 'member');
+    await tester.tap(find.text('بارك الله فيك'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('وصلت كلمتك'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('tasbih counts and wraps at the target', (tester) async {
@@ -246,6 +434,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.scrollUntilVisible(find.text('أذان بقية الصلوات'), 200);
+    await tester.ensureVisible(find.text('أذان بقية الصلوات'));
+    await tester.pump();
     await tester.tap(find.text('أذان بقية الصلوات'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -312,11 +502,17 @@ void main() {
   final screens = <String, Widget? Function()>{
     'home': () => null,
     'times': () => null,
+    'quran': () => null,
     'qibla': () => null,
     'hadith': () => HadithScreen(collection: _collection, initialIndex: 0),
     'tasbih': () => const TasbihScreen(),
     'istighfar': () => const IstighfarScreen(),
     'settings': () => const SettingsScreen(),
+    'mushaf': () => const MushafScreen(page: 293, ayah: 2141),
+    'search': () => QuranSearch(mushaf: _mushaf),
+    'majlis': () => const MajlisScreen(code: 'ABCDEFGH'),
+    'create': () => const MajlisForm.create(),
+    'join': () => const MajlisForm.join(),
   };
   for (final device in devices.entries) {
     for (final scale in [1.0, 1.6]) {
@@ -332,7 +528,11 @@ void main() {
                   .push(MaterialPageRoute<void>(builder: (_) => page)),
             );
           } else if (screen.key != 'home') {
-            final label = screen.key == 'times' ? 'المواقيت' : 'القبلة';
+            final label = switch (screen.key) {
+              'times' => 'المواقيت',
+              'quran' => 'القرآن',
+              _ => 'القبلة',
+            };
             await tester.tap(find.text(label).last);
           }
           for (var i = 0; i < 4; i++) {

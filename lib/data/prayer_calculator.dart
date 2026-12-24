@@ -87,6 +87,7 @@ DayTimes calculateDay(DateTime day, Place place, Settings settings) {
 }
 
 /// A year ahead for the native alarm: "epochSeconds:prayer,…", ascending.
+/// Opens with the prayer already in, which the prayer bar counts from.
 String encodeSchedule(
   DateTime now,
   Place place,
@@ -101,11 +102,14 @@ String encodeSchedule(
       settings,
     );
     for (final salah in Salah.values) {
-      if (day[salah].isAfter(now)) {
-        entries.add((day[salah].millisecondsSinceEpoch ~/ 1000, salah.index));
-      }
+      entries.add((day[salah].millisecondsSinceEpoch ~/ 1000, salah.index));
     }
   }
   entries.sort((a, b) => a.$1.compareTo(b.$1));
-  return entries.map((e) => '${e.$1}:${e.$2}').join(',');
+  final second = now.millisecondsSinceEpoch ~/ 1000;
+  final current = entries.lastIndexWhere((e) => e.$1 <= second);
+  return entries
+      .skip(current < 0 ? 0 : current)
+      .map((e) => '${e.$1}:${e.$2}')
+      .join(',');
 }

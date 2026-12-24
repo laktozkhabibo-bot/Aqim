@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.aqim.aqim.MainActivity
 import com.aqim.aqim.R
 
 /**
@@ -56,9 +57,13 @@ class AdhanService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            if (session == null) stopSelf(startId) else if (session?.hasPage == false) finish()
+            return START_STICKY
+        }
         val next = intent?.toSession() ?: store.session
         // Android requires the notification even when there is nothing left to do.
-        goForeground(next?.prayer ?: 0)
+        goForeground(next)
         val active = session
         if (next == null || next.endAt <= System.currentTimeMillis()) {
             // Only this start is stale: a newer prayer may be running or queued.
@@ -84,9 +89,15 @@ class AdhanService : Service() {
         endElapsed = SystemClock.elapsedRealtime() + (next.endAt - System.currentTimeMillis())
         // A lock resumed after a reboot or crash must not replay the adhan.
         pendingAdhan = !resumed
-        wakeScreen()
+        if (resumed && !next.hasPage) {
+            finish()
+            return
+        }
         openGate()
-        showActivity()
+        if (next.hasPage) {
+            wakeScreen()
+            showActivity()
+        }
         handler.post(tick)
     }
 
@@ -103,6 +114,7 @@ class AdhanService : Service() {
             player.play(fajr = session?.prayer == 0)
         }
         player.setPaused(inCall)
+        if (session?.hasPage != true) return session != null
         if (inCall) {
             overlay?.hide()
             // The activity must not cover the call either.
@@ -177,9 +189,11 @@ class AdhanService : Service() {
     }
 
     private fun onAdhanFinished() {
-        if (filterToRestore < 0) return
-        getSystemService(NotificationManager::class.java).setInterruptionFilter(filterToRestore)
-        filterToRestore = -1
+        if (filterToRestore >= 0) {
+            getSystemService(NotificationManager::class.java).setInterruptionFilter(filterToRestore)
+            filterToRestore = -1
+        }
+        if (session?.hasPage == false) handler.post { finish() }
     }
 
     private fun finish() {
@@ -206,9 +220,9 @@ class AdhanService : Service() {
         super.onDestroy()
     }
 
-    private fun goForeground(prayer: Int) {
+    private fun goForeground(next: Session?) {
         instance = this
-        val content = notification(prayer)
+        val content = if (next?.hasPage == false) soundNotification(next.prayer) else notification(next?.prayer ?: 0)
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, content, preferredType())
         } catch (e: SecurityException) {
@@ -229,15 +243,10 @@ class AdhanService : Service() {
     private fun notification(prayer: Int): Notification {
         val quiet = overlaySuffices()
         val channelId = if (quiet) QUIET_CHANNEL else CHANNEL
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = if (quiet) {
-                NotificationChannel(channelId, "مؤقت الصلاة", NotificationManager.IMPORTANCE_LOW)
-            } else {
-                NotificationChannel(channelId, "الأذان", NotificationManager.IMPORTANCE_HIGH)
-            }
-            channel.setSound(null, null)
-            channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        if (quiet) {
+            createChannel(QUIET_CHANNEL, "مؤقت الصلاة", NotificationManager.IMPORTANCE_LOW)
+        } else {
+            createChannel(CHANNEL, "الأذان", NotificationManager.IMPORTANCE_HIGH)
         }
         val open = PendingIntent.getActivity(
             this, 0, lockIntent(this),
@@ -259,11 +268,42 @@ class AdhanService : Service() {
             .build()
     }
 
+    /** The adhan as a plain notification; dismissing it silences the adhan. */
+    private fun soundNotification(prayer: Int): Notification {
+        createChannel(CHANNEL, "الأذان", NotificationManager.IMPORTANCE_HIGH)
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, AdhanService::class.java).setAction(ACTION_STOP), PENDING_FLAGS,
+        )
+        val open = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PENDING_FLAGS)
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_aqim)
+            .setColor(getColor(R.color.brand))
+            .setContentTitle("حان وقت صلاة ${PRAYER_NAMES[prayer]}")
+            .setContentText("حي على الصلاة، حي على الفلاح")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open)
+            .setDeleteIntent(stop)
+            .addAction(0, "إيقاف الأذان", stop)
+            .build()
+    }
+
+    private fun createChannel(id: String, name: String, importance: Int) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val channel = NotificationChannel(id, name, importance)
+        channel.setSound(null, null)
+        channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
     companion object {
         private const val CHANNEL = "adhan"
         private const val QUIET_CHANNEL = "adhan_quiet"
         private const val RECLAIM_AFTER_MILLIS = 1_200L
         private const val NOTIFICATION_ID = 7
+        private const val ACTION_STOP = "com.aqim.aqim.STOP_ADHAN"
+        private const val PENDING_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         private var instance: AdhanService? = null
 
@@ -284,7 +324,8 @@ class AdhanService : Service() {
                 .putExtra("prayer", session.prayer)
                 .putExtra("start", session.startAt)
                 .putExtra("end", session.endAt)
-                .putExtra("test", session.isTest),
+                .putExtra("test", session.isTest)
+                .putExtra("page", session.hasPage),
         )
 
         /** Brings back a prayer page that a killed process left unfinished. */
@@ -310,6 +351,7 @@ class AdhanService : Service() {
                 getLongExtra("start", 0),
                 end,
                 getBooleanExtra("test", false),
+                getBooleanExtra("page", true),
             )
         }
     }

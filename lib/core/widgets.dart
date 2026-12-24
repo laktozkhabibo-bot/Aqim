@@ -58,3 +58,30 @@ class Muted extends StatelessWidget {
     style: const TextStyle(color: AqimColors.muted, fontSize: 14, height: 1.6),
   );
 }
+
+/// Asks before something that cannot be undone.
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String action,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AqimColors.deep,
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;

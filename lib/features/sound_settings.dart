@@ -24,7 +24,7 @@ class SoundSettings extends ConsumerWidget {
     messenger.showSnackBar(
       const SnackBar(
         content: Text(
-          'يبدأ الأذان بعد 10 ثوانٍ وتستمر الصفحة دقيقة. أقفل الهاتف الآن '
+          'يبدأ الأذان بعد 10 ثوانٍ. أقفل الهاتف الآن '
           'أو افتح تطبيقًا آخر.',
         ),
       ),

@@ -88,21 +88,23 @@ void main() {
     expect(moved[Salah.isha], base[Salah.isha]);
   });
 
-  test('the native schedule is ascending, complete, and starts after now', () {
+  test('the native schedule is ascending, complete, and opens with the prayer already in', () {
     final now = DateTime(2027, 1, 1, 12);
     final rows = encodeSchedule(
       now,
       cairo,
       const Settings(place: cairo),
     ).split(',').map((e) => e.split(':').map(int.parse).toList()).toList();
-    expect(rows.length, inInclusiveRange(1995, 2005));
-    expect(rows.first[0] * 1000, greaterThan(now.millisecondsSinceEpoch));
+    expect(rows.length, inInclusiveRange(1996, 2006));
+    final millis = now.millisecondsSinceEpoch;
+    expect(rows[0][0] * 1000, lessThanOrEqualTo(millis));
+    expect(rows[1][0] * 1000, greaterThan(millis));
     for (var i = 1; i < rows.length; i++) {
       expect(rows[i][0], greaterThan(rows[i - 1][0]));
       expect(rows[i][1], (rows[i - 1][1] + 1) % 5);
     }
     final next = nextPrayer(now, cairo, const Settings(place: cairo));
-    expect(rows.first[1], next.salah.index);
+    expect(rows[1][1], next.salah.index);
   });
 
   test('qibla bearings match published values', () {

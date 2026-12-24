@@ -96,7 +96,7 @@ class SettingsNotifier extends Notifier<Settings> {
     );
     // A newer change is already computing its own schedule.
     if (!identical(settings, state)) return;
-    await ref.read(systemProvider).schedule(times, place.name);
+    await ref.read(systemProvider).schedule(times, settings);
   }
 
   /// Called on every return to the app: follows the user, then re-arms.

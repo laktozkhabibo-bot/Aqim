@@ -48,3 +48,7 @@ app.*.map.json
 .widget_preview/
 /signing/
 /build/
+
+# King Fahd Complex fonts: not ours to republish. Rebuild with tool/prepare_quran.py.
+/assets/quran/fonts/*.ttf
+/android/.kotlin/

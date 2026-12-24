@@ -49,3 +49,31 @@ String foldArabic(String text) => text
     .replaceAll('ى', 'ي')
     .toLowerCase()
     .trim();
+
+/// Digits as printed in the mushaf: ٠١٢٣٤٥٦٧٨٩.
+String arabicDigits(int value) =>
+    String.fromCharCodes('$value'.codeUnits.map((c) => c - 0x30 + 0x660));
+
+/// Counts pages the way Arabic does: "صفحة واحدة", "3 صفحات", "12 صفحة".
+String countPages(int count) => switch (count) {
+  1 => 'صفحة واحدة',
+  2 => 'صفحتان',
+  _ when count % 100 >= 3 && count % 100 <= 10 => '$count صفحات',
+  _ => '$count صفحة',
+};
+
+/// "يوم واحد", "يومان", "5 أيام", "12 يومًا".
+String countDays(int count) => switch (count) {
+  1 => 'يوم واحد',
+  2 => 'يومان',
+  _ when count % 100 >= 3 && count % 100 <= 10 => '$count أيام',
+  _ => '$count يومًا',
+};
+
+/// "الآن", "منذ 5 د", "منذ 3 س", "منذ 4 ي".
+String formatAgo(Duration ago) => switch (ago) {
+  Duration(inMinutes: < 1) => 'الآن',
+  Duration(inHours: < 1) => 'منذ ${ago.inMinutes} د',
+  Duration(inDays: < 1) => 'منذ ${ago.inHours} س',
+  _ => 'منذ ${ago.inDays} ي',
+};

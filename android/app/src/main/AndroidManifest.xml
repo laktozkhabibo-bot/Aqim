@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -70,6 +71,17 @@
             android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback|systemExempted" />
+
+        <!-- The prayer bar in the shade, and the ayah after each unlock. -->
+        <service
+            android:name=".day.DayService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the time left to the next prayer, and an ayah when the user unlocks the phone, both chosen by the user." />
+        </service>
 
         <receiver
             android:name=".adhan.AlarmReceiver"

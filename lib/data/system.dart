@@ -1,26 +1,26 @@
+import 'package:aqim/data/models.dart';
 import 'package:flutter/services.dart';
 
 /// One system permission the adhan page relies on.
 enum Permit {
-  notifications('الإشعارات', 'لتنبيهك لحظة الأذان', true),
-  overlay('الظهور فوق التطبيقات', 'لتغطي صفحة الأذان أي تطبيق مفتوح', true),
-  exact('المنبهات الدقيقة', 'ليؤذَّن في الثانية نفسها', true),
-  fullScreen('ملء الشاشة', 'لتظهر الصفحة والهاتف مقفل', true),
-  battery(
-    'العمل دون قيود البطارية',
-    'كي لا يوقف النظام المنبه أثناء نومك',
-    true,
-  ),
-  dnd(
-    'تجاوز الصمت التام',
-    'اختياري، ليُسمع الأذان في وضع عدم الإزعاج الكامل',
-    false,
-  );
+  notifications('الإشعارات', 'لإشعار الأذان وشريط الصلاة'),
+  overlay('الظهور فوق التطبيقات', 'لآية فتح الهاتف وصفحة الصلاة'),
+  exact('المنبهات الدقيقة', 'ليؤذَّن في الثانية نفسها'),
+  fullScreen('ملء الشاشة', 'لتظهر صفحة الصلاة والهاتف مقفل'),
+  battery('العمل دون قيود البطارية', 'كي لا يوقف النظام المنبه أثناء نومك'),
+  dnd('تجاوز الصمت التام', 'اختياري، ليُسمع الأذان في وضع عدم الإزعاج الكامل');
 
-  const Permit(this.label, this.reason, this.required);
+  const Permit(this.label, this.reason);
   final String label;
   final String reason;
-  final bool required;
+
+  /// Whether the features switched on in [settings] fail without it.
+  bool neededBy(Settings settings) => switch (this) {
+    notifications || exact || battery => true,
+    overlay => settings.holdsPhone || settings.showsVerse,
+    fullScreen => settings.holdsPhone,
+    dnd => false,
+  };
 }
 
 /// Which permits are granted, and who made the phone.
@@ -29,8 +29,8 @@ class PermitStatus {
   final Set<Permit> granted;
   final String maker;
 
-  bool get ready =>
-      Permit.values.where((p) => p.required).every(granted.contains);
+  bool readyFor(Settings settings) =>
+      Permit.values.where((p) => p.neededBy(settings)).every(granted.contains);
 }
 
 /// Names of the chosen adhans; null means the one inside the app.
@@ -52,7 +52,20 @@ typedef Heading = ({
 
 /// The native side of the app: alarm, permissions, sounds and compass.
 abstract interface class AqimSystem {
-  Future<void> schedule(String times, String city);
+  /// Hands over the prayer times and the choices in [settings].
+  Future<void> schedule(String times, Settings settings);
+
+  /// The ayah (1 to 6236) the next unlock shows.
+  Future<int> nextVerse();
+  Future<void> setNextVerse(int ayah);
+
+  /// Shows the unlock ayah now; false when the phone does not allow it.
+  Future<bool> tryVerse();
+
+  /// The ayah the unlock window asked to open, once; 0 when none.
+  Future<int> takeAyah();
+  Future<void> share(String text);
+  Future<void> keepAwake({required bool on});
   Future<void> test(int prayer);
   Future<PermitStatus> permits();
   Future<void> request(String name);
@@ -82,10 +95,38 @@ class AndroidSystem implements AqimSystem {
   static const _compass = EventChannel('aqim/compass');
 
   @override
-  Future<void> schedule(String times, String city) => _channel.invokeMethod(
-    'schedule',
-    {'times': times, 'city': city, 'lockMinutes': 20},
-  );
+  Future<void> schedule(String times, Settings settings) =>
+      _channel.invokeMethod('schedule', {
+        'times': times,
+        'city': settings.place?.name ?? '',
+        'pageMinutes': settings.holdsPhone ? settings.holdMinutes : 0,
+        'bar': settings.showsBar,
+        'verse': settings.showsVerse,
+      });
+
+  @override
+  Future<int> nextVerse() async =>
+      await _channel.invokeMethod<int>('nextVerse') ?? 1;
+
+  @override
+  Future<void> setNextVerse(int ayah) =>
+      _channel.invokeMethod('setNextVerse', {'ayah': ayah});
+
+  @override
+  Future<bool> tryVerse() async =>
+      await _channel.invokeMethod<bool>('tryVerse') ?? false;
+
+  @override
+  Future<int> takeAyah() async =>
+      await _channel.invokeMethod<int>('takeAyah') ?? 0;
+
+  @override
+  Future<void> share(String text) =>
+      _channel.invokeMethod('share', {'text': text});
+
+  @override
+  Future<void> keepAwake({required bool on}) =>
+      _channel.invokeMethod('keepAwake', {'on': on});
 
   @override
   Future<void> test(int prayer) =>

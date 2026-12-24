@@ -8,6 +8,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.aqim.aqim.MainActivity
+import com.aqim.aqim.day.DayService
 
 object AlarmScheduler {
     private const val REQUEST_PRAYER = 1
@@ -46,10 +47,21 @@ class AlarmReceiver : BroadcastReceiver() {
         AlarmScheduler.scheduleNext(context)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
         val test = intent.getBooleanExtra("test", false)
-        val minutes = if (test) 1 else AlarmStore(context).lockMinutes
+        DayService.sync(context)
+        val pageMinutes = AlarmStore(context).pageMinutes
+        val minutes = when {
+            pageMinutes == 0 -> LONGEST_ADHAN_MINUTES
+            test -> 1
+            else -> pageMinutes
+        }
         val end = at + minutes * 60_000L
         if (System.currentTimeMillis() >= end) return
-        AdhanService.start(context, Session(intent.getIntExtra("prayer", 0), at, end, test))
+        AdhanService.start(context, Session(intent.getIntExtra("prayer", 0), at, end, test, pageMinutes > 0))
+    }
+
+    private companion object {
+        /** The service ends with the sound; this only bounds a broken file. */
+        const val LONGEST_ADHAN_MINUTES = 15
     }
 }
 
@@ -57,6 +69,7 @@ class AlarmReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         AlarmScheduler.scheduleNext(context)
+        DayService.sync(context)
         val booted = intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED
         if (!booted || AdhanService.current != null) return

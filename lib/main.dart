@@ -32,6 +32,14 @@ Future<void> main() async {
       'Amiri',
     ], 'Fonts licensed under the SIL Open Font License 1.1.');
   });
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(
+      ['المصحف'],
+      'مصحف المدينة النبوية برواية حفص عن عاصم. خطوط المصحف © مجمع الملك فهد '
+      'لطباعة المصحف الشريف، وجميع الحقوق محفوظة له.\n\n'
+      'Page data prepared from quran-qcf4 and quran_library.',
+    );
+  });
   final preferences = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

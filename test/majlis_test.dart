@@ -1,0 +1,150 @@
+import 'dart:convert';
+
+import 'package:aqim/data/majlis.dart';
+import 'package:aqim/data/majlis_api.dart';
+import 'package:aqim/data/providers.dart';
+import 'package:aqim/data/reading.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A tiny stand-in for the server: one session, one member.
+class _Server {
+  bool isOnline = true;
+  int status = 200;
+  int target = 5;
+  final requests = <(String, String, Map<String, dynamic>)>[];
+
+  Map<String, dynamic> get _state => {
+    'code': 'ABCDEFGH',
+    'name': 'ورد العائلة',
+    'owner': 'me',
+    'round': 1,
+    'covered': '0' * 604,
+    'claims': <String, dynamic>{},
+    'events': [
+      {'n': 2, 'at': 0, 'kind': 'something_new'},
+      {'n': 1, 'at': 0, 'kind': 'joined', 'by': 'me', 'name': 'سارة'},
+    ],
+    'serverTime': 0,
+    'members': [
+      {
+        'id': 'me',
+        'name': 'سارة',
+        'hidden': false,
+        'joinedAt': 0,
+        'target': target,
+        'total': 0,
+        'days': <String, dynamic>{},
+        'reading': null,
+        'seenAt': 0,
+      },
+    ],
+  };
+
+  Future<http.Response> answer(http.Request request) async {
+    if (!isOnline) throw http.ClientException('offline');
+    final body = request.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    final path = request.url.path.replaceFirst('/v1/sessions', '');
+    requests.add((request.method, path, body));
+    if (request.method == 'PATCH') target = body['target'] as int;
+    final reply = status == 200
+        ? {..._state, 'id': 'me', 'token': 'secret'}
+        : {'error': 'not_member'};
+    return http.Response.bytes(utf8.encode(jsonEncode(reply)), status);
+  }
+
+  List<Map<String, dynamic>> get reads => [
+    for (final (_, path, body) in requests)
+      if (path.endsWith('/read')) body,
+  ];
+}
+
+void main() {
+  late _Server server;
+  late ProviderContainer container;
+
+  setUp(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    server = _Server();
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    container = ProviderContainer.test(
+      overrides: [
+        preferencesProvider.overrideWithValue(preferences),
+        clockProvider.overrideWithValue(() => DateTime(2027, 1, 7, 13)),
+        majlisApiProvider.overrideWithValue(
+          MajlisApi(MockClient(server.answer)),
+        ),
+      ],
+    );
+  });
+
+  MajalisNotifier notifier() => container.read(majalisProvider.notifier);
+  Seat seat() => container.read(majalisProvider).seats.single;
+  Future<void> join() =>
+      notifier().join('ABCDEFGH', nick: 'سارة', isHidden: false);
+
+  test('pages read today before joining are carried in', () async {
+    container.read(readingProvider.notifier).markRead(7);
+    await join();
+    expect(await notifier().refresh('ABCDEFGH'), isNull);
+    expect(server.reads.single, {
+      'day': '2027-01-07',
+      'pages': [7],
+      'undo': <int>[],
+    });
+    expect(seat().unsent, isEmpty);
+  });
+
+  test('pages read offline wait, survive a restart, then arrive', () async {
+    await join();
+    server.isOnline = false;
+    notifier()
+      ..pageRead(10)
+      ..pageRead(11)
+      ..takeBack(11);
+    expect(await notifier().refresh('ABCDEFGH'), MajlisProblem.offline);
+    container.invalidate(majalisProvider);
+    expect(seat().unsent, {
+      '2027-01-07': {10: true, 11: false},
+    });
+    server.isOnline = true;
+    expect(await notifier().refresh('ABCDEFGH'), isNull);
+    expect(server.reads.single['pages'], [10]);
+    expect(server.reads.single['undo'], [11]);
+    expect(seat().unsent, isEmpty);
+  });
+
+  test('a new wird target reaches the session', () async {
+    await join();
+    container.read(readingProvider.notifier).setTarget(20);
+    await notifier().refresh('ABCDEFGH');
+    expect(server.target, 20);
+  });
+
+  test('news of an unknown kind is skipped', () async {
+    await join();
+    final majlis = container.read(majalisProvider).live['ABCDEFGH']!;
+    expect(majlis.news.map((n) => n.kind), [NewsKind.joined]);
+  });
+
+  test('a member removed by the owner loses the seat here too', () async {
+    await join();
+    server.status = 401;
+    expect(await notifier().refresh('ABCDEFGH'), MajlisProblem.notMember);
+    expect(container.read(majalisProvider).seats, isEmpty);
+  });
+
+  test('leaving offline keeps the seat, so nothing is left behind', () async {
+    await join();
+    server.isOnline = false;
+    expect(await notifier().leave('ABCDEFGH'), MajlisProblem.offline);
+    expect(container.read(majalisProvider).seats, hasLength(1));
+  });
+}

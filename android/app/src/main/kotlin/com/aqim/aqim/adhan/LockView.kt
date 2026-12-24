@@ -29,7 +29,7 @@ private const val PHRASE_MILLIS = 12_000L
  * reminder. By design it offers no way out before the time is up.
  */
 class LockView(context: Context) : FrameLayout(context) {
-    private val session = AdhanService.current ?: Session(0, 0, 1, isTest = true)
+    private val session = AdhanService.current ?: Session(0, 0, 1, isTest = true, hasPage = true)
     private val total = (session.endAt - session.startAt).coerceAtLeast(1)
     private val bold = font("Alexandria-700.ttf")
     private val body = font("Alexandria-400.ttf")

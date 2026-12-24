@@ -59,7 +59,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _ => [
           const _Intro(
             title: 'صوت الأذان',
-            text: 'الأذان جاهز. غيّر الصوت إن شئت، أو جرّب الصفحة الآن.',
+            text: 'الأذان جاهز. غيّر الصوت إن شئت، أو جرّبه الآن.',
           ),
           const SoundSettings(),
           const SizedBox(height: 24),

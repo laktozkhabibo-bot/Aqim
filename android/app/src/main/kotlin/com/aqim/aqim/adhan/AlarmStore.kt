@@ -9,7 +9,14 @@ import java.io.File
 data class PrayerTime(val prayer: Int, val atMillis: Long)
 
 /** The lock screen that is running now, or was running when the process died. */
-data class Session(val prayer: Int, val startAt: Long, val endAt: Long, val isTest: Boolean)
+/** One adhan. Without [hasPage] it is only a sounding notification. */
+data class Session(
+    val prayer: Int,
+    val startAt: Long,
+    val endAt: Long,
+    val isTest: Boolean,
+    val hasPage: Boolean,
+)
 
 /**
  * Everything the alarm needs without Flutter. Kept in device-protected storage
@@ -20,19 +27,38 @@ class AlarmStore(context: Context) {
         if (Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
     private val prefs: SharedPreferences = safe.getSharedPreferences("aqim_alarm", Context.MODE_PRIVATE)
 
-    val lockMinutes: Int get() = prefs.getInt("lockMinutes", 20)
+    /** How long the prayer page holds the phone; 0 means the adhan is a notification only. */
+    var pageMinutes: Int
+        get() = prefs.getInt("pageMinutes", 0)
+        set(value) = prefs.edit().putInt("pageMinutes", value).apply()
+
+    var showsBar: Boolean
+        get() = prefs.getBoolean("bar", true)
+        set(value) = prefs.edit().putBoolean("bar", value).apply()
+
+    var showsVerse: Boolean
+        get() = prefs.getBoolean("verse", false)
+        set(value) = prefs.edit().putBoolean("verse", value).apply()
+
+    /** The ayah the next unlock shows, 1 to 6236. */
+    var nextVerse: Int
+        get() = prefs.getInt("nextVerse", 1)
+        set(value) = prefs.edit().putInt("nextVerse", value).apply()
+
     val city: String get() = prefs.getString("city", "") ?: ""
 
     /** Encoded as "epochSeconds:prayer,…", ascending. */
-    fun saveSchedule(encoded: String, city: String, lockMinutes: Int) {
+    fun saveSchedule(encoded: String, city: String) {
         prefs.edit()
             .putString("times", encoded)
             .putString("city", city)
-            .putInt("lockMinutes", lockMinutes)
             .apply()
     }
 
     fun nextAfter(now: Long): PrayerTime? = times().firstOrNull { it.atMillis > now }
+
+    /** The latest prayer already in, for "elapsed since". */
+    fun lastBefore(now: Long): PrayerTime? = times().takeWhile { it.atMillis <= now }.lastOrNull()
 
     fun daysLeft(now: Long): Long =
         times().lastOrNull()?.let { (it.atMillis - now) / 86_400_000L } ?: 0L
@@ -54,6 +80,7 @@ class AlarmStore(context: Context) {
                 prefs.getLong("sessionStart", 0),
                 end,
                 prefs.getBoolean("sessionTest", false),
+                prefs.getBoolean("sessionPage", true),
             )
         }
         set(value) {
@@ -65,6 +92,7 @@ class AlarmStore(context: Context) {
                     .putLong("sessionStart", value.startAt)
                     .putLong("sessionEnd", value.endAt)
                     .putBoolean("sessionTest", value.isTest)
+                    .putBoolean("sessionPage", value.hasPage)
             }
             edit.commit()
         }

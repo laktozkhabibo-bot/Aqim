@@ -9,6 +9,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import com.aqim.aqim.adhan.AlarmScheduler
 import com.aqim.aqim.adhan.AlarmStore
+import com.aqim.aqim.day.DayService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -41,13 +42,38 @@ class MainActivity : FlutterActivity() {
                 store.saveSchedule(
                     call.argument<String>("times") ?: "",
                     call.argument<String>("city") ?: "",
-                    call.argument<Int>("lockMinutes") ?: 20,
                 )
+                store.pageMinutes = call.argument<Int>("pageMinutes") ?: 0
+                store.showsBar = call.argument<Boolean>("bar") ?: true
+                store.showsVerse = call.argument<Boolean>("verse") ?: false
                 AlarmScheduler.scheduleNext(applicationContext)
+                DayService.sync(applicationContext)
                 result.success(null)
             }
             "test" -> {
                 AlarmScheduler.scheduleTest(applicationContext, call.argument<Int>("prayer") ?: 1, 10_000)
+                result.success(null)
+            }
+            "nextVerse" -> result.success(store.nextVerse)
+            "setNextVerse" -> {
+                store.nextVerse = call.argument<Int>("ayah") ?: 1
+                result.success(null)
+            }
+            "tryVerse" -> result.success(DayService.showVerse())
+            "takeAyah" -> {
+                result.success(intent.getIntExtra(EXTRA_AYAH, 0))
+                intent.removeExtra(EXTRA_AYAH)
+            }
+            "share" -> {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                startActivity(Intent.createChooser(send, null))
+                result.success(null)
+            }
+            "keepAwake" -> {
+                val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                if (call.argument<Boolean>("on") == true) window.addFlags(flag) else window.clearFlags(flag)
                 result.success(null)
             }
             "permissions" -> result.success(permissions.status())
@@ -117,6 +143,11 @@ class MainActivity : FlutterActivity() {
         val result = previewResult ?: return
         previewResult = null
         if (failed) result.error("bad_sound", null, null) else result.success(null)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 
     override fun onStop() {
@@ -199,7 +230,9 @@ class MainActivity : FlutterActivity() {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: "ملف صوتي"
 
-    private companion object {
-        const val PICK_SOUND = 21
+    companion object {
+        /** The ayah to open, sent by the unlock window. */
+        const val EXTRA_AYAH = "ayah"
+        private const val PICK_SOUND = 21
     }
 }
