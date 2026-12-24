@@ -1,6 +1,6 @@
 // Serves the site, and joins the app file back together: one static file may
 // be at most 25 MiB, so build.sh cuts the APK into parts.
-import apk from './apk.json';
+import apk from './apk.js';
 
 export default {
   async fetch(request, env) {

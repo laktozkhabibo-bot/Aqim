@@ -9,6 +9,6 @@ mkdir -p "$out/public/apk/$version"
 cp -r "$(dirname "$0")/public/." "$out/public/"
 cp "$(dirname "$0")/worker.js" "$(dirname "$0")/wrangler.jsonc" "$out/"
 split -b $part -d -a 1 --additional-suffix=.bin "$apk" "$out/public/apk/$version/"
-printf '{"version":"%s","size":%s,"part":%s,"sha256":"%s"}\n' \
-  "$version" "$(stat -c %s "$apk")" $part "$(sha256sum "$apk" | cut -d' ' -f1)" > "$out/apk.json"
-cat "$out/apk.json"
+printf 'export default {"version":"%s","size":%s,"part":%s,"sha256":"%s"};\n' \
+  "$version" "$(stat -c %s "$apk")" $part "$(sha256sum "$apk" | cut -d' ' -f1)" > "$out/apk.js"
+cat "$out/apk.js"
