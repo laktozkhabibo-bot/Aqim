@@ -1,0 +1,169 @@
+@font-face{font-family:Alexandria;font-weight:400;font-display:swap;src:url(/fonts/alexandria-400.woff2) format("woff2")}
+@font-face{font-family:Alexandria;font-weight:600;font-display:swap;src:url(/fonts/alexandria-600.woff2) format("woff2")}
+@font-face{font-family:Alexandria;font-weight:700;font-display:swap;src:url(/fonts/alexandria-700.woff2) format("woff2")}
+
+/* The app's own colours. */
+:root{
+  color-scheme:dark;
+  --ink:#223843; --deep:#1A2C36; --raised:#2C4653; --line:#3D5966;
+  --paper:#E7ECEF; --muted:#A9BAC2; --dawn:#E8B26A;
+  --gutter:max(5vw,20px);
+  --ph:min(76svh,780px);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font:400 17px/1.8 Alexandria,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2{margin:0;font-weight:700;line-height:1.35;text-wrap:balance}
+h1{font-size:clamp(31px,3.7vw,62px)}
+h2{font-size:clamp(27px,2.9vw,50px)}
+p{margin:0;text-wrap:pretty}
+small{font-size:14px;color:var(--muted)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--dawn);outline-offset:4px;border-radius:10px}
+
+/* Buttons */
+.get,.see{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:16px;font:600 17px/1 Alexandria,Tahoma,sans-serif;text-decoration:none;cursor:pointer;transition:transform .16s,background-color .16s}
+.get{background:var(--dawn);color:var(--deep)}
+.get:hover{background:#F2C384}
+.see{border:1.5px solid var(--line);background:#1A2C3699;color:var(--paper)}
+.see:hover{background:var(--raised)}
+.get:active,.see:active{transform:scale(.96)}
+.get.small{min-height:44px;padding:0 20px;font-size:15px;border-radius:13px}
+
+/* Header */
+header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:clamp(16px,3vw,40px);padding:14px var(--gutter);transition:background-color .3s}
+header.solid{background:var(--ink)}
+.brand img{height:46px;width:auto}
+header nav{display:flex;gap:clamp(16px,2.4vw,32px);margin-inline-end:auto}
+header nav a{text-decoration:none;font-size:15px;padding:10px 0}
+header nav a:hover{color:var(--dawn)}
+
+/* The day: one fixed scene, and the words that pass beside it */
+.day{position:relative}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:linear-gradient(#060D1C,#1D3049 60%,#0B161C)}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+.veil{position:absolute;inset:0;background:
+  linear-gradient(to top,var(--ink),#22384300 16%),
+  linear-gradient(to left,var(--ink) 30%,#223843f0 40%,#22384300 60%);
+  opacity:var(--veil,0)}
+.steps{position:relative;z-index:2;margin-top:-100svh;pointer-events:none}
+.step{min-height:100svh;display:grid;align-content:center;padding:96px var(--gutter) 110px}
+.say{width:min(43%,620px);display:grid;gap:20px;justify-items:start}
+.say>*{pointer-events:auto}
+.say p{color:#D3DCE0}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+
+/* The phone */
+.phone{position:absolute;top:calc(50% - var(--ph)/2 + 14px);left:17vw;height:var(--ph);aspect-ratio:9/19.2;padding:9px;border-radius:44px;
+  background:linear-gradient(115deg,#5b6a72,#11191e 14% 84%,#3b4a52);
+  box-shadow:0 0 0 1.5px #0a1014,0 40px 70px -18px #000a;
+  transform:perspective(1500px) translateY(var(--drop,0)) rotateY(var(--turn,0deg));will-change:transform}
+.glass{position:relative;height:100%;overflow:hidden;border-radius:36px;background:var(--ink)}
+.shot{position:absolute;inset:0;opacity:0;transform:translateY(7%);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.shot.past{transform:translateY(-7%)}
+.shot.on{opacity:1;transform:none}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top}
+.book{perspective:1200px;background:#fff}
+.book img{position:absolute;inset:0;background:#fff;transform-origin:right;transition:transform 1.1s cubic-bezier(.45,.05,.3,1),opacity .2s .9s;backface-visibility:hidden;object-fit:fill}
+.book img.turned{transform:rotateY(98deg);opacity:0}
+
+/* Notifications, drawn as Android shows them */
+.note{position:absolute;inset:2.6% 3% auto;display:flex;gap:4%;align-items:center;padding:4%;border-radius:22px;background:#fff;color:#1d2427;font-size:calc(var(--ph)*.0185);line-height:1.6;box-shadow:0 14px 30px #0006;transform:translateY(-140%);transition:transform .8s .35s cubic-bezier(.2,1.1,.3,1)}
+.on .note{transform:none}
+.note i{flex:none;width:11%;aspect-ratio:1;border-radius:50%;background:var(--ink) url(/img/logo.webp) center/58% no-repeat;order:2}
+.adhan{align-items:flex-start}
+.adhan div{flex:1}
+.note b,.note span{display:block}
+.note b{font-weight:700}
+.adhan em{display:block;margin-top:6%;font-style:normal;font-weight:600;color:var(--ink)}
+.bar p{flex:1}
+.bar p b,.bar p span{font-size:1.45em;line-height:1.3;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Listen button */
+#listen svg{width:22px;height:22px;fill:var(--dawn)}
+#listen path+path,#listen.on path:first-child{display:none}
+#listen.on path+path{display:block}
+
+/* The khatma */
+.khatma{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:100%;max-width:520px;touch-action:pan-y}
+@media(max-width:1240px){.khatma{grid-template-columns:repeat(6,1fr);max-width:330px}}
+.khatma button{aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;color:var(--muted);font:600 13px/1 Alexandria,Tahoma,sans-serif;display:grid;place-items:center;position:relative}
+.khatma button::before{content:"";position:absolute;inset:0;background:var(--raised);clip-path:polygon(50% 0,64.6% 14.6%,85.4% 14.6%,85.4% 35.4%,100% 50%,85.4% 64.6%,85.4% 85.4%,64.6% 85.4%,50% 100%,35.4% 85.4%,14.6% 85.4%,14.6% 64.6%,0 50%,14.6% 35.4%,14.6% 14.6%,35.4% 14.6%);transition:background-color .3s,transform .45s cubic-bezier(.3,1.9,.5,1)}
+.khatma button:hover::before{background:var(--line)}
+.khatma button[aria-pressed=true]{color:var(--deep)}
+.khatma button[aria-pressed=true]::before{background:var(--dawn);transform:rotate(45deg)}
+.khatma span{position:relative}
+
+/* The five prayers */
+.hours{position:sticky;bottom:18px;z-index:3;display:flex;width:min(47%,470px);margin:0 auto 0 calc(5vw + 0px);margin-inline:auto 5vw;padding:6px;border-radius:20px;background:#0B161Cd9}
+.hours a{flex:1;padding:9px 4px;border-radius:14px;text-align:center;text-decoration:none;font-weight:600;font-size:15px;color:#fff;transition:background-color .4s,color .4s}
+.hours a:hover{color:#FFD48A}
+.hours a.on{background:#FFD48A33;color:#FFD48A}
+
+/* More screens */
+.more{padding:clamp(72px,9vw,130px) 0 clamp(48px,6vw,90px)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 var(--gutter)}
+.arrows{display:flex;gap:10px}
+.arrows button{width:50px;height:50px;border-radius:16px;border:1.5px solid var(--line);background:none;cursor:pointer}
+.arrows button:hover{background:var(--raised)}
+.arrows svg{width:22px;fill:none;stroke:var(--paper);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+.rail{display:flex;gap:clamp(18px,2.4vw,34px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gutter);padding:34px var(--gutter) 20px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+figure{flex:0 0 clamp(230px,23vw,290px);margin:0;scroll-snap-align:start}
+figure img{width:100%;aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:26px;box-shadow:0 0 0 1.5px var(--line)}
+figcaption{padding-top:16px;font-size:16px;line-height:1.7;color:var(--muted)}
+figcaption b{display:block;font-size:19px;font-weight:700;color:var(--paper)}
+
+/* Install */
+.install{scroll-margin-top:40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center;padding:clamp(40px,6vw,90px) var(--gutter)}
+ol{list-style:none;margin:28px 0;padding:0;counter-reset:n}
+li{counter-increment:n;position:relative;padding:0 64px 26px 0;color:var(--muted)}
+li b{display:block;color:var(--paper);font-size:19px;font-weight:700}
+li::before{content:counter(n);position:absolute;right:0;top:1px;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--raised);color:var(--dawn);font-weight:700}
+li:not(:last-child)::after{content:"";position:absolute;right:20px;top:50px;bottom:6px;width:2px;background:var(--line)}
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{padding:16px 0;font-weight:600;cursor:pointer}
+summary::marker{color:var(--dawn)}
+details p{padding-bottom:20px;color:#D3DCE0;max-width:62ch}
+.take{display:grid;justify-items:center;gap:22px;padding:clamp(36px,5vw,64px) 24px;border-radius:32px;background:var(--deep);text-align:center}
+.take img{width:min(46%,190px)}
+.take .get{min-height:62px;padding:0 38px;font-size:19px}
+
+/* Footer: the village at night */
+footer{position:relative;overflow:hidden;background:linear-gradient(var(--ink),#0E1C33 45%,#1D3049 70%);padding-top:clamp(20px,4vw,60px)}
+.night{position:relative;width:max(100%,820px);margin-inline:auto}
+.village{width:100%;filter:brightness(.34) saturate(.35) sepia(.5) hue-rotate(175deg)}
+.night i{position:absolute;translate:-50% -50%;background:#FFCB7D;box-shadow:0 0 26px 14px #FFB45A55;animation:lamp 5s ease-in-out infinite alternate}
+@keyframes lamp{to{opacity:.82}}
+footer p{position:absolute;inset:auto 0 0;padding:60px var(--gutter) 22px;font-size:14px;color:var(--paper);background:linear-gradient(#0B161C00,#0B161Ce6 55%);text-align:center}
+
+/* Phones: the scene stays, the words slide over it on sheets */
+@media(max-width:860px){
+  :root{--ph:min(56svh,520px)}
+  header{padding-block:12px}
+  header.solid{background:#1A2C36fb}
+  header nav{display:none}
+  .brand{margin-inline-end:auto}
+  .veil{background:linear-gradient(to top,var(--ink),#22384300 30%)}
+  .phone{left:50%;margin-left:calc(var(--ph)*-9/19.2/2);top:78px;border-radius:34px;padding:7px}
+  .glass{border-radius:27px}
+  .note{border-radius:16px}
+  .step{display:block;align-content:normal;min-height:0;padding:74svh 0 0}
+  .step .say{width:auto;padding:32px var(--gutter) 40px;border-radius:30px 30px 0 0;background:var(--ink);min-height:44svh;align-content:start;justify-items:stretch;gap:16px}
+  .step .say .see{justify-self:start}
+  .step.hero{min-height:100svh;padding:0}
+  .step.hero .say{background:none;padding-top:92px;padding-bottom:0;min-height:0}
+  .hours{width:auto;bottom:0;margin:0;border-radius:0;padding:7px 10px max(7px,env(safe-area-inset-bottom));background:#1A2C36fb}
+  .hours a{font-size:14px;padding:10px 2px}
+  .khatma{gap:8px;max-width:340px}
+  .install{grid-template-columns:minmax(0,1fr)}
+  .arrows{display:none}
+  figure{flex-basis:66vw}
+}
+@media(max-width:400px){.get,.see{padding:0 20px}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}
+}

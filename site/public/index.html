@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أَقِمْ: الأذان والمصحف والورد</title>
+<meta name="description" content="تطبيق أندرويد مجاني: أذان عند كل صلاة، والمصحف كاملًا صفحة صفحة، وجلسات ورد مع أصحابك. بلا إعلانات ولا حساب.">
+<meta name="theme-color" content="#1A2C36">
+<meta property="og:title" content="أَقِمْ: الأذان والمصحف والورد">
+<meta property="og:description" content="أذان عند كل صلاة، والمصحف كاملًا، وجلسات ورد مع أصحابك. مجاني بلا إعلانات.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://aqim.meysarasalem.workers.dev/img/share.jpg">
+<link rel="icon" href="/img/icon.png">
+<link rel="preload" href="/fonts/alexandria-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#top" aria-label="أقم، أعلى الصفحة"><img src="/img/logo.webp" alt="" width="327" height="360"></a>
+  <nav aria-label="أقسام الصفحة">
+    <a href="#fajr">يومك معه</a>
+    <a href="#more">داخل التطبيق</a>
+    <a href="#install">التثبيت</a>
+  </nav>
+  <a class="get small" href="/Aqim.apk" download>حمّل التطبيق</a>
+</header>
+
+<main>
+<div class="day" id="top">
+  <div class="stage" aria-hidden="true">
+    <canvas id="sky"></canvas>
+    <div class="veil"></div>
+    <div class="phone" id="phone"><div class="glass">
+      <div class="shot on"><img src="/img/home-night.webp" alt=""></div>
+      <div class="shot"><img src="/img/home-dawn.webp" alt="">
+        <div class="note adhan"><i></i><div><b>حان وقت صلاة الفجر</b><span>حي على الصلاة، حي على الفلاح</span><em>إيقاف الأذان</em></div></div>
+      </div>
+      <div class="shot book">
+        <img src="/img/page-604.webp" alt=""><img src="/img/page-293.webp" alt=""><img src="/img/page-1.webp" alt="">
+      </div>
+      <div class="shot"><img src="/img/majlis.webp" alt=""></div>
+      <div class="shot"><img src="/img/home-sunset.webp" alt="">
+        <div class="note bar"><i></i><p>بقي على المغرب<b id="left" dir="ltr">0:07:00</b></p><p>مضى على العصر<span id="past" dir="ltr">2:12:00</span></p></div>
+      </div>
+      <div class="shot"><img src="/img/ayah.webp" alt=""></div>
+    </div></div>
+  </div>
+
+  <div class="steps">
+    <section class="step hero">
+      <div class="say">
+        <h1>أذانك ومصحفك وورد أصحابك في تطبيق واحد</h1>
+        <p>أَقِمْ يؤذن عند كل صلاة، ويفتح لك المصحف كاملًا، ويجمعك بأصحابك على ختمة واحدة. مجاني، بلا إعلانات ولا حساب.</p>
+        <div class="act">
+          <a class="get" href="/Aqim.apk" download>حمّل التطبيق</a>
+          <a class="see" href="#fajr">شاهد يومًا معه</a>
+        </div>
+        <small>لأجهزة أندرويد 7 فما فوق، 120 ميجابايت</small>
+      </div>
+    </section>
+
+    <section class="step" id="fajr"><div class="say">
+      <h2>يؤذن عند دخول الوقت، ولو كان هاتفك صامتًا</h2>
+      <p>يصلك إشعار ومعه الأذان كاملًا مرة واحدة. أزرار الصوت تخفضه، وزر «إيقاف الأذان» يسكته. وللفجر أذان تختاره له وحده.</p>
+      <button class="see" id="listen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span>اسمع الأذان</span></button>
+    </div></section>
+
+    <section class="step" id="dhuhr"><div class="say">
+      <h2>المصحف كاملًا كما تعرفه، صفحة صفحة</h2>
+      <p>604 صفحات بخط مصحف المدينة ورواية حفص. فهرس للسور والأجزاء، وبحث في الآيات، وعلامات للتلاوة والحفظ والمراجعة، ويفتح دائمًا على الصفحة التي وقفت عندها.</p>
+    </div></section>
+
+    <section class="step" id="asr"><div class="say">
+      <h2>اختموا معًا ولو تباعدتم</h2>
+      <p>أنشئ جلسة وأرسل رمزها إلى أصحابك. كلٌّ يحدد ورده، وترون من أتمّه ومن في المصحف الآن. كل نجمة جزء، تمتلئ كلما قُرئت صفحاته.</p>
+      <div class="khatma" id="khatma" role="group" aria-label="مثال على ختمة: اضغط الأجزاء لتضيئها"></div>
+      <small id="lit" aria-live="polite"></small>
+    </div></section>
+
+    <section class="step" id="maghrib"><div class="say">
+      <h2>كم بقي وكم مضى، دون أن تفتح التطبيق</h2>
+      <p>شريط ثابت بين إشعاراتك يعدّ ما بقي على الصلاة القادمة وما مضى على السابقة، ثانية بثانية. ولك أن تخفيه من الإعدادات.</p>
+    </div></section>
+
+    <section class="step" id="isha"><div class="say">
+      <h2>آية كلما فتحت هاتفك</h2>
+      <p>تبدأ من الفاتحة وتمضي بالترتيب حتى تتم 6236 آية. أغلقها بلمسة، أو افتحها في موضعها من المصحف.</p>
+    </div></section>
+  </div>
+
+  <nav class="hours" id="hours" aria-label="صلوات اليوم">
+    <a href="#fajr">الفجر</a><a href="#dhuhr">الظهر</a><a href="#asr">العصر</a><a href="#maghrib">المغرب</a><a href="#isha">العشاء</a>
+  </nav>
+</div>
+
+<section class="more" id="more">
+  <div class="head">
+    <h2>وتجد فيه أيضًا</h2>
+    <div class="arrows">
+      <button type="button" id="prev" aria-label="السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" id="next" aria-label="التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="rail" id="rail" tabindex="0" role="group" aria-label="شاشات من التطبيق">
+    <figure><img src="/img/times.webp" alt="شاشة المواقيت: الصلوات الخمس ووقت كل منها" loading="lazy" width="540" height="1169"><figcaption><b>مواقيت موقعك</b>اختر طريقة الحساب، وعدّل الدقائق لتوافق مسجدك.</figcaption></figure>
+    <figure><img src="/img/qibla.webp" alt="شاشة القبلة: بوصلة تشير إلى الكعبة" loading="lazy" width="540" height="1169"><figcaption><b>اتجاه القبلة</b>بوصلة ترشدك أين تستدير، وتتأكد منها بالشمس.</figcaption></figure>
+    <figure><img src="/img/quran.webp" alt="شاشة القرآن: الورد اليومي وفهرس السور" loading="lazy" width="540" height="1169"><figcaption><b>ورد يومي</b>حدد صفحاتك، وتابع ما قرأته من ختمتك.</figcaption></figure>
+    <figure><img src="/img/tasbih.webp" alt="شاشة المسبحة: عدّاد كبير" loading="lazy" width="540" height="1169"><figcaption><b>مسبحة صامتة</b>المس الشاشة في أي موضع لتعدّ.</figcaption></figure>
+    <figure><img src="/img/istighfar.webp" alt="شاشة سيد الاستغفار مع مصدره" loading="lazy" width="540" height="1169"><figcaption><b>سيد الاستغفار</b>ومعه حديث صحيح كل يوم بشرحه.</figcaption></figure>
+    <figure><img src="/img/hold.webp" alt="صفحة الصلاة: دائرة تعدّ الدقائق الباقية" loading="lazy" width="540" height="1140"><figcaption><b>وقفة للصلاة</b>إن شئت، أوقف هاتفك عند الأذان مدة تختارها.</figcaption></figure>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="way">
+    <h2>ثبّته الآن</h2>
+    <ol>
+      <li><b>حمّل الملف وافتحه</b>تجده في مجلد التنزيلات.</li>
+      <li><b>اسمح بالتثبيت</b>يسألك الهاتف مرة واحدة، لأن الملف من خارج متجر Google Play.</li>
+      <li><b>حدد مكانك وفعّل الأذونات</b>يشرح لك التطبيق كل إذن وسببه.</li>
+    </ol>
+    <details>
+      <summary>ظهرت لي رسالة «إعداد مقيّد»</summary>
+      <p>يحمي أندرويد بعض الأذونات في التطبيقات المثبتة من ملف. افتح إعدادات الهاتف، ثم التطبيقات، ثم «أقم»، واضغط النقاط الثلاث في الأعلى واختر «السماح بالإعدادات المقيّدة». ثم عد إلى التطبيق وفعّل الإذن.</p>
+    </details>
+    <details>
+      <summary>ماذا يعرف التطبيق عني؟</summary>
+      <p>موقعك وقراءتك وعلاماتك تبقى في هاتفك. إن دخلت جلسة ورد، حُفظ على خادمها الاسم الذي كتبته ومقدار وردك وأرقام صفحاتك ليراها أعضاؤها، وتُمحى حين تخرج منها.</p>
+    </details>
+    <details>
+      <summary>هل يعمل على آيفون؟</summary>
+      <p>لا، التطبيق لأجهزة أندرويد فقط الآن.</p>
+    </details>
+  </div>
+  <div class="take">
+    <img src="/img/logo.webp" alt="أَقِمْ" width="327" height="360" loading="lazy">
+    <a class="get" href="/Aqim.apk" download>حمّل التطبيق</a>
+    <small>الإصدار 1.2.1، ملف APK حجمه 120 ميجابايت</small>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="night"><img class="village" src="/img/village.webp" alt="" loading="lazy" width="2048" height="1148"><i style="left:22.35%;top:55.3%;width:1.65%;height:3.6%"></i><i style="left:49.85%;top:53.1%;width:1.25%;height:3%"></i><i style="left:58.15%;top:52.9%;width:1.35%;height:2.8%"></i><i style="left:51.15%;top:64.8%;width:1.25%;height:2.8%"></i><i style="left:79.7%;top:65.4%;width:1.25%;height:2.8%"></i><i style="left:93.05%;top:57.5%;width:1.05%;height:2.2%"></i></div>
+  <p>صوت الأذان: Adam-synagda على ويكيميديا كومنز. خط المصحف: مجمع الملك فهد لطباعة المصحف الشريف. الأحاديث وشروحها: موسوعة الأحاديث النبوية HadeethEnc.com.</p>
+</footer>
+<script src="/scene.js"></script>
+<script src="/main.js"></script>
+</body>
+</html>
