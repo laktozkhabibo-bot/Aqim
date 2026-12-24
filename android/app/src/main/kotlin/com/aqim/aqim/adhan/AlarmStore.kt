@@ -16,7 +16,13 @@ data class Session(
     val endAt: Long,
     val isTest: Boolean,
     val hasPage: Boolean,
-)
+) {
+    /**
+     * False once it is over, and when it starts in the future: a clock that was
+     * wrong and then corrected must not hold the phone until that day comes.
+     */
+    fun isRunningAt(now: Long): Boolean = now in (startAt - 60_000) until endAt
+}
 
 /**
  * Everything the alarm needs without Flutter. Kept in device-protected storage

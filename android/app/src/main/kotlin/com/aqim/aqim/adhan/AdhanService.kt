@@ -65,7 +65,7 @@ class AdhanService : Service() {
         // Android requires the notification even when there is nothing left to do.
         goForeground(next)
         val active = session
-        if (next == null || next.endAt <= System.currentTimeMillis()) {
+        if (next == null || !next.isRunningAt(System.currentTimeMillis())) {
             // Only this start is stale: a newer prayer may be running or queued.
             if (active == null) {
                 store.session = null

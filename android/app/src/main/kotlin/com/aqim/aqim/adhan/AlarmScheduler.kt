@@ -75,7 +75,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         if (!booted || AdhanService.current != null) return
         val store = AlarmStore(context)
         val session = store.session ?: return
-        if (session.endAt > System.currentTimeMillis()) {
+        if (session.isRunningAt(System.currentTimeMillis())) {
             AdhanService.start(context, session)
         } else {
             store.session = null
