@@ -75,8 +75,9 @@ def main(reem):
     names = [[chr(code), n['name'], (n['brief'][0] if n.get('brief') else n.get('said', [''])[0]).replace(',', '،')] for code, n in zip(glyphs, data('names')['names'])]
     assert len(names) == len(glyphs) == 99
     ruling = {'logo': logo(), 'names': names, 'adhkar': adhkar}
+    (OUT / 'img/logo.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 960 1024"><path fill="#fff" fill-rule="evenodd" d="{ruling["logo"]["path"]}"/></svg>\n')
     (OUT / 'data.js').write_text('const AQIM=' + json.dumps(ruling, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    page = (OUT / 'index.html').read_text() + (OUT / 'main.js').read_text()
+    page = (OUT / 'index.html').read_text() + (OUT / 'main.js').read_text() + (OUT / 'globe.js').read_text()
     subset(ROOT / 'assets/fonts/Amiri-400.ttf', 'amiri', ''.join(sorted(set(''.join(a[3] for a in adhkar) + ''.join(n[2] for n in names)))) + ' «»،.0123456789')
     subset(ROOT / 'assets/fonts/AqimNames.ttf', 'names', ''.join(chr(c) for c in glyphs))
     subset(ROOT / 'assets/fonts/AqimIcons.ttf', 'icons', ''.join(a[0] + chr(ord(a[0]) + 1) for a in adhkar))

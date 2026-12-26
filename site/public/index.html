@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>أَقِمْ: الأذان والمصحف والأذكار والورد</title>
 <meta name="description" content="تطبيق أندرويد مجاني: أذان عند كل صلاة، والمصحف كاملًا، و471 ذكرًا ودعاء بمصادرها، وجلسات ورد مع أصحابك. بلا إعلانات ولا حساب.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0A1322">
 <meta property="og:title" content="أَقِمْ: الأذان والمصحف والأذكار والورد">
 <meta property="og:description" content="أذان عند كل صلاة، والمصحف كاملًا، والأذكار، وجلسات ورد مع أصحابك. مجاني بلا إعلانات.">
 <meta property="og:type" content="website">
@@ -15,31 +15,59 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="night" aria-hidden="true"><i id="halo"></i></div>
+<canvas id="light" aria-hidden="true"></canvas>
+<header><a href="#top" aria-label="أقم، أعلى الصفحة"><img src="/img/logo.svg" alt="" width="47" height="50"></a></header>
 <main>
 
-<section class="door" id="top">
-  <div class="stage">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="wall" aria-hidden="true"></canvas>
-    <div class="lead" id="lead">
-      <h1><span class="sr">أَقِمْ: </span>لصلاتك ومصحفك وأذكارك</h1>
-      <p>تطبيق أندرويد مجاني، بلا إعلانات ولا حساب</p>
-      <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
-    </div>
-    <div class="hour" id="hour">
-      <h2 id="prayer" aria-live="polite">الظهر</h2>
-      <p id="deed">تعرف كم بقي على الصلاة وكم مضى عليها من شريط الإشعارات، دون أن تفتح التطبيق.</p>
-      <button class="hear" id="hear" type="button">اسمع الأذان</button>
-      <label for="sun">اسحب الشمس من الفجر إلى العشاء</label>
-      <input type="range" id="sun" min="1" max="5" step="0.01" value="2">
-      <div class="marks" id="marks"><button type="button">الفجر</button><button type="button">الظهر</button><button type="button">العصر</button><button type="button">المغرب</button><button type="button">العشاء</button></div>
-    </div>
+<section class="hero" id="top">
+  <div class="say">
+    <h1>أذان يطوف العالم</h1>
+    <p class="sub">وحين يصل إليك، يؤذّن أَقِمْ في هاتفك. ومعه مصحفك وأذكارك ووردك مع أصحابك.</p>
+    <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
+    <p class="free">تطبيق أندرويد مجاني، بلا إعلانات ولا حساب</p>
   </div>
+  <div class="box earth" data-light="globe" id="earth"></div>
+  <p class="live"><i></i><span id="live">تضيء المدينة على الكرة حين يؤذَّن فيها</span></p>
+</section>
+
+<section class="here" id="here">
+  <div class="box earth" data-light="globe"></div>
+  <div class="say">
+    <label for="city">اختر مدينتك</label>
+    <h2 class="next"><span id="which">الصلاة</span> في <span class="pick"><b id="chosen"></b><select id="city"></select></span></h2>
+    <p class="clock" id="clock" dir="ltr">0:00:00</p>
+    <ol class="five" id="five"></ol>
+    <p class="qibla"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path id="needle" d="M24 7l6 17h-12z"/></svg><span id="bearing"></span></p>
+    <button class="hear" id="hear" type="button">اسمع الأذان</button>
+    <p class="fine">بطريقة الحساب المعتمدة في كل بلد. وفي التطبيق تغيّرها، وتعدّل الدقائق لتوافق مسجدك.</p>
+  </div>
+</section>
+
+<section class="names" id="names">
+  <h2>الأسماء الحسنى</h2>
+  <p class="sub">اسم من أسماء الله تتعلّمه كل يوم بشرحه ودليله. فإذا أتممته ظهر لك الذي يليه.</p>
+  <div class="box round" data-light="name" id="round"><canvas id="crisp" aria-hidden="true"></canvas></div>
+  <p class="brief" id="brief" aria-live="polite"></p>
+  <div class="turn">
+    <button type="button" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <p id="count"></p>
+    <button type="button" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  </div>
+</section>
+
+<section class="adhkar" id="adhkar">
+  <h2>ذكر لكل حين</h2>
+  <p class="sub">471 ذكرًا ودعاء في 21 بابًا، ومع كل ذكر مصدره. المس المسبحة وسبّح.</p>
+  <button class="box string" data-light="beads" id="ring" type="button"><span class="title" id="title"></span><span class="text" id="text"></span><b id="rest"></b><span class="tell" id="tell"></span></button>
+  <p class="note" id="note"></p>
+  <div class="doors" id="doors" role="group" aria-label="أبواب الأذكار"></div>
 </section>
 
 <section class="quran" id="quran">
   <h2>المصحف كما في يدك</h2>
   <p class="sub">604 صفحات برواية حفص، ولفظ الجلالة فيها بالأحمر. وكل كلمة تضغطها مطولًا تجد معناها وتفسير آيتها وسبب نزولها.</p>
+  <div class="box behind" data-light="dust"></div>
   <div class="view"><div class="book" id="book">
     <div class="page right"><img src="/img/page-1.webp" alt="صفحة سورة الفاتحة من مصحف التطبيق" width="860" height="1400"></div>
     <div class="page left"><img src="/img/page-604.webp" alt="صفحة سور الإخلاص والفلق والناس" width="860" height="1400" loading="lazy"></div>
@@ -56,42 +84,11 @@
   </div>
 </section>
 
-<section class="names" id="names">
-  <h2>الأسماء الحسنى</h2>
-  <p class="sub">اسم من أسماء الله تتعلّمه كل يوم بشرحه ودليله. فإذا أتممته ظهر لك الذي يليه.</p>
-  <div class="name" id="name" aria-live="polite"><span class="drawn" id="drawn" aria-hidden="true"></span><b class="sr" id="said"></b></div>
-  <p class="brief" id="brief"></p>
-  <div class="arc" id="arc" aria-hidden="true"><div class="wheel" id="wheel"></div></div>
-  <div class="turn">
-    <button type="button" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-    <p id="count" dir="rtl"></p>
-    <button type="button" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  </div>
-</section>
-
-<section class="adhkar" id="adhkar">
-  <div class="pick">
-    <h2>ذكر لكل حين</h2>
-    <p class="sub">471 ذكرًا ودعاء في 21 بابًا، ومع كل ذكر مصدره. اختر بابًا، ثم سبّح هنا.</p>
-    <div class="doors" id="doors" role="group" aria-label="أبواب الأذكار"></div>
-  </div>
-  <div class="dhikr" id="dhikr">
-    <h3 id="title"></h3>
-    <blockquote id="text"></blockquote>
-    <button class="ring" id="ring" type="button"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="done" cx="50" cy="50" r="46" pathLength="100"/></svg><b id="rest"></b><span id="tell"></span></button>
-    <p class="note" id="note"></p>
-  </div>
-</section>
-
 <section class="friends" id="friends">
   <div class="with">
     <h2>وردك مع من تحب</h2>
-    <p class="sub">أنشئ جلسة وأرسل رمزها. لكل واحد ورده، وترون من أتمّه، ومن تأخر نادوه بعلامة @ فيصله إشعار.</p>
-    <ul class="seats">
-      <li style="--p:100"><i><b>م</b></i><span>محمد</span><small>أتمّ ورده</small></li>
-      <li style="--p:100"><i><b>أ</b></i><span>أحمد</span><small>أتمّ ورده</small></li>
-      <li id="khalid" style="--p:60"><i><b>خ</b></i><span>خالد</span><small>بقيت صفحتان</small></li>
-    </ul>
+    <p class="sub">أنشئ جلسة وأرسل رمزها. لكل واحد ورده، ويضيء نوره حين يتمّه. ومن تأخر نادوه بعلامة @ فيصله إشعار.</p>
+    <div class="box circle" data-light="people" id="circle"><span>محمد</span><span>أحمد</span><span id="khalid">خالد</span></div>
   </div>
   <div class="chat">
     <div class="talk" id="talk" role="log" aria-label="مثال على حديث الجلسة">
@@ -100,12 +97,13 @@
       <p class="in"><b>أحمد</b>ما شاء الله، وأنا بلغت آخر سورة الكهف</p>
       <p class="in"><b>محمد</b>بقي خالد وحده اليوم</p>
     </div>
-    <div class="say" id="say" role="group" aria-label="اختر رسالة ترسلها"></div>
+    <div class="choices" id="say" role="group" aria-label="اختر رسالة ترسلها"></div>
   </div>
 </section>
 
 <section class="also" id="also">
   <h2>وأكثر من ذلك</h2>
+  <div class="box behind" data-light="dust"></div>
   <div class="list">
     <details name="also" open><summary>مواقيت موقعك</summary><div><p>تختار طريقة الحساب، وتعدّل الدقائق لتوافق مسجدك.</p><img src="/img/times.webp" alt="شاشة المواقيت" width="540" height="1169" loading="lazy"></div></details>
     <details name="also"><summary>اتجاه القبلة</summary><div><p>بوصلة ترشدك أين تستدير، وتتأكد منها بالشمس.</p><img src="/img/qibla.webp" alt="شاشة القبلة" width="540" height="1169" loading="lazy"></div></details>
@@ -116,10 +114,18 @@
   </div>
 </section>
 
+<section class="dawn" id="dawn">
+  <div class="stage">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="wall" aria-hidden="true"></canvas>
+    <p class="rise" id="rise">ثم يطلع الفجر من جديد</p>
+    <div class="lead" id="lead"><h2>ابدأ من صلاتك القادمة</h2><a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a></div>
+  </div>
+</section>
+
 <section class="install" id="install">
   <div class="how">
-    <h2>ثبّت أقم الآن</h2>
-    <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
+    <h2>خطوات التثبيت</h2>
     <p class="size">الإصدار 1.4.0، ملف APK حجمه 123 ميجابايت، لأندرويد 7 فما فوق</p>
     <ol>
       <li>افتح الملف من مجلد التنزيلات.</li>
@@ -133,15 +139,18 @@
     <details><summary>ماذا يعرف التطبيق عني؟</summary><p>موقعك وقراءتك وعلاماتك تبقى في هاتفك. إن دخلت جلسة ورد، حُفظ على خادمها الاسم الذي كتبته ومقدار وردك وأرقام صفحاتك ورسائلك ليراها أعضاؤها، وتُمحى حين تخرج منها.</p></details>
     <details><summary>هل يعمل على آيفون؟</summary><p>لا، التطبيق لأجهزة أندرويد فقط الآن.</p></details>
   </div>
-  <div class="village" aria-hidden="true"><div><img src="/img/village.webp" alt="" width="2048" height="1148" loading="lazy"><i style="left:22.35%;top:55.3%;width:1.65%;height:3.6%"></i><i style="left:49.85%;top:53.1%;width:1.25%;height:3%"></i><i style="left:58.15%;top:52.9%;width:1.35%;height:2.8%"></i><i style="left:51.15%;top:64.8%;width:1.25%;height:2.8%"></i><i style="left:79.7%;top:65.4%;width:1.25%;height:2.8%"></i><i style="left:93.05%;top:57.5%;width:1.05%;height:2.2%"></i></div></div>
 </section>
 </main>
 
 <footer>
-  <p>صوت الأذان: Adam-synagda على ويكيميديا كومنز. خط المصحف: مجمع الملك فهد لطباعة المصحف الشريف. الأحاديث وشروحها: موسوعة الأحاديث النبوية HadeethEnc.com. التفسير: الميسر والسعدي. الأذكار: حصن المسلم والدعاء من الكتاب والسنة للقحطاني. شرح الأسماء: القحطاني ونوال العيد والسعدي. الأيقونات: Phosphor، ومعها رسوم للتطبيق. خطوط الموقع: ريم كوفي وألكسندريا وأميري.</p>
+  <p>صوت الأذان: Adam-synagda على ويكيميديا كومنز. خط المصحف: مجمع الملك فهد لطباعة المصحف الشريف. الأحاديث وشروحها: موسوعة الأحاديث النبوية HadeethEnc.com. التفسير: الميسر والسعدي. الأذكار: حصن المسلم والدعاء من الكتاب والسنة للقحطاني. شرح الأسماء: القحطاني ونوال العيد والسعدي. الأيقونات: Phosphor، ومعها رسوم للتطبيق. المدن: GeoNames. خريطة اليابسة: Natural Earth. خطوط الموقع: ريم كوفي وألكسندريا وأميري.</p>
 </footer>
+<div class="tags" aria-hidden="true"><b id="tagCity"></b><b id="tagMakkah">مكة المكرمة</b></div>
 <a class="get float" id="float" href="/Aqim.apk" download>حمّل أَقِمْ</a>
 <script src="/data.js"></script>
+<script src="/globe.js"></script>
+<script src="/times.js"></script>
+<script src="/light.js"></script>
 <script src="/scene.js"></script>
 <script src="/main.js"></script>
 </body>

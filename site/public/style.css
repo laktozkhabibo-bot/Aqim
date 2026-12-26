@@ -5,57 +5,112 @@
 @font-face{font-family:Names;font-display:block;src:url(/fonts/names.woff2) format("woff2")}
 @font-face{font-family:Icons;font-display:block;src:url(/fonts/icons.woff2) format("woff2")}
 
-:root{--ink:#16262F;--slate:#223843;--mist:#E7ECEF;--gold:#E8B26A;--white:#fff;--side:max(6vw,20px);--gap:clamp(76px,8.5vw,132px)}
+:root{--night:#0A1322;--ink:#16262F;--slate:#223843;--mist:#E7ECEF;--soft:#B7C6D2;--gold:#E8B26A;--white:#fff;--side:max(6vw,20px);--gap:clamp(90px,14svh,170px)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--white);color:var(--ink);font:400 17px/1.85 Alexandria,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;font-family:Kufi,Alexandria,Tahoma,sans-serif;font-weight:700;line-height:1.3;text-wrap:balance}
-h2{font-size:clamp(42px,6.6vw,104px);line-height:1.2}
-p,ul,ol,blockquote{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{margin:0;color:var(--white);font:400 17px/1.85 Alexandria,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-family:Kufi,Alexandria,Tahoma,sans-serif;font-weight:700;line-height:1.25;text-wrap:balance}
+h1{font-size:clamp(46px,6.6vw,112px)}
+h2{font-size:clamp(40px,5.6vw,88px)}
+p,ul,ol{margin:0;padding:0}
 p{text-wrap:pretty}
 img{display:block;max-width:100%;height:auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:8px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.sub{max-width:34em;font-size:clamp(17px,1.35vw,20px)}
-section{position:relative}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+.sub{max-width:33em;font-size:clamp(17px,1.35vw,20px);color:var(--soft)}
+section{position:relative;overflow-x:clip}
 
-.get{display:inline-grid;place-items:center;min-height:60px;padding:0 34px;border-radius:999px;background:var(--ink);color:var(--white);font:600 19px/1 Alexandria,Tahoma,sans-serif;text-decoration:none;transition:transform .16s,background-color .2s}
-.get:hover{background:#2C4653}
+/* The night, and the lights over it */
+.night,#light{position:fixed;inset:0;width:100%;height:100lvh}
+.night{overflow:hidden;background:linear-gradient(#070D1A,#0D1A2E 60%,#152840)}
+#halo{position:absolute;left:0;top:0;width:200px;height:200px;border-radius:50%;background:radial-gradient(closest-side,#0b1526 0 77%,#2b4a6e88 78%,#1a2f4a44 88%,#0000);will-change:transform}
+#light{z-index:1;pointer-events:none}
+main,header{z-index:2}
+main{position:relative}
+header{position:absolute;inset:0 0 auto;padding:22px var(--side)}
+header a{display:inline-block}
+.box{pointer-events:none}
+
+.get{display:inline-grid;place-items:center;min-height:62px;padding:0 38px;border-radius:999px;background:var(--gold);color:var(--ink);font:600 19px/1 Alexandria,Tahoma,sans-serif;text-decoration:none;transition:transform .16s,background-color .2s}
+.get:hover{background:#F6CB90}
 .get:active{transform:scale(.96)}
-.float{position:fixed;z-index:9;inset-block-end:max(18px,env(safe-area-inset-bottom));inset-inline-start:18px;min-height:52px;padding:0 24px;font-size:16px;background:var(--gold);color:var(--ink);box-shadow:0 6px 24px #0004;transform:translateY(120px);visibility:hidden;transition:transform .35s,visibility .35s}
-.float:hover{background:#F4C78A}
+.float{position:fixed;z-index:9;inset-block-end:max(18px,env(safe-area-inset-bottom));inset-inline-start:18px;min-height:52px;padding:0 24px;font-size:16px;box-shadow:0 6px 24px #0006;transform:translateY(120px);visibility:hidden;transition:transform .35s,visibility .35s}
 .float.on{transform:none;visibility:visible}
 
-/* The word is a door: white wall, and the village behind its letters */
-.door{height:270svh}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:linear-gradient(#5b9fdc,#bcdcf2 56%,#6b7a4a)}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.lead{position:absolute;inset:auto 0 0;padding:0 20px max(5svh,24px);display:grid;justify-items:center;gap:10px;text-align:center}
-.lead h1{font:600 clamp(26px,2.7vw,40px)/1.4 Alexandria,Tahoma,sans-serif}
-.lead .get{margin-top:10px}
-.hour{position:absolute;inset:auto 0 0;padding:16svh var(--side) max(4svh,24px);color:var(--white);background:linear-gradient(to top,#0b161ce8 30%,#0b161c00);opacity:0;visibility:hidden;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:6px 32px}
-.hour h2{min-width:3.1em;font-size:clamp(54px,8vw,124px);line-height:1.1}
-.hour p{max-width:30em;align-self:center;font-size:clamp(16px,1.35vw,20px)}
-.hear{min-height:52px;padding:0 24px;border-radius:999px;background:var(--white);color:var(--ink);font-weight:600;align-self:center;min-width:158px}
-.hour label{grid-column:1/-1;font-size:15px;color:#D3DCE0;margin-top:8px}
-#sun{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:none;cursor:grab;touch-action:pan-y}
-#sun:active{cursor:grabbing}
-#sun::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:#ffffff80}
-#sun::-moz-range-track{height:3px;border-radius:3px;background:#ffffff80}
-#sun::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-21px;border-radius:50%;background:#FFE9BD;box-shadow:0 0 0 8px #E8B26A55,0 0 36px 8px #E8B26A}
-#sun::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:#FFE9BD;box-shadow:0 0 0 8px #E8B26A55,0 0 36px 8px #E8B26A}
-.marks{grid-column:1/-1;display:flex;justify-content:space-between}
-.marks button{width:60px;min-height:44px;font-size:16px;opacity:.75}
-.marks button:first-child{margin-inline-start:-8px}.marks button:last-child{margin-inline-end:-8px}
-.marks .on{opacity:1;font-weight:600;color:var(--gold)}
+/* The adhan goes round the earth */
+.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:2vw;padding:90px var(--side) 80px;touch-action:pan-y}
+.say{display:grid;gap:20px;justify-items:start}
+.hero .get{margin-top:8px}
+.free{font-size:15px;color:var(--soft)}
+.earth{width:min(116%,108svh);aspect-ratio:1;justify-self:center}
+#earth{pointer-events:auto;cursor:grab;border-radius:50%;touch-action:pan-y}
+#earth:active{cursor:grabbing}
+.live{position:absolute;inset:auto 0 26px;display:flex;justify-content:center;align-items:center;gap:12px;padding:0 20px;font-size:clamp(17px,1.6vw,23px);font-weight:600;text-align:center;text-shadow:0 0 14px #070D1A}
+.live i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--gold);animation:beat 2.4s infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 #E8B26A99}70%,100%{box-shadow:0 0 0 14px #E8B26A00}}
+.tags b{position:fixed;z-index:3;left:0;top:0;font:600 15px/1 Alexandria,Tahoma,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;text-shadow:0 0 8px #070D1A,0 0 3px #070D1A,0 1px 14px #070D1A;transition:opacity .4s}
 
-/* An open mushaf */
-.quran{background:var(--mist);padding:var(--gap) 0;display:grid;justify-items:center;text-align:center;gap:20px;overflow:clip}
-.quran .sub{padding:0 20px}
-.view{width:100%;display:grid;justify-items:center;margin:14px 0 6px}
-.book{--w:min(94vw,900px,86svh);position:relative;width:var(--w);aspect-ratio:860/700;perspective:2200px;cursor:pointer;filter:drop-shadow(0 26px 30px #2238434d)}
+/* And reaches you */
+.here{min-height:120svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:4vw;padding:var(--gap) var(--side)}
+.here .earth{width:min(118%,104svh);justify-self:end;margin-inline-start:-16vw}
+.here .say{gap:14px}
+label{color:var(--soft)}
+.next{font:600 clamp(25px,2.7vw,42px)/1.6 Alexandria,Tahoma,sans-serif}
+.pick{position:relative;color:var(--gold);white-space:nowrap}
+.pick b{font-weight:600;border-bottom:2px dashed #E8B26A99}
+.pick b::after{content:"";display:inline-block;width:.32em;height:.32em;margin-inline:.4em .1em;border:solid;border-width:0 3px 3px 0;transform:translateY(-.18em) rotate(45deg)}
+.pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pick:focus-within{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+.clock{font:600 clamp(68px,9.6vw,158px)/1.05 Alexandria,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.five{list-style:none;display:flex;flex-wrap:wrap;gap:4px clamp(16px,1.9vw,30px)}
+.five li{display:grid;line-height:1.6;color:var(--soft)}
+.five b{font-weight:600;color:var(--white);font-size:18px}
+.five .on,.five .on b{color:var(--gold)}
+.qibla{display:flex;align-items:center;gap:14px}
+.qibla svg{width:46px;color:var(--gold);stroke-width:1.5}
+#needle{fill:currentColor;transform-origin:24px 24px;transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
+.hear{min-height:52px;min-width:158px;padding:0 24px;border-radius:999px;background:var(--white);color:var(--ink);font-weight:600}
+.fine{max-width:32em;font-size:14px;color:var(--soft)}
+
+.names,.adhkar,.quran{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;gap:16px;min-height:100svh;padding:var(--gap) 20px}
+.names{min-height:120svh}
+.round{position:relative;width:min(80vw,54svh,520px);aspect-ratio:1;border:1px solid #E8B26A;border-radius:50%;margin-top:8px}
+#crisp{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}
+#crisp.on{opacity:1;transition-duration:.7s}
+.brief{min-height:3.6em;max-width:31em;font:400 clamp(21px,1.9vw,29px)/1.8 Amiri,serif;display:grid;align-content:center}
+.turn{display:flex;align-items:center;gap:14px}
+.turn p{min-width:13em;text-align:center}
+.names .turn p{min-width:7em}
+.turn button{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#ffffff1f;transition:opacity .2s,transform .16s,background-color .2s}
+.turn button:hover{background:#ffffff33}
+.turn button:active{transform:scale(.92)}
+.turn button:disabled{opacity:.3;cursor:default}
+.turn svg{width:24px}
+
+/* A masbaha of light */
+.adhkar{min-height:130svh}
+.string{--d:min(90vw,68svh,640px);pointer-events:auto;width:var(--d);aspect-ratio:1;border-radius:50%;margin:26px 0 14px;padding:calc(var(--d)*.15);display:grid;align-content:center;justify-items:center;gap:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.title{font-size:16px;color:var(--gold);font-weight:600}
+.text{font:400 clamp(24px,2.5vw,38px)/1.75 Amiri,serif;text-wrap:balance}
+.text.long{font-size:clamp(18px,1.75vw,26px)}
+.string b{font:600 clamp(44px,5vw,72px)/1.15 Alexandria,sans-serif;font-variant-numeric:tabular-nums}
+.tell{font-size:14px;color:var(--soft);line-height:1.6}
+.note{max-width:36em;font-size:14px;color:var(--soft)}
+.doors{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:1130px;margin-top:20px}
+.doors button{width:98px;display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 4px 10px;border-radius:20px;font-size:13px;line-height:1.5;color:var(--soft);transition:background-color .2s,color .2s}
+.doors button:hover{background:#ffffff14}
+.doors .on,.doors .on:hover{background:var(--gold);color:var(--ink)}
+.icon{position:relative;width:42px;height:42px;font:42px/1 Icons;direction:ltr}
+.icon i{position:absolute;inset:0;font-style:normal}
+.icon i:first-child{opacity:.25}
+
+/* The mushaf is the brightest thing in the night */
+.quran{padding-bottom:calc(var(--gap)*1.3)}
+.behind{position:absolute;left:50%;top:50%;width:min(100vw,120svh);aspect-ratio:1;translate:-50% -50%}
+.quran>*:not(.behind){position:relative}
+.view{width:100%;perspective:1600px;display:grid;justify-items:center;margin:14px 0 6px}
+.book{--w:min(94vw,1120px,112svh);position:relative;width:var(--w);aspect-ratio:860/700;transform-style:preserve-3d;transform-origin:50% 60%;cursor:pointer;}
 .page{position:absolute;top:0;height:100%;width:50%;overflow:hidden;background:#fff;backface-visibility:hidden}
 .page img{width:100%;height:100%;object-fit:cover}
 .page.right{right:0;border-radius:0 10px 10px 0}.page.left{left:0;border-radius:10px 0 0 10px}
@@ -68,12 +123,7 @@ section{position:relative}
 .leaf .page.right{transform:rotateY(180deg)}
 .leaf.turned{transform:rotateY(180deg);z-index:1}
 .leaf+.leaf.turned{z-index:2}
-.turn{display:flex;align-items:center;gap:14px}
-.turn p{min-width:13em;text-align:center}
-.turn button{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:#fff;transition:opacity .2s,transform .16s}
-.turn button:active{transform:scale(.92)}
-.turn button:disabled{opacity:.25;cursor:default}
-.turn svg{width:24px}
+.quran .view::before{content:"";position:absolute;inset:-12% -10%;background:radial-gradient(closest-side,#dbe9ff3d,#dbe9ff14 55%,#0000);opacity:var(--open,1)}
 .word{position:absolute;left:19.6%;top:39.1%;width:17.6%;height:5%;border-radius:6px;background:#E8B26A66}
 .word::before{content:"";position:absolute;inset:-14px -10px}
 .word::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:0 0 0 2px var(--gold);animation:call 2s infinite}
@@ -84,126 +134,93 @@ section{position:relative}
 .sense small{display:block;font:400 14px/1.6 Alexandria,Tahoma,sans-serif;color:#C9D5DB}
 @keyframes rise{from{transform:translateY(12px);opacity:0}}
 
-/* The Names on an arc */
-.names{background:var(--ink);color:var(--white);padding:var(--gap) 0;display:grid;justify-items:center;text-align:center;gap:18px;overflow:clip}
-.names .sub{padding:0 20px;color:#C9D5DB}
-.name{width:min(70vw,330px,44svh);aspect-ratio:1;margin-top:12px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center}
-.drawn{font-family:Names;font-size:100px;line-height:1.1;white-space:nowrap;transition:opacity .22s,transform .3s}
-.brief{min-height:3.6em;max-width:31em;padding:0 20px;font:400 clamp(21px,1.8vw,27px)/1.8 Amiri,serif;transition:opacity .22s;display:grid;align-content:center}
-.swap .drawn,.swap+.brief{opacity:0}.swap .drawn{transform:scale(.94)}
-.arc{--r:2300px;position:relative;width:100%;height:clamp(110px,14vw,210px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;-webkit-mask:linear-gradient(to right,#0000,#000 18% 82%,#0000);mask:linear-gradient(to right,#0000,#000 18% 82%,#0000)}
-.arc:active{cursor:grabbing}
-.wheel{position:absolute;left:50%;top:calc(var(--r) + 46px);width:0;height:0}
-.wheel span{position:absolute;left:-70px;top:-46px;width:140px;height:92px;display:grid;place-items:center;font:400 46px/1 Names;color:#8FA5B0;transform-origin:70px 46px;transition:color .3s}
-.wheel .on{color:var(--gold)}
-.names .turn{margin-top:-10px}
-.names .turn button{background:var(--gold);color:var(--ink)}
-.names .turn p{min-width:7em}
 
-/* Adhkar, on gold */
-.adhkar{background:var(--gold);padding:var(--gap) var(--side);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(36px,6vw,110px);align-items:center}
-.pick{display:grid;gap:20px}
-.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin-top:14px}
-.doors button{display:grid;justify-items:center;align-content:start;gap:8px;padding:12px 4px 10px;border-radius:20px;font-size:13px;line-height:1.5;transition:background-color .2s,color .2s}
-.doors button:hover{background:#ffffff40}
-.doors .on,.doors .on:hover{background:var(--ink);color:var(--white)}
-.icon{position:relative;width:46px;height:46px;font:46px/1 Icons;direction:ltr}
-.icon i{position:absolute;inset:0;font-style:normal}
-.icon i:first-child{opacity:.25}
-.dhikr{display:grid;justify-items:center;text-align:center;gap:20px}
-.dhikr h3{font:600 20px/1.5 Alexandria,Tahoma,sans-serif}
-.dhikr blockquote{min-height:5.4em;display:grid;align-content:center;font:400 clamp(27px,2.7vw,42px)/1.85 Amiri,serif;text-wrap:balance}
-.ring{position:relative;width:176px;height:176px;border-radius:50%;display:grid;place-content:center;justify-items:center;transition:transform .12s;touch-action:manipulation}
-.ring:active{transform:scale(.95)}
-.ring svg{position:absolute;inset:0;transform:rotate(-90deg);stroke-width:7;stroke-linecap:butt;stroke:#16262f30}
-#done{stroke:var(--ink);stroke-dasharray:0 100;transition:stroke-dasharray .25s}
-.ring b{font:600 54px/1.1 Alexandria,sans-serif}
-.ring span{font-size:14px;line-height:1.7}
-.note{max-width:34em;font-size:14px;line-height:1.8}
-
-/* Friends */
-.friends{background:var(--slate);color:var(--white);padding:var(--gap) var(--side);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:clamp(40px,7vw,130px);align-items:center}
-.with{display:grid;gap:22px}
-.with .sub{color:#D3DCE0}
-.seats{list-style:none;display:flex;gap:clamp(14px,2.4vw,36px);margin-top:20px}
-.seats li{display:grid;justify-items:center;text-align:center;line-height:1.6}
-@property --p{syntax:"<number>";inherits:true;initial-value:0}
-.seats li{transition:--p 1.4s}
-.seats i{width:clamp(84px,9vw,124px);aspect-ratio:1;margin-bottom:12px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:radial-gradient(closest-side,var(--slate) 87%,#0000 88% 99%,#0000),conic-gradient(var(--gold) calc(var(--p)*1%),#3D5966 0)}
-.seats b{font:600 32px/1 Alexandria,sans-serif}
-.seats span{font-weight:600}
-.seats small{color:#B9C8CF;font-size:14px}
+/* A circle of people, and what they say */
+.friends{min-height:100svh;padding:var(--gap) var(--side);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.85fr);gap:clamp(40px,6vw,110px);align-items:center}
+.with{display:grid;gap:18px}
+.circle{position:relative;width:100%;aspect-ratio:1.75;margin-top:10px}
+.circle span{position:absolute;left:0;top:0;font-weight:600;font-size:16px;white-space:nowrap;text-shadow:0 0 8px #070D1A,0 0 3px #070D1A}
 .chat{display:grid;gap:16px}
 .talk{height:430px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;-webkit-mask:linear-gradient(#0000,#000 12%);mask:linear-gradient(#0000,#000 12%)}
 .talk p{max-width:84%;padding:12px 20px;border-radius:24px;line-height:1.7;animation:rise .35s}
-.talk .in{align-self:flex-end;background:var(--ink);border-end-end-radius:6px}
+.talk .in{align-self:flex-end;background:#24394f;border-end-end-radius:6px}
 .talk .me{align-self:flex-start;background:var(--gold);color:var(--ink);border-end-start-radius:6px}
 .talk .in b{display:block;font-size:14px;color:#B9C8CF;font-weight:600}
 .talk em{font-style:normal;font-weight:600;color:var(--gold)}
 .talk .me em{color:inherit;text-decoration:underline;text-underline-offset:5px}
 .dots{letter-spacing:4px;animation:rise .35s,blink 1s infinite alternate!important}
 @keyframes blink{to{opacity:.45}}
-.say{display:flex;flex-wrap:wrap;gap:10px;min-height:52px}
-.say button{min-height:50px;padding:8px 20px;border-radius:999px;background:var(--mist);color:var(--ink);font-size:16px;line-height:1.5;transition:opacity .2s,transform .16s}
-.say button:active{transform:scale(.96)}
-.say button:disabled{opacity:.35;cursor:default}
+.choices{display:flex;flex-wrap:wrap;gap:10px;min-height:52px}
+.choices button{min-height:50px;padding:8px 20px;border-radius:999px;background:var(--mist);color:var(--ink);font-size:16px;line-height:1.5;transition:opacity .2s,transform .16s}
+.choices button:active{transform:scale(.96)}
+.choices button:disabled{opacity:.35;cursor:default}
+
 
 /* The rest, as a list of words */
 .also{padding:var(--gap) var(--side)}
-.also h2{margin-bottom:34px}
+.also h2{margin-bottom:30px}
 .list{position:relative;min-height:640px}
 .also details{width:56%}
-.also summary{list-style:none;cursor:pointer;font:600 clamp(23px,2.3vw,36px)/1.5 Alexandria,Tahoma,sans-serif;padding:9px 0;color:#5E737E;transition:color .2s}
-.also summary::-webkit-details-marker,.ask summary::-webkit-details-marker{display:none}
-.also summary:hover,.also [open] summary{color:var(--ink)}
-.also [open] p{padding-bottom:20px;font-size:18px;max-width:30em;animation:rise .35s}
-.also [open] img{position:absolute;left:4%;top:50%;translate:0 -50%;width:min(300px,30vw);border-radius:38px;box-shadow:0 0 0 9px var(--ink),0 40px 60px -20px #22384380;animation:come .45s}
+.also summary{list-style:none;cursor:pointer;font:600 clamp(24px,2.6vw,42px)/1.5 Alexandria,Tahoma,sans-serif;padding:9px 0;color:#8EA3B4;transition:color .2s}
+summary::-webkit-details-marker{display:none}
+.also summary:hover,.also [open] summary{color:var(--white)}
+.also [open] p{padding-bottom:20px;font-size:18px;max-width:30em;color:var(--soft);animation:rise .35s}
+.also [open] img{position:absolute;left:5%;top:50%;translate:0 -50%;width:min(300px,30vw);border-radius:38px;box-shadow:0 0 0 1px #5b7088,0 0 0 9px #05090f,0 0 90px 10px #7fa8d63d;animation:come .45s}
 @keyframes come{from{transform:translateY(26px);opacity:0}}
+@keyframes rise{from{transform:translateY(12px);opacity:0}}
 
-/* Night, and the way in */
-.install{background:linear-gradient(#0a1322,#14243b 62%,#2a3b57);color:var(--white);padding:var(--gap) var(--side) 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:44px clamp(36px,7vw,120px);overflow:clip}
+/* Fajr: the village, then the whole morning inside one word */
+.dawn{height:380svh;overflow:visible}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.rise{position:absolute;inset:15svh 20px auto;text-align:center;font:700 clamp(30px,4.2vw,66px)/1.5 Kufi,sans-serif;text-wrap:balance;opacity:0}
+.lead{position:absolute;inset:auto 0 0;padding:0 20px max(6svh,26px);display:grid;justify-items:center;gap:18px;text-align:center;color:var(--ink);opacity:0;visibility:hidden}
+.lead h2{font:600 clamp(26px,2.8vw,42px)/1.4 Alexandria,Tahoma,sans-serif}
+.lead .get,.install .get{background:var(--ink);color:#fff}
+.lead .get:hover{background:#2C4653}
+
+.install{z-index:1;background:#fff;color:var(--ink);padding:20px var(--side) var(--gap);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:44px clamp(36px,7vw,120px)}
 .how{display:grid;gap:20px;justify-items:start}
-.install .get{background:var(--gold);color:var(--ink);min-height:72px;padding:0 48px;font-size:22px}
-.install .get:hover{background:#F4C78A}
-.size{color:#B9C8CF;font-size:15px}
-.how ol{padding-inline-start:1.4em;display:grid;gap:10px;max-width:34em}
-.how li::marker{color:var(--gold);font-weight:600}
+.size{font-size:16px;color:#4d626d}
+.how ol{padding-inline-start:1.4em;display:grid;gap:10px;max-width:34em;font-size:18px}
+.how li::marker{font-weight:600}
 .qr{align-self:center;display:grid;justify-items:center;gap:14px;text-align:center;font-size:15px}
-.qr img{width:216px;padding:20px;background:#fff;border-radius:24px}
+.qr img{width:200px}
 .qr p{max-width:13em}
-.ask{grid-column:1/-1;max-width:760px;position:relative;z-index:1}
+.ask{grid-column:1/-1;max-width:760px}
 .ask summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:600;font-size:18px}
-.ask summary::before{content:"+";display:inline-block;width:1.3em;color:var(--gold);font-size:22px;line-height:1}
+.ask summary::before{content:"+";display:inline-block;width:1.3em;font-size:22px;line-height:1}
 .ask [open] summary::before{content:"\2212"}
-.ask p{padding:0 1.6em 14px 0;color:#D3DCE0}
-.village>div{position:relative}
-.village{grid-column:1/-1;margin:-3vw calc(var(--side)*-1) 0;min-width:0;overflow:hidden}
-.village img{width:100%;margin-bottom:-9%;filter:brightness(.34) saturate(.6) hue-rotate(8deg)}
-.village i{position:absolute;background:#FFCB7D;box-shadow:0 0 2.4vw .7vw #ffb45980;border-radius:1px}
-footer{background:#0b1319;color:#A9BAC2;padding:32px var(--side) 96px;font-size:14px}
+.ask p{padding:0 1.6em 14px 0;color:#33474f}
+footer{position:relative;z-index:2;background:var(--mist);color:#4d626d;padding:32px var(--side) 96px;font-size:14px}
 footer p{max-width:70em}
 
-@media (min-width:1160px){.doors{grid-template-columns:repeat(7,1fr);row-gap:14px}.doors button{font-size:12.5px;padding-inline:0}}
 @media (max-width:860px){
-  .door{height:240svh}
-  .hour{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding-top:18svh}
-  .hour p{grid-column:1/-1;min-height:5.6em;align-self:start}
-  .hour .hear{grid-row:1;grid-column:2;min-height:48px;padding:0 18px;min-width:140px}
-  .view{overflow:hidden;grid-template-columns:minmax(0,1fr);justify-items:start;padding:0 0 34px;margin:0 0 -20px}
-  .book{--w:min(180vw,1000px,max(560px,170svh));right:calc(50% - var(--w)/4);transition:translate .9s cubic-bezier(.45,.05,.25,1);filter:none;box-shadow:0 12px 26px -8px #2238434d;border-radius:10px}
+  .hero{grid-template-columns:minmax(0,1fr);align-content:space-between;justify-items:center;padding:88px 20px 74px;gap:14px}
+  .hero .say{justify-items:center;text-align:center;gap:14px}
+  .earth{width:min(92vw,46svh)}
+  .here{grid-template-columns:minmax(0,1fr);align-content:start;gap:26px;padding-top:40px}
+  .here .earth{width:min(128vw,60svh);justify-self:center;margin:0}
+  .here .say{justify-items:center;text-align:center}
+  .five{justify-content:center;gap:4px 15px}.five b{font-size:16px}
+  .round{width:min(84vw,46svh)}
+  .string{--d:min(92vw,58svh);padding:calc(var(--d)*.14)}
+  .doors{flex-wrap:nowrap;justify-content:start;max-width:none;width:100vw;margin-inline:-20px;overflow-x:auto;padding:0 20px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .doors button{flex:none;width:92px}
+  .view{overflow:hidden;grid-template-columns:minmax(0,1fr);justify-items:start;padding:0 0 34px;margin:0 -20px -20px;width:100vw}
+  .book{--w:min(180vw,1000px,max(560px,170svh));right:calc(50% - var(--w)/4);transition:translate .9s cubic-bezier(.45,.05,.25,1)}
   .book.other{translate:calc(var(--w)/2) 0}
   .turn p{min-width:9.5em}
-  .talk{height:400px}
-  .adhkar,.friends,.install{grid-template-columns:minmax(0,1fr)}
-  .doors{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:auto auto;grid-auto-columns:94px;overflow-x:auto;margin-inline:calc(var(--side)*-1);padding-inline:var(--side);scrollbar-width:none;overscroll-behavior-x:contain}
-  .dhikr blockquote{min-height:4.6em}
-  .also{min-height:0}.list{min-height:0}
+  .friends{grid-template-columns:minmax(0,1fr)}
+  .talk{height:390px}
+  .list{min-height:0}
   .also details{width:100%}
   .also [open] img{position:static;translate:none;width:min(230px,62vw);margin:12px auto 34px;border-radius:32px}
-  .seats{justify-content:space-between}
-  .village{margin-top:0}.village img{margin-bottom:-14%}.village>div{width:190%;margin-inline-start:-52%}.village i{box-shadow:0 0 16px 4px #ffb45980}
+  .dawn{height:330svh}
 }
 @media (max-width:860px),(hover:none){.qr{display:none}.install{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:360px){.hour h2{font-size:46px;min-width:0}.hour .hear{min-width:0;padding:0 14px;font-size:15px}.marks button{width:50px;font-size:14px}}
-@media (max-height:520px){.hour{padding-top:8svh}.hour label{display:none}.lead p{display:none}}
+@media (max-height:520px) and (min-width:600px){.earth,.here .earth{width:min(44vw,86svh)}.hero,.here{grid-template-columns:1fr 1fr;padding-block:60px}.round{width:86svh}.string{--d:86svh}}
+.plain .string{border:10px dotted #8EA3B4}
+.plain #halo,.plain .earth,.plain .circle{display:none}
+.plain #sky{background:url(img/village.webp) 50% 100%/cover,linear-gradient(#3C78BE,#CFE0EE)}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}

@@ -46,6 +46,8 @@ installed release.
 
 ## Sources
 
+- Website globe: city coordinates from GeoNames (CC BY 4.0) and land from Natural Earth (public domain);
+  `tool/prepare_globe.cjs` builds `site/public/globe.js` from them.
 - Adhans: Wikimedia Commons; credits and licences are in `lib/data/adhans.dart`. One ships in the
   app, the rest download when the user picks them
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for
