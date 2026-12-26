@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, ExtrudeGeometry, Group, Points, PlaneGeometry, Shape, ShapeGeometry, ShapePath } from 'three';
+import { DataTexture, AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, ExtrudeGeometry, Group, Points, PlaneGeometry, Shape, ShapeGeometry, ShapePath } from 'three';
 // What both worlds hold: the word, the mushaf, the phone, the dust in the light.
 import { smooth, lerp } from './stage.js';
 
@@ -51,15 +51,18 @@ export function Book(K, pages) {
     g.computeVertexNormals();
     return g;
   };
-  const inks = pages.map(() => u(blank));
-  const rightPage = add(sheetOf(1), paint(pagePaint, { ink: u(blank), show: u(1), side: u(1) }), book);
-  const leftPage = add(sheetOf(-1), paint(pagePaint, { ink: u(blank), show: u(1), side: u(-1) }), book);
+  // Until a page arrives its paper is white, never dark.
+  const white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.needsUpdate = true;
+  const inks = pages.map(() => u(white));
+  const rightPage = add(sheetOf(1), paint(pagePaint, { ink: u(white), show: u(1), side: u(1) }), book);
+  const leftPage = add(sheetOf(-1), paint(pagePaint, { ink: u(white), show: u(1), side: u(-1) }), book);
   const leaf = [1, -1].map((face) => {
     const g = new PlaneGeometry(1, 1, 40, 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 0.5, 0, -p.getY(i) * PH);
     const uv = g.attributes.uv;
     if (face < 0) for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-    const m = paint(pagePaint, { ink: u(blank), show: u(1), side: u(face), leafProgress, face: u(face) }, { side: DoubleSide });
+    const m = paint(pagePaint, { ink: u(white), show: u(1), side: u(face), leafProgress, face: u(face) }, { side: DoubleSide });
     // A leaf lifts at its outer edge first and bends as it goes over.
     m.vertexShader = `
       precision highp float; uniform float flip, leafProgress, face; varying vec3 vP, vN; varying vec2 vUv;
@@ -128,7 +131,7 @@ export function Book(K, pages) {
     leafProgress.value = turning.on ? s : 1 - s;
     if (q === 1) { opened = turning.to; turning = null; leaf.forEach((l) => { l.visible = false; }); spreads(); }
   }
-  const load = () => Promise.all(pages.map((p, i) => picture(p).then((t) => { inks[i].value = t; if (!turning) spreads(); })));
+  const load = () => Promise.all(pages.map((p, i) => picture(p).then((t) => { inks[i].value = t === blank ? white : t; if (!turning) spreads(); })));
   return { group: book, turn, update, load, get opened() { return opened; } };
 }
 

@@ -62,6 +62,8 @@ export function Stage(canvas, { small, calm, hours, lights, scales, linear = fal
   const v3 = (t, a, b, k) => t.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)), low = new Vector2();
   const lit = lights.map(() => ({ A: u(blank), B: u(blank), powerA: u(1), powerB: u(1), of: '' }));
   /** Sets sky, light and haze for hour 0 (fajr) to 5 (sunrise) and what lies between. */
+  // The meadow drinks light that would burn a white wall.
+  const gain = ({ bright = 1 }, i) => (i ? bright : 1 + (bright - 1) * 0.12);
   function setHour(hour, { ahead = false, from = 0.18, to = 0.72, rise = 1 } = {}) {
     hour = clamp(hour, 0, HOURS.length - 1);
     const a = Math.min(HOURS.length - 2, Math.floor(hour)), k = smooth(from, to, hour - a), A = HOURS[a], B = HOURS[a + 1];
@@ -70,8 +72,8 @@ export function Stage(canvas, { small, calm, hours, lights, scales, linear = fal
     if (ra) { G.skyA.value = ra.sky; G.envA.value = ra.env; }
     if (rb) { G.skyB.value = rb.sky; G.envB.value = rb.env; }
     lit.forEach((l, i) => {
-      if (ra) { l.A.value = ra.light[i]; l.powerA.value = scales[l.of + HOURS[hourReady.indexOf(ra)].name] ?? 1; l.powerA.value *= HOURS[hourReady.indexOf(ra)].bright ?? 1; }
-      if (rb) { l.B.value = rb.light[i]; l.powerB.value = scales[l.of + HOURS[hourReady.indexOf(rb)].name] ?? 1; l.powerB.value *= HOURS[hourReady.indexOf(rb)].bright ?? 1; }
+      if (ra) { l.A.value = ra.light[i]; l.powerA.value = scales[l.of + HOURS[hourReady.indexOf(ra)].name] ?? 1; l.powerA.value *= gain(HOURS[hourReady.indexOf(ra)], i); }
+      if (rb) { l.B.value = rb.light[i]; l.powerB.value = scales[l.of + HOURS[hourReady.indexOf(rb)].name] ?? 1; l.powerB.value *= gain(HOURS[hourReady.indexOf(rb)], i); }
     });
     G.blend.value = k;
     G.fogDense.value = lerp(A.fog, B.fog, k);
