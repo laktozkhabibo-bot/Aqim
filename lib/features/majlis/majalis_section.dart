@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis.dart';
@@ -45,11 +46,11 @@ class _MajalisSectionState extends ConsumerState<MajalisSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'جلسات وردي',
+            'جلسات الورد',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           if (majalis.seats.isEmpty)
-            const Muted('اقرأ مع أصحابك، ويرى كلٌّ منكم ورد الآخر وتقدّمه.'),
+            const Muted('لك وردك ولأهلك وأصحابك أورادهم، يشجّع بعضكم بعضًا.'),
           for (final seat in majalis.seats)
             _SeatRow(seat: seat, majlis: majalis.live[seat.code]),
           const SizedBox(height: 14),
@@ -98,13 +99,13 @@ class _SeatRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.groups_outlined, color: AqimColors.dawn),
+    leading: const SignIcon(Sign.group, color: AqimColors.dawn),
     title: Text(
       majlis?.name ?? seat.name,
       style: const TextStyle(fontWeight: FontWeight.w600),
     ),
     subtitle: Muted(_detail(ref.watch(todayProvider))),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const SignIcon(Sign.next),
     onTap: () => push(context, MajlisScreen(code: seat.code)),
   );
 }

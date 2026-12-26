@@ -70,6 +70,9 @@ String countDays(int count) => switch (count) {
   _ => '$count يومًا',
 };
 
+/// After "since": "يومين", "5 أيام", "12 يومًا".
+String awayFor(int days) => days == 2 ? 'يومين' : countDays(days);
+
 /// "الآن", "منذ 5 د", "منذ 3 س", "منذ 4 ي".
 String formatAgo(Duration ago) => switch (ago) {
   Duration(inMinutes: < 1) => 'الآن',

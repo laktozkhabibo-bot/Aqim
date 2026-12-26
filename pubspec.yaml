@@ -1,7 +1,7 @@
 name: aqim
 description: "أَقِمْ: منبه الصلاة، المواقيت، القبلة، وحديث كل يوم."
 publish_to: 'none'
-version: 1.2.1+5
+version: 1.3.0+6
 
 environment:
   sdk: ^3.14.4
@@ -39,6 +39,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Alexandria-700.ttf
           weight: 700
+    - family: AqimIcons
+      fonts:
+        - asset: assets/fonts/AqimIcons.ttf
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-400.ttf

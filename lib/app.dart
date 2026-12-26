@@ -2,7 +2,14 @@ import 'dart:async';
 
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
+import 'package:aqim/core/icons.dart';
+import 'package:aqim/data/majlis.dart';
+import 'package:aqim/data/names.dart';
 import 'package:aqim/data/providers.dart';
+import 'package:aqim/data/reading.dart';
+import 'package:aqim/features/majlis/majlis_screen.dart';
+import 'package:aqim/features/names/name_page.dart';
+import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:aqim/features/home_screen.dart';
 import 'package:aqim/features/intro.dart';
 import 'package:aqim/features/onboarding_screen.dart';
@@ -45,38 +52,85 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   static const _tabs = [
-    (label: 'الرئيسية', icon: Icons.home_outlined, active: Icons.home),
-    (
-      label: 'المواقيت',
-      icon: Icons.schedule_outlined,
-      active: Icons.watch_later,
-    ),
-    (label: 'القرآن', icon: Icons.menu_book_outlined, active: Icons.menu_book),
-    (label: 'القبلة', icon: Icons.explore_outlined, active: Icons.explore),
+    (label: 'الرئيسية', icon: Sign.home),
+    (label: 'المواقيت', icon: Sign.times),
+    (label: 'القرآن', icon: Sign.quran),
+    (label: 'القبلة', icon: Sign.qibla),
   ];
+
+  /// Away for less than this is a glance elsewhere, not opening the app again.
+  static const _glance = Duration(seconds: 20);
 
   late final AppLifecycleListener _lifecycle;
   int _index = 0;
+  DateTime? _hiddenAt;
+  bool _isOpening = true;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _hiddenAt = ref.read(clockProvider)(),
+      onResume: _refresh,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
   void _refresh() {
     ref.invalidate(permitsProvider);
     unawaited(ref.read(settingsProvider.notifier).refresh());
-    unawaited(_openRequestedAyah());
+    unawaited(_arrive());
   }
 
-  /// "Open in the mushaf" on the unlock window leads here.
-  Future<void> _openRequestedAyah() async {
-    final ayah = await ref.read(systemProvider).takeAyah();
-    if (ayah == 0) return;
-    final mushaf = await ref.read(mushafProvider.future);
-    if (mounted) await openAyah(context, mushaf, ayah);
+  /// Goes where a notification or the unlock window asked; otherwise greets
+  /// the reader with the next ayah.
+  Future<void> _arrive() async {
+    final hiddenAt = _hiddenAt;
+    final isOpening =
+        _isOpening ||
+        (hiddenAt != null &&
+            ref.read(clockProvider)().difference(hiddenAt) > _glance);
+    _isOpening = false;
+    _hiddenAt = null;
+    final system = ref.read(systemProvider);
+    final ayah = await system.takeAyah();
+    final open = await system.takeOpen();
+    if (!mounted) return;
+    if (ayah != 0) {
+      final mushaf = await ref.read(mushafProvider.future);
+      if (mounted) await openAyah(context, mushaf, ayah);
+    } else if (open != null) {
+      await _open(open);
+    } else if (isOpening) {
+      // The logo's animation has the screen until it says otherwise.
+      await ref.read(introDoneProvider).future;
+      if (mounted) await system.greet();
+    }
+  }
+
+  Future<void> _open(String place) async {
+    if (place == 'name') {
+      final names = await ref.read(divineNamesProvider.future);
+      if (!mounted) return;
+      final index = names.indexFor(
+        ref.read(clockProvider)(),
+        firstNameDay(ref.read(preferencesProvider), ref.read(clockProvider)()),
+      );
+      await push(context, NameScreen(names: names, index: index));
+    } else if (place == 'wird') {
+      final reading = ref.read(readingProvider);
+      // Pages are ticked by hand only for those who read with a session.
+      final isWird = ref.read(majalisProvider).seats.isNotEmpty;
+      await push(
+        context,
+        MushafScreen(
+          page: reading.wirdStart(ref.read(clockProvider)()),
+          isWird: isWird,
+        ),
+      );
+    } else if (place.startsWith('session:')) {
+      await push(context, MajlisScreen(code: place.substring(8)));
+    }
   }
 
   @override
@@ -108,8 +162,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 destinations: [
                   for (final tab in _tabs)
                     NavigationRailDestination(
-                      icon: Icon(tab.icon),
-                      selectedIcon: PopIcon(tab.active),
+                      icon: SignIcon(tab.icon),
+                      selectedIcon: PopIcon(tab.icon),
                       label: Text(tab.label),
                     ),
                 ],
@@ -128,8 +182,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         destinations: [
           for (final tab in _tabs)
             NavigationDestination(
-              icon: Icon(tab.icon),
-              selectedIcon: PopIcon(tab.active),
+              icon: SignIcon(tab.icon),
+              selectedIcon: PopIcon(tab.icon),
               label: tab.label,
             ),
         ],

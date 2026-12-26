@@ -1,3 +1,4 @@
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/mushaf.dart';
@@ -47,7 +48,7 @@ class _QuranSearchState extends ConsumerState<QuranSearch> {
                     autofocus: true,
                     decoration: const InputDecoration(
                       hintText: 'كلمة من آية، أو رقم صفحة',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: SignIcon(Sign.search),
                     ),
                     onChanged: (value) => setState(() => _query = value),
                   ),

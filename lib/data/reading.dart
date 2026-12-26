@@ -6,7 +6,7 @@ import 'package:aqim/data/providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// What a bookmark is for; each kind has its own ribbon colour.
+/// What a bookmark is for.
 enum MarkKind {
   reading('تلاوة'),
   memorising('حفظ'),
@@ -23,6 +23,25 @@ class Mark {
   final MarkKind kind;
 }
 
+/// A wird that is one surah, read whole every day.
+@immutable
+class SurahWird {
+  const SurahWird(this.number, this.from, this.upTo);
+  factory SurahWird.fromJson(Map<String, dynamic> json) => SurahWird(
+    json['number'] as int,
+    json['from'] as int,
+    json['upTo'] as int,
+  );
+  final int number;
+
+  /// Its first and last page.
+  final int from;
+  final int upTo;
+
+  int get pages => upTo - from + 1;
+  Map<String, int> toJson() => {'number': number, 'from': from, 'upTo': upTo};
+}
+
 /// "2027-01-05", in the phone's own time zone.
 String dayKey(DateTime day) =>
     '${day.year}-${'${day.month}'.padLeft(2, '0')}-'
@@ -34,6 +53,9 @@ class Reading {
   const Reading({
     this.lastPage = 1,
     this.target = 5,
+    this.surah,
+    this.wirdPage,
+    this.hasChosen = false,
     this.marks = const [],
     this.days = const {},
     this.khatma = const {},
@@ -44,6 +66,12 @@ class Reading {
   factory Reading.fromJson(Map<String, dynamic> json) => Reading(
     lastPage: json['lastPage'] as int,
     target: json['target'] as int,
+    surah: switch (json['surah']) {
+      final Map<String, dynamic> surah => SurahWird.fromJson(surah),
+      _ => null,
+    },
+    wirdPage: json['wirdPage'] as int?,
+    hasChosen: json['hasChosen'] as bool? ?? false,
     marks: [
       for (final row in json['marks'] as List<dynamic>)
         Mark(
@@ -62,8 +90,17 @@ class Reading {
 
   final int lastPage;
 
-  /// Pages a day.
+  /// Pages a day; for a surah, as many as it has.
   final int target;
+
+  /// The surah chosen as the wird, or null for pages of any kind.
+  final SurahWird? surah;
+
+  /// Where the wird stopped, when it was read from a session.
+  final int? wirdPage;
+
+  /// Whether the reader picked a wird, rather than being given one.
+  final bool hasChosen;
 
   /// Newest first.
   final List<Mark> marks;
@@ -78,7 +115,26 @@ class Reading {
   final int khatmas;
   final bool nightPaper;
 
-  int readOn(DateTime day) => days[dayKey(day)]?.length ?? 0;
+  /// Pages of the wird read on [day].
+  int readOn(DateTime day) {
+    final pages = days[dayKey(day)] ?? const <int>{};
+    final surah = this.surah;
+    if (surah == null) return pages.length;
+    return pages.where((p) => p >= surah.from && p <= surah.upTo).length;
+  }
+
+  bool isDoneOn(DateTime day) => readOn(day) >= target;
+
+  /// The page to open for the rest of today's wird.
+  int wirdStart(DateTime today) {
+    final surah = this.surah;
+    if (surah == null) return wirdPage ?? lastPage;
+    for (var page = surah.from; page <= surah.upTo; page++) {
+      if (!isRead(page, today)) return page;
+    }
+    return surah.from;
+  }
+
   bool isRead(int page, DateTime day) =>
       days[dayKey(day)]?.contains(page) ?? false;
 
@@ -100,6 +156,9 @@ class Reading {
   Reading copyWith({
     int? lastPage,
     int? target,
+    SurahWird? Function()? surah,
+    int? wirdPage,
+    bool? hasChosen,
     List<Mark>? marks,
     Map<String, Set<int>>? days,
     Set<int>? khatma,
@@ -108,6 +167,9 @@ class Reading {
   }) => Reading(
     lastPage: lastPage ?? this.lastPage,
     target: target ?? this.target,
+    surah: surah == null ? this.surah : surah(),
+    wirdPage: wirdPage ?? this.wirdPage,
+    hasChosen: hasChosen ?? this.hasChosen,
     marks: marks ?? this.marks,
     days: days ?? this.days,
     khatma: khatma ?? this.khatma,
@@ -118,6 +180,9 @@ class Reading {
   Map<String, dynamic> toJson() => {
     'lastPage': lastPage,
     'target': target,
+    'surah': surah?.toJson(),
+    'wirdPage': wirdPage,
+    'hasChosen': hasChosen,
     'marks': [
       for (final mark in marks) [mark.ayah, mark.kind.name],
     ],
@@ -160,7 +225,20 @@ class ReadingNotifier extends Notifier<Reading> {
   }
 
   void open(int page) => _save(state.copyWith(lastPage: page));
-  void setTarget(int pages) => _save(state.copyWith(target: pages));
+
+  /// The wird is [pages] of the reader's choosing every day.
+  void setTarget(int pages) =>
+      _save(state.copyWith(target: pages, surah: () => null, hasChosen: true));
+
+  /// The wird is this surah every day.
+  void setSurah(SurahWird surah) => _save(
+    state.copyWith(target: surah.pages, surah: () => surah, hasChosen: true),
+  );
+
+  /// Remembers where the wird goes on after [page].
+  void wirdReached(int page) =>
+      _save(state.copyWith(wirdPage: page % mushafPages + 1));
+
   void setNightPaper({required bool on}) =>
       _save(state.copyWith(nightPaper: on));
 
@@ -179,7 +257,7 @@ class ReadingNotifier extends Notifier<Reading> {
   PageOutcome markRead(int page) {
     final today = ref.read(clockProvider)();
     if (state.isRead(page, today)) return PageOutcome.nothingNew;
-    final before = state.readOn(today);
+    final wasDone = state.isDoneOn(today);
     final oldest = dayKey(
       DateTime(today.year, today.month, today.day - _daysKept),
     );
@@ -197,7 +275,7 @@ class ReadingNotifier extends Notifier<Reading> {
       ),
     );
     if (finished) return PageOutcome.khatmaDone;
-    return before + 1 == state.target
+    return !wasDone && state.isDoneOn(today)
         ? PageOutcome.wirdDone
         : PageOutcome.counted;
   }

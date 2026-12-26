@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/providers.dart';
-import 'package:aqim/features/majlis/khatma_stars.dart';
 import 'package:aqim/features/majlis/majlis_members.dart';
 import 'package:aqim/features/majlis/majlis_news.dart';
 import 'package:aqim/features/majlis/seat_sheet.dart';
@@ -28,7 +28,7 @@ Future<void> report(
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// One session: the shared khatma, everyone's wird, and the feed.
+/// One session: my wird and everyone else's, each reading their own.
 class MajlisScreen extends ConsumerStatefulWidget {
   const MajlisScreen({required this.code, super.key});
   final String code;
@@ -68,7 +68,11 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
     final problem = await ref
         .read(majalisProvider.notifier)
         .refresh(widget.code);
-    if (mounted) setState(() => _problem = problem);
+    if (!mounted) return;
+    setState(() => _problem = problem);
+    if (problem == null) {
+      ref.read(majalisProvider.notifier).sawNews(widget.code);
+    }
   }
 
   @override
@@ -82,7 +86,7 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
     ref
         .read(systemProvider)
         .share(
-          'انضم إلى جلسة «$name» لنقرأ القرآن معًا في تطبيق أَقِمْ.\n'
+          'انضم إلى جلسة «$name» في تطبيق أَقِمْ: لكلٍّ منا ورده، ويشجّع بعضنا بعضًا.\n'
           'افتح تبويب القرآن، ثم «انضم برمز»، واكتب:\n${widget.code}',
         ),
   );
@@ -117,19 +121,15 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
                   'لا اتصال الآن. ما تقرؤه محفوظ ويصل إلى الجلسة لاحقًا.',
                 ),
               ),
-            Entrance(
-              child: SharedKhatma(majlis: majlis, me: me, mushaf: mushaf),
-            ),
-            const SizedBox(height: 14),
-            Entrance(order: 1, child: MyWird(me: me)),
+            const Entrance(child: MyWird()),
             const SizedBox(height: 28),
             Entrance(
-              order: 2,
+              order: 1,
               child: MembersBoard(majlis: majlis, me: me, mushaf: mushaf),
             ),
             const SizedBox(height: 28),
             Entrance(
-              order: 3,
+              order: 2,
               child: NewsFeed(majlis: majlis, mushaf: mushaf),
             ),
           ],
@@ -144,7 +144,7 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
             IconButton(
               tooltip: 'ادعُ أصحابك',
               onPressed: () => _invite(majlis?.name ?? seat.name),
-              icon: const Icon(Icons.person_add_alt),
+              icon: const SignIcon(Sign.invite),
             ),
             if (me != null)
               IconButton(
@@ -152,7 +152,7 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
                 onPressed: () => unawaited(
                   showSeatSheet(context, code: widget.code, me: me),
                 ),
-                icon: const Icon(Icons.manage_accounts_outlined),
+                icon: const SignIcon(Sign.me),
               ),
           ],
         ],

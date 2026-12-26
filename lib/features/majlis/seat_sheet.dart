@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis.dart';
@@ -104,7 +105,7 @@ class _SeatSheetState extends ConsumerState<_SeatSheet> {
             contentPadding: EdgeInsets.zero,
             title: const Text('رمز الجلسة'),
             subtitle: Muted(widget.code),
-            trailing: const Icon(Icons.copy, size: 20),
+            trailing: const SignIcon(Sign.copy, size: 20),
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: widget.code));
             },

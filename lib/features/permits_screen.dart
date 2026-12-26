@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/providers.dart';
@@ -161,8 +162,8 @@ class _PermitRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       children: [
-        Icon(
-          granted ? Icons.check_circle : Icons.radio_button_unchecked,
+        SignIcon(
+          granted ? Sign.done : Sign.empty,
           color: granted ? AqimColors.dawn : AqimColors.muted,
           semanticLabel: granted ? 'مفعّل' : 'غير مفعّل',
         ),

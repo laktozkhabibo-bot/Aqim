@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
+import 'package:aqim/core/motion.dart';
+import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:aqim/features/quran/page_painter.dart';
@@ -10,24 +13,30 @@ import 'package:material_ui/material_ui.dart';
 class MushafPageView extends StatefulWidget {
   const MushafPageView({
     required this.mushaf,
+    required this.press,
     required this.number,
     required this.paper,
     required this.marks,
-    required this.isRead,
-    required this.onToggleRead,
-    required this.onAyah,
+    required this.onSpot,
+    this.isRead,
+    this.onToggleRead,
     this.selected,
     this.texts,
     super.key,
   });
   final Mushaf mushaf;
+  final PagePress press;
   final int number;
   final Paper paper;
   final List<Mark> marks;
-  final bool isRead;
-  final VoidCallback onToggleRead;
-  final ValueChanged<int> onAyah;
-  final int? selected;
+
+  /// A held word, with how many words its ayah has.
+  final void Function(Spot spot, int words) onSpot;
+
+  /// Null outside a session's wird, where pages are not ticked off.
+  final bool? isRead;
+  final VoidCallback? onToggleRead;
+  final Spot? selected;
 
   /// Plain ayah texts for screen readers, once loaded.
   final List<String>? texts;
@@ -39,8 +48,6 @@ class MushafPageView extends StatefulWidget {
 class _MushafPageViewState extends State<MushafPageView> {
   late final MushafPage _page = widget.mushaf.page(widget.number);
   bool _ready = false;
-  PageLayout? _layout;
-  Paper? _layoutPaper;
 
   @override
   void initState() {
@@ -51,22 +58,6 @@ class _MushafPageViewState extends State<MushafPageView> {
   Future<void> _load() async {
     await loadPageFonts(_page);
     if (mounted) setState(() => _ready = true);
-  }
-
-  PageLayout _layoutFor(Size size) {
-    final old = _layout;
-    if (old != null && old.size == size && _layoutPaper == widget.paper) {
-      return old;
-    }
-    old?.dispose();
-    _layoutPaper = widget.paper;
-    return _layout = PageLayout(_page, size, widget.paper);
-  }
-
-  @override
-  void dispose() {
-    _layout?.dispose();
-    super.dispose();
   }
 
   String _quarterLabel(int ayah) {
@@ -85,96 +76,146 @@ class _MushafPageViewState extends State<MushafPageView> {
     final paper = widget.paper;
     final mushaf = widget.mushaf;
     final first = _page.firstAyah;
+    final last = _page.lastAyah;
+    final scale = MediaQuery.devicePixelRatioOf(context);
+    // Whole screen pixels, so that a printed page is as sharp as drawn text.
+    double snap(double value) => (value * scale).roundToDouble() / scale;
     final small = TextStyle(color: paper.faint, fontSize: 12.5, height: 1.3);
     final text = widget.texts;
+    final marked = {
+      for (final mark in widget.marks)
+        if (mark.ayah >= first && mark.ayah <= last) mark.ayah,
+    };
+    final isRead = widget.isRead;
     return MediaQuery.withNoTextScaling(
       child: ColoredBox(
         color: paper.ground,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-          child: Column(
-            children: [
-              Row(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: snap(14),
+                vertical: snap(6),
+              ),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'سورة ${mushaf.surahsOn(widget.number)}',
-                      style: small,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  SizedBox(
+                    height: snap(22),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'سورة ${mushaf.surahsOn(widget.number)}',
+                            style: small,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          'الجزء ${arabicDigits(mushaf.juzOf(first))}',
+                          style: small,
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    'الجزء ${arabicDigits(mushaf.juzOf(first))}',
-                    style: small,
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        if (!_ready) return const SizedBox.expand();
+                        final printed = widget.press.page(
+                          widget.number,
+                          box.biggest,
+                          paper,
+                          scale,
+                        );
+                        return Semantics(
+                          label: text == null
+                              ? 'صفحة ${widget.number}'
+                              : text.sublist(first - 1, last).join(' '),
+                          child: GestureDetector(
+                            onLongPressStart: (press) {
+                              final layout = printed.layout;
+                              final spot = layout.spotAt(press.localPosition);
+                              if (spot == null) return;
+                              widget.onSpot(spot, layout.wordsIn(spot.ayah));
+                            },
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                size: box.biggest,
+                                painter: PagePainter(
+                                  page: printed,
+                                  marked: marked,
+                                  selected: widget.selected,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    height: snap(34),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(_quarterLabel(first), style: small),
+                        ),
+                        Text(
+                          arabicDigits(widget.number),
+                          style: small.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: paper.gold,
+                          ),
+                        ),
+                        Expanded(
+                          child: isRead == null
+                              ? const SizedBox.shrink()
+                              : Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: _ReadTick(
+                                    isRead: isRead,
+                                    paper: paper,
+                                    onTap: widget.onToggleRead,
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    if (!_ready) return const SizedBox.expand();
-                    final layout = _layoutFor(box.biggest);
-                    return Semantics(
-                      label: text == null
-                          ? 'صفحة ${widget.number}'
-                          : text.sublist(first - 1, _page.lastAyah).join(' '),
-                      child: GestureDetector(
-                        onLongPressStart: (press) {
-                          final ayah = layout.ayahAt(press.localPosition);
-                          if (ayah != null) widget.onAyah(ayah);
-                        },
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            size: box.biggest,
-                            painter: PagePainter(
-                              layout: layout,
-                              paper: paper,
-                              marks: widget.marks,
-                              selected: widget.selected,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SizedBox(
-                height: 34,
-                child: Row(
-                  children: [
-                    Expanded(child: Text(_quarterLabel(first), style: small)),
-                    Text(
-                      arabicDigits(widget.number),
-                      style: small.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: paper.gold,
-                      ),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: _ReadTick(
-                          isRead: widget.isRead,
-                          paper: paper,
-                          onTap: widget.onToggleRead,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+            IgnorePointer(child: _Ribbon(isHung: marked.isNotEmpty)),
+          ],
         ),
       ),
     );
   }
 }
 
+/// Drops the ribbon in when a mark is placed, and draws it up when removed.
+class _Ribbon extends StatelessWidget {
+  const _Ribbon({required this.isHung});
+  final bool isHung;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: isHung ? 'على هذه الصفحة علامة' : null,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: isHung ? 1 : 0, end: isHung ? 1 : 0),
+      duration: Duration(milliseconds: reducedMotion(context) ? 0 : 380),
+      curve: Curves.easeOutCubic,
+      builder: (_, shown, _) =>
+          CustomPaint(painter: RibbonPainter(shown), size: Size.infinite),
+    ),
+  );
+}
+
+/// Ticks the page off the wird.
 class _ReadTick extends StatelessWidget {
   const _ReadTick({
     required this.isRead,
@@ -183,40 +224,39 @@ class _ReadTick extends StatelessWidget {
   });
   final bool isRead;
   final Paper paper;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              isRead ? 'قُرئت' : 'قرأتها',
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.3,
-                color: isRead ? paper.gold : paper.faint,
+    child: Material(
+      color: isRead ? Colors.transparent : AqimColors.raised,
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isRead ? 'قُرئت' : 'قرأتها',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: isRead ? paper.gold : AqimColors.paper,
+                ),
               ),
-            ),
-            const SizedBox(width: 5),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              transitionBuilder: (child, scale) =>
-                  ScaleTransition(scale: scale, child: child),
-              child: Icon(
-                isRead ? Icons.check_circle : Icons.circle_outlined,
-                key: ValueKey(isRead),
-                size: 17,
-                color: isRead ? paper.gold : paper.faint,
+              const SizedBox(width: 6),
+              SignIcon(
+                isRead ? Sign.done : Sign.empty,
+                size: 18,
+                color: isRead ? paper.gold : AqimColors.dawn,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

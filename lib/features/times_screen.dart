@@ -1,4 +1,5 @@
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
@@ -38,7 +39,7 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
           onTap: () => push(context, const PlaceScreen()),
           child: Row(
             children: [
-              const Icon(Icons.place_outlined, color: AqimColors.dawn),
+              const SignIcon(Sign.place, color: AqimColors.dawn),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -72,7 +73,7 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
             IconButton(
               tooltip: 'اليوم السابق',
               onPressed: () => setState(() => _offset--),
-              icon: const Icon(Icons.chevron_left),
+              icon: const SignIcon(Sign.previous),
             ),
             Expanded(
               child: TextButton(
@@ -86,7 +87,7 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
             IconButton(
               tooltip: 'اليوم التالي',
               onPressed: () => setState(() => _offset++),
-              icon: const Icon(Icons.chevron_right),
+              icon: const SignIcon(Sign.next),
             ),
           ],
         ),

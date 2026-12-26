@@ -3,19 +3,18 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PAGES = 604;
-const JUZ = 30;
 const MAX_MEMBERS = 50;
 const MAX_EVENTS = 60;
 const KEEP_DAYS = 60;
 const READING_NOW_MS = 4 * 60_000;
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
-const PHRASES = 5;
-/** First page of each juz in the 604-page Madinah mushaf. */
-const JUZ_START = [
-  1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282,
-  302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
-];
+const PHRASES = 9;
+const SURAHS = 114;
+/** Phones older than 1.3 expect these fields; there is no shared khatma. */
+const LEGACY = { round: 1, covered: '0'.repeat(PAGES), claims: {} };
+/** Kinds of news that no longer exist. */
+const RETIRED = ['juz', 'khatma', 'claimed'];
 
 class Refusal extends Error {
   constructor(status, code) {
@@ -68,7 +67,20 @@ const dayNumber = (day) => {
   return Math.round(at / 86_400_000);
 };
 
-const juzOf = (page) => JUZ_START.findLastIndex((start) => start <= page) + 1;
+/** A wird is so many pages of the reader's own choosing, or one surah every day. */
+const wirdOf = (body) => {
+  const wird = { target: whole(body.target, 1, PAGES, 'bad_target'), surah: null };
+  if (body.surah == null) return wird;
+  const from = whole(body.surah.from, 1, PAGES, 'bad_target');
+  return {
+    target: wird.target,
+    surah: { number: whole(body.surah.number, 1, SURAHS, 'bad_target'), from, upTo: whole(body.surah.upTo, from, PAGES, 'bad_target') },
+  };
+};
+
+/** How many of [pages] count towards the member's wird. */
+const counted = (member, pages) =>
+  member.surah ? pages.filter((p) => p >= member.surah.from && p <= member.surah.upTo).length : pages.length;
 
 export default {
   async fetch(request, env) {
@@ -136,8 +148,6 @@ export class Room extends DurableObject {
         return this.view(me);
       case 'POST read':
         return this.read(me, body);
-      case 'POST claim':
-        return this.claim(me, body);
       case 'POST cheer':
         return this.cheer(me, body);
       case 'PATCH me':
@@ -164,9 +174,6 @@ export class Room extends DurableObject {
       code,
       name: cleanName(body.name, 40),
       createdAt: Date.now(),
-      round: 1,
-      covered: '0'.repeat(PAGES),
-      claims: {},
       events: [],
       nextEvent: 1,
     };
@@ -192,7 +199,7 @@ export class Room extends DurableObject {
       key: await digest(token),
       joinedAt: Date.now(),
       name: cleanName(body.nick, 24),
-      target: whole(body.target, 1, PAGES, 'bad_target'),
+      ...wirdOf(body),
       hidden: body.hidden === true,
       days: {},
       total: 0,
@@ -218,8 +225,7 @@ export class Room extends DurableObject {
       me.days[day] = [...before, ...fresh].sort((a, b) => a - b);
       me.total += fresh.length;
       this.noteReading(me, fresh);
-      if (before.length < me.target && me.days[day].length >= me.target) this.note(me, 'goal');
-      this.cover(me, fresh);
+      if (counted(me, before) < me.target && counted(me, me.days[day]) >= me.target) this.note(me, 'goal');
       for (const old of Object.keys(me.days)) if (Number(old) < today - KEEP_DAYS) delete me.days[old];
     }
     me.seenAt = Date.now();
@@ -227,61 +233,23 @@ export class Room extends DurableObject {
     return this.view(me);
   }
 
-  /** Removes pages counted by mistake; a page someone else also read stays lit. */
+  /** Removes pages counted by mistake, and the news they made. */
   takeBack(me, day, undo) {
     if (!Array.isArray(undo) || undo.length > PAGES) throw new Refusal(400, 'bad_pages');
     const pages = undo.map((page) => whole(page, 1, PAGES, 'bad_pages'));
-    const counted = me.days[day] ?? [];
-    const removed = counted.filter((page) => pages.includes(page));
+    const read = me.days[day] ?? [];
+    const removed = read.filter((page) => pages.includes(page));
     if (removed.length === 0) return;
-    me.days[day] = counted.filter((page) => !removed.includes(page));
+    me.days[day] = read.filter((page) => !removed.includes(page));
     if (me.days[day].length === 0) delete me.days[day];
     me.total -= removed.length;
-    this.members.set(`m:${me.id}`, me);
-    const kept = new Set([...this.members.values()].flatMap((m) => Object.values(m.days).flat()));
-    const cells = [...this.room.covered];
-    for (const page of removed) if (!kept.has(page)) cells[page - 1] = '0';
-    this.room.covered = cells.join('');
+    if (counted(me, me.days[day] ?? []) < me.target) {
+      const last = this.room.events.findLast((e) => e.kind === 'goal' && e.by === me.id);
+      if (last && Date.now() - last.at < 86_400_000) this.room.events = this.room.events.filter((e) => e !== last);
+    }
     this.room.events = this.room.events.filter(
       (e) => e.by !== me.id || !(e.kind === 'read' && removed.includes(e.from) && e.count <= removed.length),
     );
-  }
-
-  /** Lights pages in the shared khatma, and starts a new round when all are lit. */
-  cover(me, pages) {
-    const cells = [...this.room.covered];
-    const touched = new Set();
-    for (const page of pages) {
-      if (cells[page - 1] === '0') touched.add(juzOf(page));
-      cells[page - 1] = '1';
-    }
-    this.room.covered = cells.join('');
-    for (const juz of touched) {
-      const end = JUZ_START[juz] ?? PAGES + 1;
-      if (!cells.slice(JUZ_START[juz - 1] - 1, end - 1).includes('0')) this.note(me, 'juz', { juz });
-    }
-    if (!cells.includes('0')) {
-      this.push({ kind: 'khatma', round: this.room.round });
-      this.room.round += 1;
-      this.room.covered = '0'.repeat(PAGES);
-      this.room.claims = {};
-    }
-  }
-
-  async claim(me, body) {
-    const juz = whole(body.juz, 1, JUZ, 'bad_juz');
-    const holder = this.room.claims[juz];
-    if (body.on === true) {
-      if (holder && holder !== me.id) throw new Refusal(409, 'taken');
-      if (!holder) {
-        this.room.claims[juz] = me.id;
-        this.push({ kind: 'claimed', by: me.id, name: me.name, juz });
-      }
-    } else if (holder === me.id) {
-      delete this.room.claims[juz];
-    }
-    await this.save(me);
-    return this.view(me);
   }
 
   /** Fixed phrases only: no free text means nothing to moderate. */
@@ -300,7 +268,7 @@ export class Room extends DurableObject {
 
   async edit(me, body) {
     if (body.nick !== undefined) me.name = cleanName(body.nick, 24);
-    if (body.target !== undefined) me.target = whole(body.target, 1, PAGES, 'bad_target');
+    if (body.target !== undefined) Object.assign(me, wirdOf(body));
     if (body.hidden !== undefined) {
       me.hidden = body.hidden === true;
       if (me.hidden) this.forgetReading(me.id);
@@ -330,9 +298,6 @@ export class Room extends DurableObject {
       return;
     }
     this.room.events = this.room.events.filter((e) => e.by !== member.id && e.to !== member.id);
-    for (const [juz, holder] of Object.entries(this.room.claims)) {
-      if (holder === member.id) delete this.room.claims[juz];
-    }
     if (this.room.owner === member.id) {
       const oldest = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt)[0];
       this.room.owner = oldest.id;
@@ -342,7 +307,7 @@ export class Room extends DurableObject {
   }
 
   forgetReading(id) {
-    this.room.events = this.room.events.filter((e) => e.by !== id || !['read', 'goal', 'juz'].includes(e.kind));
+    this.room.events = this.room.events.filter((e) => e.by !== id || !['read', 'goal'].includes(e.kind));
   }
 
   note(member, kind, extra = {}) {
@@ -383,19 +348,17 @@ export class Room extends DurableObject {
       code: room.code,
       name: room.name,
       owner: room.owner,
-      round: room.round,
-      covered: room.covered,
-      claims: room.claims,
-      events: room.events.toReversed(),
+      ...LEGACY,
+      events: room.events.filter((e) => !RETIRED.includes(e.kind)).toReversed(),
       serverTime: Date.now(),
       members: members.map((m) => {
         const shown = { id: m.id, name: m.name, hidden: m.hidden, joinedAt: m.joinedAt };
         if (m.hidden && m.id !== me.id) return shown;
         const reading = m.now && Date.now() - m.now.at < READING_NOW_MS ? m.now.page : null;
         const days = Object.fromEntries(
-          Object.entries(m.days).map(([day, pages]) => [day, pages.length]),
+          Object.entries(m.days).map(([day, pages]) => [day, counted(m, pages)]),
         );
-        return { ...shown, target: m.target, total: m.total, days, reading, seenAt: m.seenAt };
+        return { ...shown, target: m.target, surah: m.surah?.number ?? null, total: m.total, days, reading, seenAt: m.seenAt };
       }),
     };
   }

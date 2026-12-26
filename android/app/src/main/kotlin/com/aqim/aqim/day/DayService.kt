@@ -13,7 +13,10 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -29,28 +32,90 @@ import com.aqim.aqim.adhan.PRAYER_NAMES
 import com.aqim.aqim.adhan.PrayerTime
 
 /**
- * Keeps the prayer bar in the notification shade and waits for unlocks.
- * Nothing polls: the system draws both clocks, and each adhan alarm swaps the names.
+ * Keeps the prayer bar in the notification shade, shows an ayah after each unlock,
+ * and a short dhikr now and then. Its timers run only while the screen is on: the
+ * system draws both clocks, and each adhan alarm swaps the names.
  */
 class DayService : Service() {
     private lateinit var store: AlarmStore
     private val window by lazy { VerseWindow(this) }
+    private val bubble by lazy { DhikrBubble(this) }
+    private val main = Handler(Looper.getMainLooper())
     private var shownSinceScreenOff = false
+    private var lastDhikrAt = SystemClock.elapsedRealtime()
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     shownSinceScreenOff = false
+                    main.removeCallbacks(greet)
+                    main.removeCallbacks(remember)
                     window.close()
+                    bubble.close()
                 }
-                Intent.ACTION_USER_PRESENT -> onUnlocked()
-                // A phone without a lock, or one that has not locked yet, only wakes.
-                Intent.ACTION_SCREEN_ON ->
-                    if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) onUnlocked()
+                Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_ON -> {
+                    greetSoon()
+                    armDhikr()
+                }
             }
         }
     }
+
+    /**
+     * Shows the ayah once the phone is really open. Phones announce an unlock at
+     * different moments, and some not at all, so this looks until it succeeds.
+     */
+    private val greet = object : Runnable {
+        override fun run() {
+            if (shownSinceScreenOff || !store.showsVerse || !isScreenOn() || !canCover()) return
+            if (isLocked()) {
+                main.postDelayed(this, LOOK_AGAIN_MILLIS)
+            } else if (mayCover() && show()) {
+                shownSinceScreenOff = true
+            } else {
+                main.postDelayed(this, TRY_AGAIN_MILLIS)
+            }
+        }
+    }
+
+    private val remember = object : Runnable {
+        override fun run() {
+            if (store.dhikrMinutes == 0 || !isScreenOn() || !canCover()) return
+            if (isLocked() || !mayCover() || window.isShown) {
+                main.postDelayed(this, AFTER_UNLOCK_MILLIS)
+                return
+            }
+            bubble.show(nextDhikr())
+            lastDhikrAt = SystemClock.elapsedRealtime()
+            armDhikr()
+        }
+    }
+
+    private fun greetSoon() {
+        main.removeCallbacks(greet)
+        main.post(greet)
+    }
+
+    /** Counts from the last dhikr, but never lands on the very moment of unlocking. */
+    private fun armDhikr() {
+        main.removeCallbacks(remember)
+        val minutes = store.dhikrMinutes
+        if (minutes == 0 || !isScreenOn()) return
+        val due = lastDhikrAt + minutes * 60_000L - SystemClock.elapsedRealtime()
+        main.postDelayed(remember, maxOf(due, AFTER_UNLOCK_MILLIS))
+    }
+
+    private fun nextDhikr(): String {
+        val all = Adhkar.load(this)
+        val index = store.nextDhikr % all.size
+        store.nextDhikr = index + 1
+        return all[index]
+    }
+
+    private fun isScreenOn() = getSystemService(PowerManager::class.java).isInteractive
+    private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+    private fun canCover() = Settings.canDrawOverlays(this)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -64,6 +129,9 @@ class DayService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, screen, events, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Some phones stop the service at night; the unlock that revives it still gets its ayah.
+        if (System.currentTimeMillis() - store.told("verse") > MISSED_AFTER_MILLIS) greetSoon() else shownSinceScreenOff = true
+        Revival.arm(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -73,20 +141,25 @@ class DayService : Service() {
         if (!isWanted(store)) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
+        } else {
+            armDhikr()
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
         instance = null
+        main.removeCallbacksAndMessages(null)
         window.close()
+        bubble.close()
         unregisterReceiver(screen)
         super.onDestroy()
     }
 
-    private fun onUnlocked() {
-        if (shownSinceScreenOff || !store.showsVerse || !mayCover()) return
-        shownSinceScreenOff = show()
+    /** Swiping the app away stops the service on some phones. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Revival.arm(this, soon = true)
+        super.onTaskRemoved(rootIntent)
     }
 
     /** The prayer page and phone calls come first. */
@@ -95,11 +168,9 @@ class DayService : Service() {
             getSystemService(AudioManager::class.java).mode == AudioManager.MODE_NORMAL
 
     private fun show(): Boolean {
-        if (!Settings.canDrawOverlays(this)) return false
-        val ayah = store.nextVerse
-        if (!window.show(ayah)) return false
-        store.nextVerse = ayah % Ayahs.COUNT + 1
-        return true
+        if (!canCover()) return false
+        bubble.close()
+        return showNext(store, window)
     }
 
     private fun notification(): Notification {
@@ -129,7 +200,7 @@ class DayService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (!store.showsBar || next == null) {
-            return builder.setContentTitle("أَقِمْ").setContentText("آية من القرآن كلما فتحت هاتفك").build()
+            return builder.setContentTitle("أَقِمْ").setContentText("آية وذكر يرافقان يومك").build()
         }
         val bar = bar(next, last, now)
         return builder
@@ -165,10 +236,14 @@ class DayService : Service() {
     companion object {
         private const val CHANNEL = "prayer_bar"
         private const val NOTIFICATION_ID = 8
+        private const val LOOK_AGAIN_MILLIS = 350L
+        private const val TRY_AGAIN_MILLIS = 2_000L
+        private const val AFTER_UNLOCK_MILLIS = 20_000L
+        private const val MISSED_AFTER_MILLIS = 5 * 60_000L
         private var instance: DayService? = null
 
         private fun isWanted(store: AlarmStore) =
-            store.showsVerse || (store.showsBar && store.nextAfter(System.currentTimeMillis()) != null)
+            store.showsVerse || store.dhikrMinutes > 0 || (store.showsBar && store.nextAfter(System.currentTimeMillis()) != null)
 
         /** Starts, refreshes or stops the service to match the settings. */
         fun sync(context: Context) {
@@ -182,5 +257,25 @@ class DayService : Service() {
 
         /** Shows the next ayah now, for the "try it" button. */
         fun showVerse(): Boolean = instance?.show() ?: false
+
+        /** Shows a dhikr now, for the "try it" button. */
+        fun showDhikr(): Boolean {
+            val service = instance ?: return false
+            if (!service.canCover()) return false
+            service.bubble.show(service.nextDhikr())
+            return true
+        }
+
+        val isRunning: Boolean get() = instance != null
+        val isShowingVerse: Boolean get() = instance?.let { it.store.showsVerse && it.window.isShown } ?: false
+
+        /** Shows the next ayah in [window], and moves on only if it was really shown. */
+        fun showNext(store: AlarmStore, window: VerseWindow): Boolean {
+            val ayah = store.nextVerse
+            if (!window.show(ayah)) return false
+            store.nextVerse = ayah % Ayahs.COUNT + 1
+            store.tell("verse", System.currentTimeMillis())
+            return true
+        }
     }
 }

@@ -1,12 +1,16 @@
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/hadith.dart';
+import 'package:aqim/data/names.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/hadith_screen.dart';
 import 'package:aqim/features/istighfar_screen.dart';
+import 'package:aqim/features/names/medallion.dart';
+import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/permits_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
 import 'package:aqim/features/sky_scene.dart';
@@ -30,10 +34,12 @@ class HomeScreen extends StatelessWidget {
       const _PermitWarning(),
       const Entrance(child: NextPrayerHeader()),
       const SizedBox(height: 28),
-      const Entrance(order: 1, child: _HadithOfDay()),
+      const Entrance(order: 1, child: _NameOfDay()),
+      const SizedBox(height: 14),
+      const Entrance(order: 2, child: _HadithOfDay()),
       const SizedBox(height: 14),
       Entrance(
-        order: 2,
+        order: 3,
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,7 +48,7 @@ class HomeScreen extends StatelessWidget {
                 child: _Shortcut(
                   title: 'المسبحة',
                   detail: 'سبِّح وعدَّ تسبيحك',
-                  icon: Icons.touch_app_outlined,
+                  icon: Sign.tasbih,
                   onTap: () => push(context, const TasbihScreen()),
                 ),
               ),
@@ -51,7 +57,7 @@ class HomeScreen extends StatelessWidget {
                 child: _Shortcut(
                   title: 'سيد الاستغفار',
                   detail: 'صباحًا ومساءً',
-                  icon: Icons.volunteer_activism_outlined,
+                  icon: Sign.dua,
                   onTap: () => push(context, const IstighfarScreen()),
                 ),
               ),
@@ -90,7 +96,7 @@ class _TopBar extends ConsumerWidget {
         IconButton(
           tooltip: 'الإعدادات',
           onPressed: () => push(context, const SettingsScreen()),
-          icon: const Icon(Icons.tune),
+          icon: const SignIcon(Sign.settings),
         ),
       ],
     );
@@ -112,10 +118,10 @@ class _PermitWarning extends ConsumerWidget {
         onTap: () => push(context, const PermitsScreen()),
         child: const Row(
           children: [
-            Icon(Icons.notifications_off_outlined, color: AqimColors.alert),
+            SignIcon(Sign.bellOff, color: AqimColors.alert),
             SizedBox(width: 14),
             Expanded(child: Text('بعض الأذونات ناقصة. أكملها ليعمل كل شيء.')),
-            Icon(Icons.chevron_right),
+            SignIcon(Sign.next),
           ],
         ),
       ),
@@ -156,6 +162,53 @@ class NextPrayerHeader extends ConsumerWidget {
           next: next,
         ),
       ],
+    );
+  }
+}
+
+/// Leads to the Names of Allah, by way of today's.
+class _NameOfDay extends ConsumerWidget {
+  const _NameOfDay();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = ref.watch(divineNamesProvider).value;
+    final today = ref.watch(todaysNameProvider);
+    final name = names == null || today == null ? null : names.names[today];
+    return Panel(
+      onTap: () => push(context, const NamesScreen()),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 92,
+            child: name == null ? null : Medallion(name.name, size: 92),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'أسماء الله الحسنى',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  name?.brief?.text ?? 'اسم تتعلّمه كل يوم بشرحه ودليله',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: scriptureStyle.copyWith(
+                    fontSize: 17,
+                    height: 1.7,
+                    color: AqimColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SignIcon(Sign.next, color: AqimColors.muted),
+        ],
+      ),
     );
   }
 }
@@ -232,7 +285,7 @@ class _Shortcut extends StatelessWidget {
   });
   final String title;
   final String detail;
-  final IconData icon;
+  final Sign icon;
   final VoidCallback onTap;
 
   @override
@@ -241,7 +294,7 @@ class _Shortcut extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AqimColors.dawn, size: 28),
+        SignIcon(icon, color: AqimColors.dawn, size: 34),
         const SizedBox(height: 14),
         Text(
           title,

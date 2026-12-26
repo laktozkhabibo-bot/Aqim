@@ -43,29 +43,47 @@ test('reading shows for friends, once per page, and announces the goal', async (
   const reads = seen.events.filter((e) => e.kind === 'read');
   assert.equal(reads.length, 1);
   assert.deepEqual([reads[0].from, reads[0].upTo, reads[0].count], [2, 4, 3]);
-  assert.equal(seen.covered.slice(0, 5), '01110');
   assert.ok(!JSON.stringify(seen).includes('"key"') && !JSON.stringify(seen).includes(a.token));
 });
 
-test('a page counted by mistake is taken back, unless a friend read it too', async () => {
+test('a page counted by mistake is taken back, with the wird it completed', async () => {
   const a = await open();
-  const b = await join(a.code, 'سارة');
-  await call('POST', `/${a.code}/read`, { day, pages: [7, 8] }, a);
-  await call('POST', `/${a.code}/read`, { day, pages: [8] }, b);
-  const seen = await call('POST', `/${a.code}/read`, { day, pages: [], undo: [7, 8] }, a);
-  assert.equal(seen.status, 200);
-  assert.equal(mine(seen, a).total, 0);
-  assert.equal(seen.covered.slice(6, 8), '01');
-  assert.ok(!seen.events.some((e) => e.kind === 'read' && e.by === a.id));
+  const done = await call('POST', `/${a.code}/read`, { day, pages: [7, 8] }, a);
+  assert.ok(done.events.some((e) => e.kind === 'goal'));
+  const seen = await call('POST', `/${a.code}/read`, { day, pages: [], undo: [8] }, a);
+  assert.equal(mine(seen, a).total, 1);
+  assert.ok(!seen.events.some((e) => e.kind === 'goal'));
 });
 
-test('hidden members reveal only their name, yet help the khatma', async () => {
+test('a surah wird is done by reading that surah, not other pages', async () => {
+  const a = await open();
+  const mulk = { target: 3, surah: { number: 67, from: 562, upTo: 564 } };
+  assert.equal(mine(await call('PATCH', `/${a.code}/me`, mulk, a), a).surah, 67);
+  let s = await call('POST', `/${a.code}/read`, { day, pages: [1, 2, 3, 562] }, a);
+  assert.deepEqual(Object.values(mine(s, a).days), [1]);
+  assert.ok(!s.events.some((e) => e.kind === 'goal'));
+  s = await call('POST', `/${a.code}/read`, { day, pages: [563, 564] }, a);
+  assert.ok(s.events.some((e) => e.kind === 'goal'));
+  s = await call('PATCH', `/${a.code}/me`, { target: 5 }, a);
+  assert.equal(mine(s, a).surah, null);
+  assert.equal((await call('PATCH', `/${a.code}/me`, { ...mulk, surah: { number: 67, from: 9, upTo: 3 } }, a)).status, 400);
+});
+
+test('there is no shared khatma, and older phones still open the session', async () => {
+  const a = await open();
+  const all = Array.from({ length: 604 }, (_, i) => i + 1);
+  const s = await call('POST', `/${a.code}/read`, { day, pages: all }, a);
+  assert.deepEqual([s.round, s.covered, s.claims], [1, '0'.repeat(604), {}]);
+  assert.deepEqual([...new Set(s.events.map((e) => e.kind))].sort(), ['goal', 'read']);
+  assert.equal((await call('POST', `/${a.code}/claim`, { juz: 1, on: true }, a)).status, 404);
+});
+
+test('hidden members reveal only their name', async () => {
   const a = await open();
   const b = await join(a.code, 'خفي', { hidden: true });
   await call('POST', `/${a.code}/read`, { day, pages: [10], now: 10 }, b);
   const seen = await call('GET', `/${a.code}`, undefined, a);
   assert.deepEqual(Object.keys(mine(seen, b)).sort(), ['hidden', 'id', 'joinedAt', 'name']);
-  assert.equal(seen.covered[9], '1');
   assert.ok(!seen.events.some((e) => e.kind === 'read'));
   assert.equal(mine(await call('GET', `/${a.code}`, undefined, b), b).total, 1);
 });
@@ -75,28 +93,6 @@ test('hiding later removes earlier reading lines', async () => {
   await call('POST', `/${a.code}/read`, { day, pages: [1, 2, 3] }, a);
   const after = await call('PATCH', `/${a.code}/me`, { hidden: true }, a);
   assert.ok(!after.events.some((e) => ['read', 'goal'].includes(e.kind)));
-});
-
-test('the last page closes the khatma and opens a new round', async () => {
-  const a = await open();
-  await call('POST', `/${a.code}/claim`, { juz: 1, on: true }, a);
-  const all = Array.from({ length: 603 }, (_, i) => i + 1);
-  let s = await call('POST', `/${a.code}/read`, { day, pages: all }, a);
-  assert.equal(s.round, 1);
-  assert.equal(s.events.filter((e) => e.kind === 'juz').length, 29);
-  s = await call('POST', `/${a.code}/read`, { day, pages: [604] }, a);
-  assert.equal(s.round, 2);
-  assert.equal(s.events[0].kind, 'khatma');
-  assert.ok(!s.covered.includes('1'));
-  assert.deepEqual(s.claims, {});
-});
-
-test('a juz belongs to one member at a time', async () => {
-  const a = await open();
-  const b = await join(a.code, 'ب');
-  assert.equal((await call('POST', `/${a.code}/claim`, { juz: 30, on: true }, a)).claims[30], a.id);
-  assert.equal((await call('POST', `/${a.code}/claim`, { juz: 30, on: true }, b)).status, 409);
-  assert.equal((await call('POST', `/${a.code}/claim`, { juz: 30, on: false }, b)).claims[30], a.id);
 });
 
 test('strangers and forged keys are refused', async () => {

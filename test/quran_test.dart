@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/mushaf.dart';
+import 'package:aqim/data/hadith.dart';
+import 'package:aqim/data/names.dart';
+import 'package:aqim/data/notes.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:flutter/widgets.dart';
@@ -86,6 +89,85 @@ void main() {
     }
   });
 
+  group('red words, meanings and Names', () {
+    final texts = File('assets/quran/text.txt').readAsLinesSync();
+    final red = File('assets/quran/red.txt').readAsLinesSync();
+    String read(String name) =>
+        unpack(File('assets/data/$name.json.gz').readAsBytesSync());
+
+    test('the page and the unlock window print the same words red', () {
+      final onPages = <int, int>{};
+      for (final page in mushaf.pages) {
+        for (final line in page.lines) {
+          for (final glyph in line.red) {
+            if (line.ayahs.isEmpty) continue;
+            onPages.update(line.ayahs[glyph], (n) => n + 1, ifAbsent: () => 1);
+          }
+        }
+      }
+      for (var ayah = 1; ayah <= ayahTotal; ayah++) {
+        final row = ayah <= red.length ? red[ayah - 1].trim() : '';
+        final count = row.isEmpty ? 0 : row.split(' ').length;
+        expect(count, onPages[ayah] ?? 0, reason: 'ayah $ayah');
+      }
+    });
+
+    test('every ayah has a tafsir, and notes point inside their ayah', () {
+      expect(parseTafsir(read('tafsir')), hasLength(ayahTotal));
+      final notes = WordNotes.parse(read('words'));
+      for (var ayah = 1; ayah <= ayahTotal; ayah++) {
+        final words = ayahWords(texts[ayah - 1]).length;
+        for (final note in notes.of(ayah)) {
+          expect(note.meaning, isNotEmpty);
+          expect(note.first + note.span, lessThanOrEqualTo(words));
+        }
+      }
+      // The meaning is found from the word that was touched.
+      final kursi = mushaf.surahs[1].firstAyah + 254;
+      expect(ayahWords(texts[kursi - 1])[6], contains('قَي'));
+      expect(notes.of(kursi).where((n) => n.covers(6)), isNotEmpty);
+    });
+
+    test('there are 99 different Names, each with a named source', () {
+      final names = DivineNames.parse(read('names'));
+      final hadiths = {
+        for (final h in parseHadiths(
+          File('assets/data/hadith.json.gz').readAsBytesSync(),
+        ).items)
+          h.id,
+      };
+      expect({for (final n in names.names) n.name}, hasLength(99));
+      expect(hadiths, contains(DivineNames.promise));
+      for (final name in names.names) {
+        expect(
+          name.brief != null || name.said != null || name.hadith != null,
+          isTrue,
+          reason: name.name,
+        );
+        if (name.hadith case final id?) expect(hadiths, contains(id));
+        for (final quote in [?name.brief, ...name.detail, ?name.said]) {
+          expect(quote.source, isNotEmpty);
+        }
+      }
+      final first = epochDay(DateTime(2027));
+      expect(names.indexFor(DateTime(2027, 1, 1, 23), first), 0);
+      expect(names.indexFor(DateTime(2027, 4, 10), first), 0);
+    });
+
+    test('each short dhikr is in the hadith it names', () {
+      final hadiths = {
+        for (final h in parseHadiths(
+          File('assets/data/hadith.json.gz').readAsBytesSync(),
+        ).items)
+          h.id: h.text.replaceAll(RegExp(r'\s+'), ' '),
+      };
+      for (final row in File('assets/data/adhkar.txt').readAsLinesSync()) {
+        final [text, id] = row.split('|');
+        expect(hadiths[id], contains(text));
+      }
+    });
+  });
+
   group('wird', () {
     late DateTime now;
     late ProviderContainer container;
@@ -140,6 +222,20 @@ void main() {
       final reading = container.read(readingProvider);
       expect(reading.khatmas, 1);
       expect(reading.khatma, isEmpty);
+    });
+
+    test('a surah as the wird counts only its own pages', () {
+      final notifier = container.read(readingProvider.notifier)
+        ..setSurah(const SurahWird(67, 562, 564));
+      Reading reading() => container.read(readingProvider);
+      notifier
+        ..markRead(10)
+        ..markRead(562);
+      expect(reading().readOn(now), 1);
+      expect(reading().wirdStart(now), 563);
+      notifier.markRead(563);
+      expect(notifier.markRead(564), PageOutcome.wirdDone);
+      expect(reading().isDoneOn(now), isTrue);
     });
 
     test('everything survives a restart', () async {

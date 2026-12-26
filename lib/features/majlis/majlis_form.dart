@@ -5,7 +5,6 @@ import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/providers.dart';
-import 'package:aqim/data/reading.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
 import 'package:aqim/features/quran/wird_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +83,6 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
 
   @override
   Widget build(BuildContext context) {
-    final target = ref.watch(readingProvider.select((r) => r.target));
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isJoining ? 'انضم إلى جلسة' : 'جلسة جديدة'),
@@ -128,10 +126,7 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
-            PagesPicker(
-              pages: target,
-              onChanged: ref.read(readingProvider.notifier).setTarget,
-            ),
+            const WirdPicker(),
             const SizedBox(height: 12),
             HiddenSwitch(
               value: _isHidden,
@@ -139,7 +134,8 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
             ),
             const SizedBox(height: 12),
             const Muted(
-              'يرى الأعضاء اسمك ووردك والصفحات التي تقرؤها. '
+              'لكلٍّ ورده الذي يختاره. ويرى الأعضاء اسمك ووردك وهل أتممته، '
+              'والصفحات التي تقرؤها. '
               'تُحفظ على خادم الجلسات، وتُمحى عند خروجك.',
             ),
             if (_error != null) ...[
@@ -164,7 +160,7 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
   }
 }
 
-/// Lets a member help the khatma without showing their numbers.
+/// Lets a member sit with the others without showing their reading.
 class HiddenSwitch extends StatelessWidget {
   const HiddenSwitch({required this.value, required this.onChanged, super.key});
   final bool value;
@@ -174,9 +170,7 @@ class HiddenSwitch extends StatelessWidget {
   Widget build(BuildContext context) => SwitchListTile(
     contentPadding: EdgeInsets.zero,
     title: const Text('أخفِ قراءتي'),
-    subtitle: const Muted(
-      'يظهر اسمك وحده، وتبقى صفحاتك محسوبة في الختمة المشتركة.',
-    ),
+    subtitle: const Muted('يظهر اسمك وحده، ولا يرى أحد وردك ولا هل أتممته.'),
     value: value,
     onChanged: onChanged,
   );

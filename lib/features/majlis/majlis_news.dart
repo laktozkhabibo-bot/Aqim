@@ -1,4 +1,5 @@
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis_api.dart';
@@ -12,14 +13,11 @@ class NewsFeed extends StatelessWidget {
   final Majlis majlis;
   final Mushaf mushaf;
 
-  IconData _icon(NewsKind kind) => switch (kind) {
-    NewsKind.joined => Icons.person_add_alt,
-    NewsKind.read => Icons.menu_book_outlined,
-    NewsKind.goal => Icons.check_circle_outline,
-    NewsKind.juz => Icons.star_outline,
-    NewsKind.khatma => Icons.auto_awesome,
-    NewsKind.claimed => Icons.bookmark_add_outlined,
-    NewsKind.cheer => Icons.favorite_border,
+  Sign _icon(NewsKind kind) => switch (kind) {
+    NewsKind.joined => Sign.invite,
+    NewsKind.read => Sign.quran,
+    NewsKind.goal => Sign.done,
+    NewsKind.cheer => Sign.cheer,
   };
 
   String _read(News news) {
@@ -35,9 +33,6 @@ class NewsFeed extends StatelessWidget {
     NewsKind.joined => 'انضمام إلى الجلسة',
     NewsKind.read => _read(news),
     NewsKind.goal => 'إتمام ورد اليوم',
-    NewsKind.juz => 'اكتمل الجزء ${news.juz}',
-    NewsKind.khatma => 'اكتملت الختمة وبدأت ختمة جديدة. تقبّل الله منكم.',
-    NewsKind.claimed => 'أخذ الجزء ${news.juz}',
     NewsKind.cheer =>
       'إلى ${news.toName}: '
           '${cheerPhrases.elementAtOrNull(news.phrase!) ?? cheerPhrases.first}',
@@ -59,7 +54,7 @@ class NewsFeed extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_icon(news.kind), size: 21, color: AqimColors.dawn),
+              SignIcon(_icon(news.kind), size: 22, color: AqimColors.dawn),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

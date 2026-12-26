@@ -10,6 +10,8 @@ import android.util.Log
 import com.aqim.aqim.adhan.AlarmScheduler
 import com.aqim.aqim.adhan.AlarmStore
 import com.aqim.aqim.day.DayService
+import com.aqim.aqim.day.Reminders
+import com.aqim.aqim.day.VerseWindow
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -22,6 +24,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var permissions: Permissions
     private lateinit var compass: Compass
     private val store by lazy { AlarmStore(this) }
+    private val verse by lazy { VerseWindow(this) }
     private var pendingPick: MethodChannel.Result? = null
     private var pendingFajr = false
     private var previewPlayer: MediaPlayer? = null
@@ -46,7 +49,13 @@ class MainActivity : FlutterActivity() {
                 store.pageMinutes = call.argument<Int>("pageMinutes") ?: 0
                 store.showsBar = call.argument<Boolean>("bar") ?: true
                 store.showsVerse = call.argument<Boolean>("verse") ?: false
+                store.showsVerseInApp = call.argument<Boolean>("verseInApp") ?: false
+                store.dhikrMinutes = call.argument<Int>("dhikrMinutes") ?: 0
+                store.remindsWird = call.argument<Boolean>("remindsWird") ?: false
+                store.nameMinute = call.argument<Int>("nameMinute") ?: -1
+                store.firstNameDay = (call.argument<Int>("firstNameDay") ?: 0).toLong()
                 AlarmScheduler.scheduleNext(applicationContext)
+                Reminders.arm(applicationContext)
                 DayService.sync(applicationContext)
                 result.success(null)
             }
@@ -60,6 +69,17 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "tryVerse" -> result.success(DayService.showVerse())
+            "tryDhikr" -> result.success(DayService.showDhikr())
+            "greet" -> {
+                if (store.showsVerseInApp && !DayService.isShowingVerse && !verse.isShown) {
+                    DayService.showNext(store, verse)
+                }
+                result.success(null)
+            }
+            "takeOpen" -> {
+                result.success(intent.getStringExtra(EXTRA_OPEN))
+                intent.removeExtra(EXTRA_OPEN)
+            }
             "takeAyah" -> {
                 result.success(intent.getIntExtra(EXTRA_AYAH, 0))
                 intent.removeExtra(EXTRA_AYAH)
@@ -155,6 +175,11 @@ class MainActivity : FlutterActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        verse.close()
+        super.onDestroy()
+    }
+
     private fun sounds(): Map<String, Any?> = mapOf(
         "regular" to store.soundName(false),
         "fajr" to store.soundName(true),
@@ -233,6 +258,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         /** The ayah to open, sent by the unlock window. */
         const val EXTRA_AYAH = "ayah"
+
+        /** Where a notification leads: "wird", "name" or "session:CODE". */
+        const val EXTRA_OPEN = "open"
         private const val PICK_SOUND = 21
     }
 }

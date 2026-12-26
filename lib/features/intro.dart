@@ -5,21 +5,25 @@ import 'dart:ui' as ui;
 import 'package:aqim/core/asset_image.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Completes when the logo's animation has left the screen.
+final introDoneProvider = Provider<Completer<void>>((ref) => Completer<void>());
 
 /// Plays the logo coming to its feet over the app, then gets out of the way.
 ///
 /// "Aqim" means "establish", from the root of "stand": the alif lies asleep,
 /// the sun comes up, and it stands; the other letters join it.
-class IntroGate extends StatefulWidget {
+class IntroGate extends ConsumerStatefulWidget {
   const IntroGate({required this.child, super.key});
   final Widget child;
 
   @override
-  State<IntroGate> createState() => _IntroGateState();
+  ConsumerState<IntroGate> createState() => _IntroGateState();
 }
 
-class _IntroGateState extends State<IntroGate>
+class _IntroGateState extends ConsumerState<IntroGate>
     with SingleTickerProviderStateMixin {
   /// The point at which the page underneath starts to show.
   static const _reveal = 0.86;
@@ -39,6 +43,7 @@ class _IntroGateState extends State<IntroGate>
     _started = true;
     if (reducedMotion(context)) {
       _done = true;
+      _finish();
     } else {
       unawaited(_begin());
     }
@@ -52,7 +57,14 @@ class _IntroGateState extends State<IntroGate>
   }
 
   void _onStatus(AnimationStatus status) {
-    if (status.isCompleted) setState(() => _done = true);
+    if (!status.isCompleted) return;
+    setState(() => _done = true);
+    _finish();
+  }
+
+  void _finish() {
+    final done = ref.read(introDoneProvider);
+    if (!done.isCompleted) done.complete();
   }
 
   /// A tap skips to the reveal.

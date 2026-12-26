@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/sky.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
@@ -374,7 +375,7 @@ class _SunGuide extends ConsumerWidget {
     return Panel(
       child: Row(
         children: [
-          const Icon(Icons.wb_sunny_outlined, color: AqimColors.dawn),
+          const SignIcon(Sign.sun, color: AqimColors.dawn),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

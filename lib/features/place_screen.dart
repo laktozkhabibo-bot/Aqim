@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
@@ -141,7 +142,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Icon(Icons.my_location),
+            : const SignIcon(Sign.locate),
         label: Text(_locating ? 'جارٍ تحديد موقعك' : 'حدّد موقعي الآن'),
       ),
       const SizedBox(height: 20),
@@ -152,7 +153,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
         onSubmitted: (_) => unawaited(_searchAddresses()),
         decoration: const InputDecoration(
           labelText: 'أو ابحث: مدينة، حي، شارع',
-          prefixIcon: Icon(Icons.search),
+          prefixIcon: SignIcon(Sign.search),
         ),
       ),
       Row(
@@ -192,7 +193,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
       for (final place in _results)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.place_outlined, color: AqimColors.muted),
+          leading: const SignIcon(Sign.place, color: AqimColors.muted),
           title: Text(place.name),
           onTap: () => unawaited(_save(place)),
         ),

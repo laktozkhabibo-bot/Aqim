@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/majlis.dart';
@@ -11,33 +12,53 @@ import 'package:aqim/data/system.dart';
 import 'package:aqim/features/quran/ayah_sheet.dart';
 import 'package:aqim/features/quran/mushaf_page.dart';
 import 'package:aqim/features/quran/page_painter.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The reader: turn pages like paper, tap for tools, hold an ayah for its menu.
 class MushafScreen extends ConsumerStatefulWidget {
-  const MushafScreen({required this.page, this.ayah, super.key});
+  const MushafScreen({
+    required this.page,
+    this.ayah,
+    this.isWird = false,
+    super.key,
+  });
   final int page;
 
   /// An ayah to point out on arrival.
   final int? ayah;
+
+  /// Opened from a session to read the wird: pages are ticked off by hand.
+  final bool isWird;
 
   @override
   ConsumerState<MushafScreen> createState() => _MushafScreenState();
 }
 
 class _MushafScreenState extends ConsumerState<MushafScreen> {
-  /// A page left open this long counts as read; the tick can take it back.
+  /// A page left open this long counts as read.
   static const _dwell = Duration(seconds: 25);
 
+  /// Turning quickly through pages records only the one it stops at.
+  static const _settle = Duration(milliseconds: 450);
+
+  /// Long enough to see the tick before the page turns.
+  static const _afterTick = Duration(milliseconds: 420);
+
   late int _page = widget.page;
-  late int? _selected = widget.ayah;
+  late Spot? _selected = widget.ayah == null
+      ? null
+      : Spot(ayah: widget.ayah!, glyph: '', family: '');
+  PagePress? _press;
   late final AqimSystem _system;
   late final AppLifecycleListener _lifecycle;
   PageController? _controller;
   int _perView = 1;
   bool _tools = false;
   Timer? _timer;
+  Timer? _settling;
 
   @override
   void initState() {
@@ -54,8 +75,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _settling?.cancel();
     _lifecycle.dispose();
     _controller?.dispose();
+    _press?.dispose();
     unawaited(_system.keepAwake(on: false));
     super.dispose();
   }
@@ -68,11 +91,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   void _arrived(int page) {
     ref.read(readingProvider.notifier).open(page);
     ref.read(majalisProvider.notifier).readingAt(page);
+    for (final far in [_perView + 1, -2, -1, _perView]) {
+      unawaited(_press?.prepare(page + far));
+    }
     _watchPage();
   }
 
   void _watchPage() {
     _timer?.cancel();
+    if (widget.isWird) return;
     _timer = Timer(_dwell * _perView, () {
       for (final page in _pagesFrom(_page)) {
         _count(page);
@@ -91,7 +118,18 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     };
     if (message != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 6),
+          action: widget.isWird
+              ? SnackBarAction(
+                  label: 'إلى الجلسة',
+                  onPressed: () {
+                    if (mounted) Navigator.of(context).pop();
+                  },
+                )
+              : null,
+        ),
       );
     }
   }
@@ -101,9 +139,23 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     if (ref.read(readingProvider).isRead(page, today)) {
       ref.read(readingProvider.notifier).unmarkRead(page);
       ref.read(majalisProvider.notifier).takeBack(page);
-    } else {
-      _count(page);
+      return;
     }
+    unawaited(HapticFeedback.lightImpact());
+    _count(page);
+    ref.read(readingProvider.notifier).wirdReached(page);
+    // On to the next page of the wird, unless that was the last.
+    if (ref.read(readingProvider).isDoneOn(today)) return;
+    if (page < _page + _perView - 1 || page >= mushafPages) return;
+    _settling = Timer(_afterTick, () {
+      if (!mounted || _page + _perView - 1 != page) return;
+      unawaited(
+        _controller?.nextPage(
+          duration: Duration(milliseconds: reducedMotion(context) ? 1 : 320),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
   }
 
   void _turned(int index) {
@@ -112,14 +164,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       _page = page;
       _selected = null;
     });
-    _arrived(page);
+    _timer?.cancel();
+    _settling?.cancel();
+    _settling = Timer(_settle, () => _arrived(page));
   }
 
   void _jump(int page) => _controller?.jumpToPage((page - 1) ~/ _perView);
 
-  Future<void> _openAyah(int ayah) async {
-    setState(() => _selected = ayah);
-    await showAyahSheet(context, ayah);
+  Future<void> _openSpot(Spot spot, int words) async {
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _selected = spot);
+    await showAyahSheet(context, spot, words: words);
     if (mounted) setState(() => _selected = null);
   }
 
@@ -148,16 +203,18 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 
   Widget _book(Mushaf mushaf, Reading reading, Paper paper) {
     final today = ref.watch(todayProvider);
+    final press = _press ??= PagePress(mushaf);
     final texts = ref.watch(ayahTextsProvider).value;
     Widget page(int number) => MushafPageView(
       key: ValueKey(number),
       mushaf: mushaf,
+      press: press,
       number: number,
       paper: paper,
       marks: reading.marks,
-      isRead: reading.isRead(number, today),
+      isRead: widget.isWird ? reading.isRead(number, today) : null,
       onToggleRead: () => _toggleRead(number),
-      onAyah: _openAyah,
+      onSpot: _openSpot,
       selected: _selected,
       texts: texts,
     );
@@ -174,6 +231,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                 child: PageView.builder(
                   key: ValueKey(_perView),
                   controller: _controller,
+                  physics: const _LeafPhysics(),
+                  // The page moves from where the finger went down.
+                  dragStartBehavior: DragStartBehavior.down,
+                  // Builds the neighbours before they are turned to.
+                  allowImplicitScrolling: true,
                   itemCount: (mushafPages / _perView).ceil(),
                   onPageChanged: _turned,
                   itemBuilder: (context, index) {
@@ -203,6 +265,25 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       ),
     );
   }
+}
+
+/// Settles on a page sooner than the default, and turns on a light flick.
+class _LeafPhysics extends PageScrollPhysics {
+  const _LeafPhysics({super.parent});
+
+  @override
+  _LeafPhysics applyTo(ScrollPhysics? ancestor) =>
+      _LeafPhysics(parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring =>
+      SpringDescription.withDampingRatio(mass: 0.5, stiffness: 260);
+
+  @override
+  double get minFlingVelocity => 60;
+
+  @override
+  double get minFlingDistance => 8;
 }
 
 /// Fits the page to the screen; on a phone held sideways it scrolls instead.
@@ -301,7 +382,7 @@ class _ToolsState extends ConsumerState<_Tools> {
                   IconButton(
                     tooltip: 'رجوع',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const SignIcon(Sign.back),
                   ),
                   Expanded(
                     child: Text(
@@ -318,18 +399,16 @@ class _ToolsState extends ConsumerState<_Tools> {
                     onPressed: () => ref
                         .read(readingProvider.notifier)
                         .setNightPaper(on: !widget.reading.nightPaper),
-                    icon: Icon(
-                      widget.reading.nightPaper
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
+                    icon: SignIcon(
+                      widget.reading.nightPaper ? Sign.sun : Sign.moon,
                     ),
                   ),
                   IconButton(
                     tooltip: mark == null ? 'ضع علامة هنا' : 'أزل العلامة',
                     onPressed: _toggleMark,
-                    icon: Icon(
-                      mark == null ? Icons.bookmark_border : Icons.bookmark,
-                      color: mark == null ? null : markColor(mark.kind),
+                    icon: SignIcon(
+                      Sign.bookmark,
+                      color: mark == null ? null : ribbonRed,
                     ),
                   ),
                 ],
@@ -362,7 +441,7 @@ class _ToolsState extends ConsumerState<_Tools> {
                       },
                     ),
                     Text(
-                      read >= widget.reading.target
+                      widget.reading.isDoneOn(today)
                           ? 'أتممت ورد اليوم: ${countPages(read)}'
                           : 'ورد اليوم: $read من ${widget.reading.target}',
                       style: const TextStyle(

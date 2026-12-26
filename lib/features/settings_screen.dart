@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
@@ -26,6 +27,8 @@ class SettingsScreen extends ConsumerWidget {
           const HoldSettings(),
           const _Section('خارج التطبيق'),
           const OutsideSettings(),
+          const _Section('التذكيرات'),
+          const ReminderSettings(),
           const _Section('حساب المواقيت'),
           DropdownButtonFormField<Method?>(
             initialValue: settings.method,
@@ -120,7 +123,7 @@ class _Adjuster extends StatelessWidget {
       IconButton(
         tooltip: 'تقديم $label دقيقة',
         onPressed: minutes > -_limit ? () => onChanged(minutes - 1) : null,
-        icon: const Icon(Icons.remove),
+        icon: const SignIcon(Sign.minus),
       ),
       SizedBox(
         width: 48,
@@ -134,7 +137,7 @@ class _Adjuster extends StatelessWidget {
       IconButton(
         tooltip: 'تأخير $label دقيقة',
         onPressed: minutes < _limit ? () => onChanged(minutes + 1) : null,
-        icon: const Icon(Icons.add),
+        icon: const SignIcon(Sign.plus),
       ),
     ],
   );

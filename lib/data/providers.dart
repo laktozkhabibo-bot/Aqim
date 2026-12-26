@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:aqim/core/sky.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/models.dart';
+import 'package:aqim/data/names.dart';
 import 'package:aqim/data/places.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/system.dart';
@@ -103,7 +104,16 @@ class SettingsNotifier extends Notifier<Settings> {
     );
     // A newer change is already computing its own schedule.
     if (!identical(settings, state)) return;
-    await ref.read(systemProvider).schedule(times, settings);
+    await ref
+        .read(systemProvider)
+        .schedule(
+          times,
+          settings,
+          firstNameDay(
+            ref.read(preferencesProvider),
+            ref.read(clockProvider)(),
+          ),
+        );
   }
 
   /// Called on every return to the app: follows the user, then re-arms.

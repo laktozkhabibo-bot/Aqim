@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/adhans.dart';
@@ -97,7 +98,7 @@ class _Choice extends StatelessWidget {
     onTap: onTap,
     child: Row(
       children: [
-        const Icon(Icons.volume_up_outlined, color: AqimColors.dawn),
+        const SignIcon(Sign.sound, color: AqimColors.dawn),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -108,7 +109,7 @@ class _Choice extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.expand_more, color: AqimColors.muted),
+        const SignIcon(Sign.down, color: AqimColors.muted),
       ],
     ),
   );
@@ -276,10 +277,8 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> {
                     onPressed: _loading == null
                         ? () => unawaited(_listen(voice))
                         : null,
-                    icon: Icon(
-                      _playing == voice
-                          ? Icons.stop_circle_outlined
-                          : Icons.play_circle_outline,
+                    icon: SignIcon(
+                      _playing == voice ? Sign.stop : Sign.play,
                       color: AqimColors.dawn,
                     ),
                   ),
@@ -291,7 +290,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet> {
           onTap: () => unawaited(_pick()),
           trailing: const SizedBox.square(
             dimension: 48,
-            child: Icon(Icons.folder_open_outlined, color: AqimColors.muted),
+            child: SignIcon(Sign.folder, color: AqimColors.muted),
           ),
         ),
         Padding(
@@ -328,8 +327,8 @@ class _Row extends StatelessWidget {
       selectedColor: AqimColors.paper,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-      leading: Icon(
-        selected ? Icons.check_circle : Icons.circle_outlined,
+      leading: SignIcon(
+        selected ? Sign.done : Sign.empty,
         color: selected ? AqimColors.dawn : AqimColors.line,
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),

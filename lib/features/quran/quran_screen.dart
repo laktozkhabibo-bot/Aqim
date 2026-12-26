@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
@@ -73,7 +74,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                         tooltip: 'بحث في القرآن',
                         onPressed: () =>
                             push(context, QuranSearch(mushaf: mushaf)),
-                        icon: const Icon(Icons.search),
+                        icon: const SignIcon(Sign.search),
                       ),
                     ],
                   ),
@@ -131,7 +132,7 @@ class _Continue extends ConsumerWidget {
       onTap: () => push(context, MushafScreen(page: page)),
       child: Row(
         children: [
-          const Icon(Icons.menu_book, color: AqimColors.dawn, size: 30),
+          const SignIcon(Sign.mushaf, color: AqimColors.dawn, size: 30),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -145,7 +146,7 @@ class _Continue extends ConsumerWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          const SignIcon(Sign.next),
         ],
       ),
     );
@@ -161,7 +162,12 @@ class _WirdCard extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final read = reading.readOn(today);
     final streak = reading.streak(today);
-    final done = read >= reading.target;
+    final done = reading.isDoneOn(today);
+    final wird = describeWird(
+      reading.target,
+      reading.surah?.number,
+      ref.watch(mushafProvider).value,
+    );
     return Panel(
       onTap: () => unawaited(showWirdSheet(context)),
       child: Row(
@@ -187,7 +193,7 @@ class _WirdCard extends ConsumerWidget {
                 ),
                 Center(
                   child: done
-                      ? const Icon(Icons.check, color: AqimColors.dawn)
+                      ? const SignIcon(Sign.check, color: AqimColors.dawn)
                       : MediaQuery.withNoTextScaling(
                           child: Text(
                             '$read',
@@ -206,9 +212,12 @@ class _WirdCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'وردي',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                Text(
+                  'وردي: $wird',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 Muted(
                   done
@@ -216,11 +225,11 @@ class _WirdCard extends ConsumerWidget {
                       : 'قرأت اليوم $read من ${reading.target}',
                 ),
                 if (streak > 1) Muted('متتابعة ${countDays(streak)}'),
-                Muted('الختمة: ${reading.khatma.length} من $mushafPages'),
+                Muted('ختمتي: ${reading.khatma.length} من $mushafPages'),
               ],
             ),
           ),
-          const Icon(Icons.tune, color: AqimColors.muted),
+          const SignIcon(Sign.tune, color: AqimColors.muted),
         ],
       ),
     );
@@ -370,7 +379,7 @@ class _Marks extends ConsumerWidget {
         final mark = marks[i];
         final page = mushaf.pageOf(mark.ayah);
         return _Row(
-          leading: Icon(Icons.bookmark, size: 30, color: markColor(mark.kind)),
+          leading: SignIcon(Sign.bookmark, size: 30, color: ribbonRed),
           title: mushaf.reference(mark.ayah),
           detail: '${mark.kind.label}، صفحة $page',
           page: page,
@@ -378,7 +387,7 @@ class _Marks extends ConsumerWidget {
             tooltip: 'أزل العلامة',
             onPressed: () =>
                 ref.read(readingProvider.notifier).unmark(mark.ayah),
-            icon: const Icon(Icons.close, size: 20),
+            icon: const SignIcon(Sign.close, size: 20),
           ),
           onTap: () => openAyah(context, mushaf, mark.ayah),
         );

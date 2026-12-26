@@ -8,6 +8,8 @@ import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/models.dart';
 import 'package:aqim/data/mushaf.dart';
+import 'package:aqim/data/names.dart';
+import 'package:aqim/data/notes.dart';
 import 'package:aqim/data/places.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
@@ -22,6 +24,8 @@ import 'package:aqim/features/majlis/majlis_screen.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:aqim/features/quran/page_painter.dart';
 import 'package:aqim/features/quran/quran_search.dart';
+import 'package:aqim/features/names/name_page.dart';
+import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
 import 'package:aqim/features/sound_settings.dart';
 import 'package:aqim/features/tasbih_screen.dart';
@@ -38,13 +42,26 @@ class FakeSystem implements AqimSystem {
   final bool compass;
   final Set<Permit> granted;
   String? scheduled;
+  String? opens;
+  int greetings = 0;
   String? shared;
   int? tested;
   ({bool fajr, String name})? used;
 
   @override
-  Future<void> schedule(String times, Settings settings) async =>
+  Future<void> schedule(String times, Settings settings, int first) async =>
       scheduled = times;
+  @override
+  Future<bool> tryDhikr() async => true;
+  @override
+  Future<void> greet() async => greetings++;
+  @override
+  Future<String?> takeOpen() async {
+    final place = opens;
+    opens = null;
+    return place;
+  }
+
   @override
   Future<int> nextVerse() async => 262;
   @override
@@ -101,6 +118,12 @@ final _mushaf = Mushaf.parse(
   File('assets/quran/mushaf.json').readAsStringSync(),
 );
 
+String _unpacked(String name) =>
+    unpack(File('assets/data/$name.json.gz').readAsBytesSync());
+
+final _names = DivineNames.parse(_unpacked('names'));
+final _texts = File('assets/quran/text.txt').readAsLinesSync();
+
 final _today = DateTime(2027, 1, 7, 13, 40);
 
 final _reading = Reading(
@@ -123,10 +146,13 @@ final Map<String, dynamic> _session = () {
     int target,
     List<int> read, [
     int? page,
+    int? surah,
   ]) => {
     'id': id,
     'name': name,
     'hidden': false,
+    'joinedAt': at - const Duration(days: 40).inMilliseconds,
+    'surah': surah,
     'target': target,
     'total': read.fold(0, (a, b) => a + b),
     'days': {
@@ -139,24 +165,19 @@ final Map<String, dynamic> _session = () {
     'code': 'ABCDEFGH',
     'name': 'ورد العائلة',
     'owner': 'a',
-    'round': 2,
-    'covered': '${'1' * 141}${'0' * 40}${'1' * 12}${'0' * 389}${'1' * 22}',
-    'claims': {'9': 'b', '10': 'a', '30': 'c'},
     'serverTime': at,
     'members': [
       member('a', 'أحمد', 5, [3, 5]),
       member('b', 'سارة عبد الرحمن', 20, [20, 20, 21, 20], 182),
-      member('c', 'يوسف', 2, [0, 2]),
-      {'id': 'd', 'name': 'أم خالد', 'hidden': true},
+      member('c', 'يوسف', 2, [0, 0, 0, 2]),
+      member('e', 'إسحاق', 3, [3], null, 67),
+      {'id': 'd', 'name': 'أم خالد', 'hidden': true, 'joinedAt': at},
     ],
     'events': [
       for (final (i, event) in <Map<String, dynamic>>[
         {'kind': 'cheer', 'name': 'سارة', 'toName': 'أحمد', 'phrase': 1},
         {'kind': 'read', 'name': 'سارة', 'from': 162, 'upTo': 181, 'count': 20},
         {'kind': 'goal', 'name': 'سارة'},
-        {'kind': 'claimed', 'name': 'يوسف', 'juz': 30},
-        {'kind': 'juz', 'name': 'أحمد', 'juz': 7},
-        {'kind': 'khatma', 'round': 1},
         {'kind': 'joined', 'name': 'أم خالد'},
       ].indexed)
         {...event, 'at': at - i * i * 1700000},
@@ -218,6 +239,15 @@ Future<void> _pump(
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
         mushafProvider.overrideWith((ref) => _mushaf),
+        divineNamesProvider.overrideWith((ref) => _names),
+        ayahTextsProvider.overrideWith((ref) => _texts),
+        tafsirProvider.overrideWith((ref) => parseTafsir(_unpacked('tafsir'))),
+        wordNotesProvider.overrideWith(
+          (ref) => WordNotes.parse(_unpacked('words')),
+        ),
+        occasionsProvider.overrideWith(
+          (ref) => parseOccasions(_unpacked('occasions')),
+        ),
         majlisApiProvider.overrideWithValue(
           MajlisApi(
             MockClient(
@@ -266,6 +296,7 @@ Future<void> _loadFonts() async {
   for (final (family, files) in [
     ('Alexandria', ['Alexandria-400', 'Alexandria-600', 'Alexandria-700']),
     ('Amiri', ['Amiri-400', 'Amiri-700']),
+    ('AqimIcons', ['AqimIcons']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -274,7 +305,19 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
   // Mushaf pages wait for these; the fake clock cannot load them later.
-  for (final page in {1, 2, 293, 294, 604}) {
+  for (final page in {
+    1,
+    2,
+    3,
+    4,
+    5,
+    600,
+    601,
+    602,
+    603,
+    604,
+    for (var p = 289; p < 298; p++) p,
+  }) {
     await loadPageFonts(_mushaf.page(page));
   }
   final icons = File(
@@ -340,16 +383,17 @@ void main() {
     expect(find.text('حديث اليوم'), findsOneWidget);
   });
 
-  testWidgets('turning a page moves the bookmark and the tick counts it', (
-    tester,
-  ) async {
-    await _pump(tester, FakeSystem());
+  Future<Reading Function()> openMushaf(
+    WidgetTester tester, {
+    required int page,
+    bool isWird = false,
+  }) async {
     unawaited(
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(
             MaterialPageRoute<void>(
-              builder: (_) => const MushafScreen(page: 1),
+              builder: (_) => MushafScreen(page: page, isWird: isWird),
             ),
           ),
     );
@@ -358,34 +402,110 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MushafScreen)),
     );
-    Reading reading() => container.read(readingProvider);
+    return () => container.read(readingProvider);
+  }
+
+  testWidgets('the mushaf counts a page by itself, without a button', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    final reading = await openMushaf(tester, page: 1);
     // Pages turn as in print: the next one comes from the left.
     await tester.fling(find.byType(PageView), const Offset(300, 0), 1500);
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(reading().lastPage, 2);
-    expect(reading().isRead(2, _today), isFalse);
-    await tester.tap(find.text('قرأتها').first);
-    await tester.pump();
-    expect(reading().isRead(2, _today), isTrue);
-    await tester.tap(find.text('قُرئت').first);
-    await tester.pump();
+    expect(find.text('قرأتها'), findsNothing);
     expect(reading().isRead(2, _today), isFalse);
     await tester.pump(const Duration(seconds: 26));
     expect(reading().isRead(2, _today), isTrue);
-    // Holding a word opens its ayah.
-    await _decodePhotos(tester);
-    await tester.longPress(
-      find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is PagePainter,
-      ),
-    );
+  });
+
+  testWidgets('a wird opened from a session is ticked by hand', (tester) async {
+    await _pump(tester, FakeSystem());
+    final reading = await openMushaf(tester, page: 1, isWird: true);
+    await tester.pump(const Duration(seconds: 40));
+    expect(reading().isRead(1, _today), isFalse);
+    await tester.tap(find.text('قرأتها').first);
+    await tester.pumpAndSettle();
+    expect(reading().isRead(1, _today), isTrue);
+    expect(reading().wirdPage, 2);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('نسخ الآية'), findsOneWidget);
-    expect(find.textContaining('سورة البقرة، الآية'), findsOneWidget);
+    expect(reading().lastPage, 2);
+  });
+
+  testWidgets('holding a word offers its meaning, tafsir and a copy', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await _pump(tester, FakeSystem());
+    final reading = await openMushaf(tester, page: 2);
+    await _decodePhotos(tester);
+    await _shoot(tester, 'page-2');
+    Future<void> hold() async {
+      await tester.longPress(
+        find
+            .byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is PagePainter,
+            )
+            .first,
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await hold();
+    await _shoot(tester, 'ayah-sheet');
+    for (final choice in ['المعنى', 'التفسير', 'سبب النزول']) {
+      expect(find.textContaining(choice), findsWidgets, reason: choice);
+    }
+    await tester.tap(find.textContaining('التفسير').first);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'ayah-tafsir');
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('حفظ'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
     expect(reading().marks.first.kind, MarkKind.memorising);
     expect(reading().marks, hasLength(3));
+    await _decodePhotos(tester);
+    await _shoot(tester, 'ribbon');
+    await hold();
+    await tester.tap(find.text('نسخ الآية'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('البقرة'));
+  });
+
+  testWidgets('opening the app greets with an ayah, once the logo is done', (
+    tester,
+  ) async {
+    final system = FakeSystem();
+    await tester.runAsync(() async {
+      await _pump(tester, system, intro: true);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await tester.pump();
+    expect(system.greetings, 0);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    await _decodePhotos(tester);
+    expect(system.greetings, 1);
+  });
+
+  testWidgets('a tapped notification leads to its page', (tester) async {
+    await _pump(tester, FakeSystem()..opens = 'name');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1 من 99'), findsOneWidget);
   });
 
   testWidgets('a session shows friends and sends a dua', (tester) async {
@@ -404,7 +524,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(find.textContaining('في المصحف الآن'), findsOneWidget);
-    expect(find.text('يقرأ في خفاء'), findsOneWidget);
+    expect(find.text('ورده مخفي'), findsOneWidget);
+    expect(find.textContaining('انقطع الورد منذ 3 أيام'), findsOneWidget);
+    expect(find.text('سورة الملك كل يوم'), findsOneWidget);
+    expect(find.text('إلى المصحف'), findsOneWidget);
     await _shoot(tester, 'majlis-long');
     await tester.tap(find.byTooltip('ادعُ أصحابك'));
     expect(system.shared, contains('ABCDEFGH'));
@@ -521,6 +644,8 @@ void main() {
     'tasbih': () => const TasbihScreen(),
     'istighfar': () => const IstighfarScreen(),
     'settings': () => const SettingsScreen(),
+    'names': () => const NamesScreen(),
+    'name': () => NameScreen(names: _names, index: 0),
     'mushaf': () => const MushafScreen(page: 293, ayah: 2141),
     'search': () => QuranSearch(mushaf: _mushaf),
     'majlis': () => const MajlisScreen(code: 'ABCDEFGH'),

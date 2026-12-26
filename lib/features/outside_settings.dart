@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/format.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
@@ -126,15 +127,22 @@ class OutsideSettings extends ConsumerWidget {
           value: settings.showsVerse,
           onChanged: (on) => save(settings.copyWith(showsVerse: on)),
         ),
-        if (settings.showsVerse) ...[
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('وآية كلما فتحت التطبيق'),
+          value: settings.showsVerseInApp,
+          onChanged: (on) => save(settings.copyWith(showsVerseInApp: on)),
+        ),
+        if (settings.showsVerse || settings.showsVerseInApp) ...[
           if (next != null && mushaf != null)
             Muted('الآية القادمة: ${mushaf.reference(next)}'),
           Wrap(
             children: [
-              TextButton(
-                onPressed: () => unawaited(_try(context, ref)),
-                child: const Text('أرني الآية الآن'),
-              ),
+              if (settings.showsVerse)
+                TextButton(
+                  onPressed: () => unawaited(_try(context, ref)),
+                  child: const Text('أرني الآية الآن'),
+                ),
               if (next != null && next > 1)
                 TextButton(
                   style: TextButton.styleFrom(
@@ -146,6 +154,142 @@ class OutsideSettings extends ConsumerWidget {
             ],
           ),
         ],
+        const _DhikrSettings(),
+      ],
+    );
+  }
+}
+
+/// The short dhikr that slides in, and how often.
+class _DhikrSettings extends ConsumerStatefulWidget {
+  const _DhikrSettings();
+
+  @override
+  ConsumerState<_DhikrSettings> createState() => _DhikrSettingsState();
+}
+
+class _DhikrSettingsState extends ConsumerState<_DhikrSettings> {
+  static const _shortest = 5;
+  static const _longest = 60;
+  double? _dragged;
+
+  void _save(Settings next) =>
+      unawaited(ref.read(settingsProvider.notifier).update(next));
+
+  Future<void> _try() async {
+    final shown = await ref.read(systemProvider).tryDhikr();
+    if (!shown && mounted) await push(context, const PermitsScreen());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final minutes = _dragged?.round() ?? settings.dhikrMinutes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('ذكر قصير أعلى الشاشة'),
+          subtitle: Text(
+            settings.showsDhikr
+                ? minutes == 60
+                      ? 'يمرّ من اليمين كل ساعة، والضغط عليه يخفيه'
+                      : 'يمرّ من اليمين كل $minutes دقيقة، والضغط عليه يخفيه'
+                : 'يذكّرك وأنت على هاتفك',
+          ),
+          value: settings.showsDhikr,
+          onChanged: (on) => _save(settings.copyWith(showsDhikr: on)),
+        ),
+        if (settings.showsDhikr) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Slider(
+                  min: _shortest.toDouble(),
+                  max: _longest.toDouble(),
+                  divisions: (_longest - _shortest) ~/ 5,
+                  value: minutes.toDouble(),
+                  label: '$minutes',
+                  onChanged: (value) => setState(() => _dragged = value),
+                  onChangeEnd: (value) {
+                    setState(() => _dragged = null);
+                    _save(settings.copyWith(dhikrMinutes: value.round()));
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 44,
+                child: Text(
+                  '$minutes د',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          TextButton(
+            onPressed: () => unawaited(_try()),
+            child: const Text('أرني ذكرًا الآن'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The wird's reminder and the daily Name.
+class ReminderSettings extends ConsumerWidget {
+  const ReminderSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    void save(Settings next) =>
+        unawaited(ref.read(settingsProvider.notifier).update(next));
+    final time = TimeOfDay(
+      hour: settings.nameMinute ~/ 60,
+      minute: settings.nameMinute % 60,
+    );
+    Future<void> pickTime() async {
+      final chosen = await showTimePicker(context: context, initialTime: time);
+      if (chosen == null) return;
+      save(settings.copyWith(nameMinute: chosen.hour * 60 + chosen.minute));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('تذكير الورد'),
+          subtitle: const Text(
+            'بعد المغرب بنصف ساعة إن لم تتمّ وردك، '
+            'وإذا انقطع رفيق لك في جلسة ورد',
+          ),
+          value: settings.remindsWird,
+          onChanged: (on) => save(settings.copyWith(remindsWird: on)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('اسم من أسماء الله كل يوم'),
+          subtitle: const Text('إشعار بالاسم ومعناه، وتفتح منه شرحه ودليله'),
+          value: settings.teachesName,
+          onChanged: (on) => save(settings.copyWith(teachesName: on)),
+        ),
+        if (settings.teachesName)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('وقته'),
+            trailing: Text(
+              formatTime(DateTime(2026, 1, 1, time.hour, time.minute)),
+              style: const TextStyle(
+                color: AqimColors.dawn,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onTap: () => unawaited(pickTime()),
+          ),
       ],
     );
   }

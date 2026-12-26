@@ -2,25 +2,25 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aqim/data/mushaf.dart';
+import 'package:aqim/data/reading.dart';
+import 'package:aqim/data/names.dart' show epochDay;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 /// Encouragements a member can send. The server stores only the position, so
-/// the order must never change.
+/// the order must never change; Friends.kt has the same list.
 const cheerPhrases = [
   'تقبّل الله منك',
   'بارك الله فيك',
   'زادك الله نورًا',
   'ثبّتك الله',
   'نفتقدك في الجلسة',
+  'هلمّ نتمّ وردنا معًا',
+  'أعانك الله على وردك',
+  'عد إلينا، حفظك الله',
+  'تعاونّا على البر والتقوى',
 ];
-
-/// Days since 1970, the way the server counts them.
-int epochDay(DateTime day) =>
-    DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
-    Duration.millisecondsPerDay;
 
 /// One reader as the session shows them. Hidden members have no numbers.
 @immutable
@@ -33,6 +33,8 @@ class Member {
     required this.total,
     required this.days,
     required this.readingPage,
+    required this.joinedDay,
+    this.surah,
   });
 
   factory Member.fromJson(Map<String, dynamic> json) => Member(
@@ -47,6 +49,10 @@ class Member {
         int.parse(day.key): day.value as int,
     },
     readingPage: json['reading'] as int?,
+    joinedDay: epochDay(
+      DateTime.fromMillisecondsSinceEpoch(json['joinedAt'] as int),
+    ),
+    surah: json['surah'] as int?,
   );
 
   final String id;
@@ -63,9 +69,25 @@ class Member {
   /// The page open right now, if any.
   final int? readingPage;
 
+  /// The [epochDay] they joined on.
+  final int joinedDay;
+
+  /// The surah that is their daily wird, or null for pages of any kind.
+  final int? surah;
+
   int readOn(DateTime day) => days[epochDay(day)] ?? 0;
 
   bool finishedOn(DateTime day) => target != null && readOn(day) >= target!;
+
+  /// Whole days since they last read; 0 or 1 is nothing to ask about.
+  int daysAway(DateTime today) {
+    if (target == null) return 0;
+    var last = joinedDay;
+    for (final day in days.entries) {
+      if (day.value > 0 && day.key > last) last = day.key;
+    }
+    return epochDay(today) - last;
+  }
 
   /// Days in a row with the wird done; today counts once it is done.
   int streak(DateTime today) {
@@ -82,7 +104,7 @@ class Member {
   }
 }
 
-enum NewsKind { joined, read, goal, juz, khatma, claimed, cheer }
+enum NewsKind { joined, read, goal, cheer }
 
 /// One line of the session's feed.
 @immutable
@@ -96,7 +118,6 @@ class News {
     this.from,
     this.upTo,
     this.count,
-    this.juz,
     this.phrase,
   });
 
@@ -113,7 +134,6 @@ class News {
       from: json['from'] as int?,
       upTo: json['upTo'] as int?,
       count: json['count'] as int?,
-      juz: json['juz'] as int?,
       phrase: json['phrase'] as int?,
     );
   }
@@ -126,7 +146,6 @@ class News {
   final int? from;
   final int? upTo;
   final int? count;
-  final int? juz;
   final int? phrase;
 }
 
@@ -137,9 +156,6 @@ class Majlis {
     required this.code,
     required this.name,
     required this.owner,
-    required this.round,
-    required this.covered,
-    required this.claims,
     required this.news,
     required this.members,
     required this.serverTime,
@@ -149,12 +165,6 @@ class Majlis {
     code: json['code'] as String,
     name: json['name'] as String,
     owner: json['owner'] as String,
-    round: json['round'] as int,
-    covered: json['covered'] as String,
-    claims: {
-      for (final claim in (json['claims'] as Map<String, dynamic>).entries)
-        int.parse(claim.key): claim.value as String,
-    },
     news: [
       for (final row
           in (json['events'] as List<dynamic>).cast<Map<String, dynamic>>())
@@ -172,25 +182,10 @@ class Majlis {
   final String name;
   final String owner;
 
-  /// Which shared khatma this is, from 1.
-  final int round;
-
-  /// A 0 or 1 for each page of the shared khatma.
-  final String covered;
-
-  /// Juz number to the member who took it.
-  final Map<int, String> claims;
-
   /// Newest first.
   final List<News> news;
   final List<Member> members;
   final DateTime serverTime;
-
-  int get coveredCount => '1'.allMatches(covered).length;
-
-  /// Pages of [first]–[last] lit in the shared khatma.
-  int coveredIn(int first, int last) =>
-      '1'.allMatches(covered.substring(first - 1, last)).length;
 
   Member? member(String? id) => members.where((m) => m.id == id).firstOrNull;
 }
@@ -201,7 +196,6 @@ enum MajlisProblem {
   noSession('لا جلسة بهذا الرمز. راجع الرمز مع من أرسله.'),
   notMember('لم تعد عضوًا في هذه الجلسة.'),
   full('اكتملت الجلسة، وأقصى عدد فيها 50.'),
-  taken('سبقك أحد الأعضاء إلى هذا الجزء.'),
   slowDown('مهلًا، حاول بعد دقيقة.'),
   badName('اكتب اسمًا أقصر.'),
   other('تعذّر ذلك الآن. حاول بعد قليل.');
@@ -213,7 +207,6 @@ enum MajlisProblem {
     'no_session' => noSession,
     'not_member' => notMember,
     'full' => full,
-    'taken' => taken,
     'slow_down' => slowDown,
     'bad_name' => badName,
     _ => other,
@@ -228,6 +221,12 @@ class MajlisException implements Exception {
   String toString() => 'MajlisException(${problem.name})';
 }
 
+/// A wird as the server keeps it.
+Map<String, Object?> wirdOf(Reading reading) => {
+  'target': reading.target,
+  'surah': reading.surah?.toJson(),
+};
+
 typedef Joined = ({Majlis majlis, String id, String token});
 
 /// Talks to the session server, which keeps nicknames and page numbers only.
@@ -241,13 +240,13 @@ class MajlisApi {
   Future<Joined> create({
     required String name,
     required String nick,
-    required int target,
+    required Reading reading,
     required bool isHidden,
   }) async => _joined(
     await _send('POST', '', {
       'name': name,
       'nick': nick,
-      'target': target,
+      ...wirdOf(reading),
       'hidden': isHidden,
     }),
   );
@@ -255,12 +254,12 @@ class MajlisApi {
   Future<Joined> join(
     String code, {
     required String nick,
-    required int target,
+    required Reading reading,
     required bool isHidden,
   }) async => _joined(
     await _send('POST', '/$code/join', {
       'nick': nick,
-      'target': target,
+      ...wirdOf(reading),
       'hidden': isHidden,
     }),
   );
@@ -326,8 +325,3 @@ String? parseCode(String text) {
   final code = text.toUpperCase().replaceAll(_codeLetters, '');
   return code.length == 8 ? code : null;
 }
-
-/// First and last page of each juz, for the shared khatma.
-List<(int, int)> juzRanges(Mushaf mushaf) => [
-  for (var juz = 1; juz <= 30; juz++) mushaf.juzPages(juz),
-];

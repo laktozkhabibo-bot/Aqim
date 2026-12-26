@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aqim/core/format.dart';
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/majlis.dart';
@@ -17,26 +18,31 @@ import 'package:material_ui/material_ui.dart';
 
 /// My own wird inside the session: read it, or change it.
 class MyWird extends ConsumerWidget {
-  const MyWird({required this.me, super.key});
-  final Member me;
+  const MyWird({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reading = ref.watch(readingProvider);
-    final read = reading.readOn(ref.watch(todayProvider));
-    final left = reading.target - read;
+    final today = ref.watch(todayProvider);
+    final mushaf = ref.watch(mushafProvider).value;
+    final read = reading.readOn(today);
+    final isDone = reading.isDoneOn(today);
     return Panel(
       color: AqimColors.raised,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            left > 0
-                ? 'بقي من وردك ${countPages(left)}'
-                : 'أتممت وردك اليوم، تقبّل الله منك',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          Muted(
+            'وردي: '
+            '${describeWird(reading.target, reading.surah?.number, mushaf)}',
           ),
-          const SizedBox(height: 10),
+          Text(
+            isDone
+                ? 'أتممت وردك اليوم، تقبّل الله منك'
+                : 'بقي من وردك ${countPages(reading.target - read)}',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
@@ -45,19 +51,22 @@ class MyWird extends ConsumerWidget {
               backgroundColor: AqimColors.deep,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 10,
             runSpacing: 8,
             children: [
-              FilledButton(
-                onPressed: () =>
-                    push(context, MushafScreen(page: reading.lastPage)),
-                child: Text(left > 0 ? 'اقرأ وردي' : 'زِد في القراءة'),
+              FilledButton.icon(
+                onPressed: () => push(
+                  context,
+                  MushafScreen(page: reading.wirdStart(today), isWird: true),
+                ),
+                icon: const SignIcon(Sign.mushaf, color: AqimColors.deep),
+                label: Text(isDone ? 'زِد في القراءة' : 'إلى المصحف'),
               ),
               TextButton(
                 onPressed: () => unawaited(showWirdSheet(context)),
-                child: Text('وردي: ${countPages(reading.target)}'),
+                child: const Text('غيّر وردي'),
               ),
             ],
           ),
@@ -86,7 +95,7 @@ class MembersBoard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'ورد اليوم',
+          'أهل الجلسة',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
@@ -139,17 +148,29 @@ class _MemberRow extends StatelessWidget {
   final Mushaf mushaf;
   final VoidCallback? onTap;
 
-  String get _detail {
+  String get _wird => member.target == null
+      ? 'ورده مخفي'
+      : describeWird(member.target!, member.surah, mushaf);
+
+  String? get _today {
     final target = member.target;
-    if (target == null) return 'يقرأ في خفاء';
+    if (target == null) return null;
     final page = member.readingPage;
     if (page != null && !isMe) {
       return 'في المصحف الآن: ${mushaf.surahsOn(page)}، صفحة $page';
     }
     final streak = member.streak(today);
     final read = member.readOn(today);
+    final away = isMe ? 0 : member.daysAway(today);
     return [
-      'قراءة اليوم: $read من $target',
+      if (read >= target)
+        'اكتمل ورد اليوم'
+      else if (away >= 2)
+        'انقطع الورد منذ ${awayFor(away)}، شجّعوا رفيقكم'
+      else if (read > 0)
+        'قراءة اليوم: $read من $target'
+      else
+        'لم يبدأ ورد اليوم بعد',
       if (streak > 1) 'متتابعة ${countDays(streak)}',
     ].join('، ');
   }
@@ -179,7 +200,7 @@ class _MemberRow extends StatelessWidget {
                   ),
                   Center(
                     child: share >= 1
-                        ? const Icon(Icons.check, color: AqimColors.dawn)
+                        ? const SignIcon(Sign.check, color: AqimColors.dawn)
                         : MediaQuery.withNoTextScaling(
                             child: Text(
                               member.name.characters.first,
@@ -202,22 +223,26 @@ class _MemberRow extends StatelessWidget {
                     isMe ? '${member.name} (أنت)' : member.name,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  Text(
-                    _detail,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.6,
-                      color: isReading ? AqimColors.dawn : AqimColors.muted,
+                  Muted(_wird),
+                  if (_today case final now?)
+                    Text(
+                      now,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.6,
+                        color: isReading || share >= 1
+                            ? AqimColors.dawn
+                            : AqimColors.paper,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
             if (onTap != null)
-              const Icon(
-                Icons.favorite_border,
+              const SignIcon(
+                Sign.cheer,
                 color: AqimColors.muted,
-                size: 20,
+                size: 24,
                 semanticLabel: 'أرسل دعاء',
               ),
           ],

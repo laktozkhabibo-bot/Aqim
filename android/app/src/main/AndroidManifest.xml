@@ -72,7 +72,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback|systemExempted" />
 
-        <!-- The prayer bar in the shade, and the ayah after each unlock. -->
+        <!-- The prayer bar in the shade, the ayah after each unlock, and the dhikr now and then. -->
         <service
             android:name=".day.DayService"
             android:directBootAware="true"
@@ -80,11 +80,21 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Shows the time left to the next prayer, and an ayah when the user unlocks the phone, both chosen by the user." />
+                android:value="Shows the time left to the next prayer, an ayah when the user unlocks the phone, and a short dhikr at the interval the user sets, all chosen by the user." />
         </service>
 
         <receiver
             android:name=".adhan.AlarmReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+
+        <!-- Reads what the app saved, so it waits for the first unlock after a reboot. -->
+        <receiver
+            android:name=".day.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".day.Revival"
             android:directBootAware="true"
             android:exported="false" />
 

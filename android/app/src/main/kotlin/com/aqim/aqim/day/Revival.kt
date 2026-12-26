@@ -1,0 +1,35 @@
+package com.aqim.aqim.day
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+
+/**
+ * Brings [DayService] back where the phone's maker stops it to save battery.
+ * The alarm never wakes the phone: when it is overdue it goes off as the screen
+ * comes on, which is exactly when the service is needed.
+ */
+class Revival : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (!DayService.isRunning) DayService.sync(context)
+        arm(context)
+    }
+
+    companion object {
+        private const val REQUEST = 5
+        private const val SOON_MILLIS = 2_000L
+
+        fun arm(context: Context, soon: Boolean = false) {
+            val fire = PendingIntent.getBroadcast(
+                context, REQUEST, Intent(context, Revival::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val wait = if (soon) SOON_MILLIS else AlarmManager.INTERVAL_FIFTEEN_MINUTES
+            context.getSystemService(AlarmManager::class.java)
+                .set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + wait, fire)
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/providers.dart';
@@ -98,7 +99,7 @@ class TasbihScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'ابدأ من الصفر',
             onPressed: notifier.reset,
-            icon: const Icon(Icons.restart_alt),
+            icon: const SignIcon(Sign.restart),
           ),
         ],
       ),

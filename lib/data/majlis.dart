@@ -132,7 +132,7 @@ class MajalisNotifier extends Notifier<Majalis> {
     await _api.create(
       name: name,
       nick: nick,
-      target: ref.read(readingProvider).target,
+      reading: ref.read(readingProvider),
       isHidden: isHidden,
     ),
   );
@@ -148,7 +148,7 @@ class MajalisNotifier extends Notifier<Majalis> {
       await _api.join(
         code,
         nick: nick,
-        target: ref.read(readingProvider).target,
+        reading: ref.read(readingProvider),
         isHidden: isHidden,
       ),
     );
@@ -208,7 +208,7 @@ class MajalisNotifier extends Notifier<Majalis> {
     _sendSoon();
   }
 
-  void targetChanged(int pages) {
+  void wirdChanged() {
     if (state.seats.isNotEmpty) _sendSoon();
   }
 
@@ -231,7 +231,7 @@ class MajalisNotifier extends Notifier<Majalis> {
   /// Null when all went well.
   Future<MajlisProblem?> refresh(String code) => _sync(code);
 
-  /// Sends what is waiting, or just asks for news, then settles my target.
+  /// Sends what is waiting, or just asks for news, then settles my wird.
   Future<MajlisProblem?> _sync(String code, {int? openPage}) async {
     final seat = state.seat(code);
     if (seat == null) return null;
@@ -243,11 +243,15 @@ class MajalisNotifier extends Notifier<Majalis> {
     }
     try {
       var majlis = await _sendReading(seat, openPage);
-      final target = ref.read(readingProvider).target;
-      if (majlis.member(seat.id)?.target != target) {
-        majlis = await _api.call('PATCH', '/$code/me', seat.key, {
-          'target': target,
-        });
+      final reading = ref.read(readingProvider);
+      final me = majlis.member(seat.id);
+      if (me?.target != reading.target || me?.surah != reading.surah?.number) {
+        majlis = await _api.call(
+          'PATCH',
+          '/$code/me',
+          seat.key,
+          wirdOf(reading),
+        );
       }
       _show(majlis);
       return null;
@@ -322,6 +326,13 @@ class MajalisNotifier extends Notifier<Majalis> {
     _setSeats([...state.seats.where((s) => s.code != code)]);
   }
 
+  /// Notes that the news on screen was seen, so no notification repeats it.
+  void sawNews(String code) {
+    final at = state.live[code]?.serverTime.millisecondsSinceEpoch;
+    if (at == null) return;
+    unawaited(ref.read(preferencesProvider).setInt('seen_$code', at));
+  }
+
   /// A member's action; the answer replaces what is on screen.
   Future<MajlisProblem?> _act(
     String code,
@@ -339,9 +350,6 @@ class MajalisNotifier extends Notifier<Majalis> {
       return error.problem;
     }
   }
-
-  Future<MajlisProblem?> claim(String code, int juz, {required bool on}) =>
-      _act(code, 'POST', 'claim', {'juz': juz, 'on': on});
 
   Future<MajlisProblem?> cheer(String code, String member, int phrase) =>
       _act(code, 'POST', 'cheer', {'to': member, 'phrase': phrase});

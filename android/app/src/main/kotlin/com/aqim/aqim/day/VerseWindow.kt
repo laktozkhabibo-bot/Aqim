@@ -1,5 +1,6 @@
 package com.aqim.aqim.day
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -24,30 +25,39 @@ import android.widget.TextView
 import com.aqim.aqim.MainActivity
 import java.io.IOException
 
-/** One ayah on a sheet of white paper, over whatever was open, until it is closed. */
-class VerseWindow(service: Context) {
-    private val context: Context = if (Build.VERSION.SDK_INT >= 30) {
-        val display = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-        service.createDisplayContext(display)
-            .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-    } else {
-        service
-    }
+/** What an overlay window needs on this version of Android. */
+internal fun overlayContext(service: Context): Context = if (Build.VERSION.SDK_INT >= 30) {
+    val display = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+    service.createDisplayContext(display)
+        .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+} else {
+    service
+}
+
+@Suppress("DEPRECATION")
+internal val overlayType: Int = if (Build.VERSION.SDK_INT >= 26) {
+    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+} else {
+    WindowManager.LayoutParams.TYPE_SYSTEM_ERROR
+}
+
+/**
+ * One ayah on a sheet of white paper, over whatever was open, until it is closed.
+ * Given an [Activity] it stays inside the app, which needs no permission.
+ */
+class VerseWindow(owner: Context) {
+    private val context: Context = if (owner is Activity) owner else overlayContext(owner)
     private val windows = context.getSystemService(WindowManager::class.java)
     private val interfaceFont = Typeface.createFromAsset(
         context.assets, "flutter_assets/assets/fonts/Alexandria-600.ttf",
     )
     private var root: View? = null
+    val isShown: Boolean get() = root != null
 
-    @Suppress("DEPRECATION")
     private val params = WindowManager.LayoutParams(
         MATCH_PARENT,
         MATCH_PARENT,
-        if (Build.VERSION.SDK_INT >= 26) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            WindowManager.LayoutParams.TYPE_SYSTEM_ERROR
-        },
+        if (owner is Activity) WindowManager.LayoutParams.TYPE_APPLICATION else overlayType,
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
         PixelFormat.TRANSLUCENT,
@@ -97,7 +107,7 @@ class VerseWindow(service: Context) {
         val scroll = ScrollView(context).apply {
             isVerticalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(24))
-            addView(AyahView(context, ayah, dp(29).toFloat(), INK))
+            addView(AyahView(context, ayah, dp(29).toFloat(), INK, RED))
         }
         // Wraps short ayahs; the weight lets only this part shrink, and scroll, when one is long.
         sheet.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).margins(top = 10, bottom = 10))
@@ -168,6 +178,7 @@ class VerseWindow(service: Context) {
     private companion object {
         val PAPER = Color.WHITE
         val INK = Color.rgb(34, 56, 67)
+        val RED = Color.rgb(208, 32, 42)
         val GOLD_INK = Color.rgb(132, 94, 30)
         val FAINT = Color.rgb(91, 111, 121)
         val BRAND = Color.rgb(34, 56, 67)

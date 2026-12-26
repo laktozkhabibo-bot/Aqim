@@ -153,6 +153,12 @@ class Settings {
     this.holdMinutes = 20,
     this.showsBar = true,
     this.showsVerse = true,
+    this.showsVerseInApp = true,
+    this.showsDhikr = true,
+    this.dhikrMinutes = 15,
+    this.remindsWird = true,
+    this.teachesName = true,
+    this.nameMinute = 10 * 60,
   });
 
   factory Settings.fromJson(Map<String, dynamic> json) => Settings(
@@ -167,6 +173,12 @@ class Settings {
     holdMinutes: json['holdMinutes'] as int? ?? 20,
     showsBar: json['showsBar'] as bool? ?? true,
     showsVerse: json['showsVerse'] as bool? ?? true,
+    showsVerseInApp: json['showsVerseInApp'] as bool? ?? true,
+    showsDhikr: json['showsDhikr'] as bool? ?? true,
+    dhikrMinutes: json['dhikrMinutes'] as int? ?? 15,
+    remindsWird: json['remindsWird'] as bool? ?? true,
+    teachesName: json['teachesName'] as bool? ?? true,
+    nameMinute: json['nameMinute'] as int? ?? 10 * 60,
   );
 
   final Place? place;
@@ -190,6 +202,25 @@ class Settings {
   /// An ayah after every unlock.
   final bool showsVerse;
 
+  /// And another each time the app is opened.
+  final bool showsVerseInApp;
+
+  /// A short dhikr on the screen, every [dhikrMinutes].
+  final bool showsDhikr;
+
+  /// 5 to 60.
+  final int dhikrMinutes;
+
+  /// Half an hour after Maghrib when the wird is unread, and when a friend in
+  /// a session stops reading.
+  final bool remindsWird;
+
+  /// A Name of Allah to learn every day, at [nameMinute].
+  final bool teachesName;
+
+  /// Minute of the day.
+  final int nameMinute;
+
   Method get effectiveMethod =>
       method ?? Method.forCountry(place?.country ?? '');
 
@@ -203,6 +234,12 @@ class Settings {
     int? holdMinutes,
     bool? showsBar,
     bool? showsVerse,
+    bool? showsVerseInApp,
+    bool? showsDhikr,
+    int? dhikrMinutes,
+    bool? remindsWird,
+    bool? teachesName,
+    int? nameMinute,
   }) => Settings(
     place: place ?? this.place,
     method: method == null ? this.method : method(),
@@ -213,6 +250,12 @@ class Settings {
     holdMinutes: holdMinutes ?? this.holdMinutes,
     showsBar: showsBar ?? this.showsBar,
     showsVerse: showsVerse ?? this.showsVerse,
+    showsVerseInApp: showsVerseInApp ?? this.showsVerseInApp,
+    showsDhikr: showsDhikr ?? this.showsDhikr,
+    dhikrMinutes: dhikrMinutes ?? this.dhikrMinutes,
+    remindsWird: remindsWird ?? this.remindsWird,
+    teachesName: teachesName ?? this.teachesName,
+    nameMinute: nameMinute ?? this.nameMinute,
   );
 
   Map<String, dynamic> toJson() => {
@@ -225,5 +268,11 @@ class Settings {
     'holdMinutes': holdMinutes,
     'showsBar': showsBar,
     'showsVerse': showsVerse,
+    'showsVerseInApp': showsVerseInApp,
+    'showsDhikr': showsDhikr,
+    'dhikrMinutes': dhikrMinutes,
+    'remindsWird': remindsWird,
+    'teachesName': teachesName,
+    'nameMinute': nameMinute,
   };
 }

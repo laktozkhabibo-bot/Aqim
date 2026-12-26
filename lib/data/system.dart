@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 /// One system permission the adhan page relies on.
 enum Permit {
   notifications('الإشعارات', 'لإشعار الأذان وشريط الصلاة'),
-  overlay('الظهور فوق التطبيقات', 'لآية فتح الهاتف وصفحة الصلاة'),
+  overlay('الظهور فوق التطبيقات', 'لآية فتح الهاتف، والذكر، وصفحة الصلاة'),
   exact('المنبهات الدقيقة', 'ليؤذَّن في الثانية نفسها'),
   fullScreen('ملء الشاشة', 'لتظهر صفحة الصلاة والهاتف مقفل'),
   battery('العمل دون قيود البطارية', 'كي لا يوقف النظام المنبه أثناء نومك'),
@@ -17,7 +17,8 @@ enum Permit {
   /// Whether the features switched on in [settings] fail without it.
   bool neededBy(Settings settings) => switch (this) {
     notifications || exact || battery => true,
-    overlay => settings.holdsPhone || settings.showsVerse,
+    overlay =>
+      settings.holdsPhone || settings.showsVerse || settings.showsDhikr,
     fullScreen => settings.holdsPhone,
     dnd => false,
   };
@@ -52,8 +53,9 @@ typedef Heading = ({
 
 /// The native side of the app: alarm, permissions, sounds and compass.
 abstract interface class AqimSystem {
-  /// Hands over the prayer times and the choices in [settings].
-  Future<void> schedule(String times, Settings settings);
+  /// Hands over the prayer times and the choices in [settings]. The first Name
+  /// of Allah is for [firstNameDay], counted from 1970.
+  Future<void> schedule(String times, Settings settings, int firstNameDay);
 
   /// The ayah (1 to 6236) the next unlock shows.
   Future<int> nextVerse();
@@ -61,6 +63,15 @@ abstract interface class AqimSystem {
 
   /// Shows the unlock ayah now; false when the phone does not allow it.
   Future<bool> tryVerse();
+
+  /// Shows a short dhikr now; false when the phone does not allow it.
+  Future<bool> tryDhikr();
+
+  /// Shows the next ayah over the app, if the reader wants one on opening it.
+  Future<void> greet();
+
+  /// Where a tapped notification leads, once: "wird", "name", "session:CODE".
+  Future<String?> takeOpen();
 
   /// The ayah the unlock window asked to open, once; 0 when none.
   Future<int> takeAyah();
@@ -95,13 +106,18 @@ class AndroidSystem implements AqimSystem {
   static const _compass = EventChannel('aqim/compass');
 
   @override
-  Future<void> schedule(String times, Settings settings) =>
+  Future<void> schedule(String times, Settings settings, int firstNameDay) =>
       _channel.invokeMethod('schedule', {
         'times': times,
         'city': settings.place?.name ?? '',
         'pageMinutes': settings.holdsPhone ? settings.holdMinutes : 0,
         'bar': settings.showsBar,
         'verse': settings.showsVerse,
+        'verseInApp': settings.showsVerseInApp,
+        'dhikrMinutes': settings.showsDhikr ? settings.dhikrMinutes : 0,
+        'remindsWird': settings.remindsWird,
+        'nameMinute': settings.teachesName ? settings.nameMinute : -1,
+        'firstNameDay': firstNameDay,
       });
 
   @override
@@ -115,6 +131,16 @@ class AndroidSystem implements AqimSystem {
   @override
   Future<bool> tryVerse() async =>
       await _channel.invokeMethod<bool>('tryVerse') ?? false;
+
+  @override
+  Future<bool> tryDhikr() async =>
+      await _channel.invokeMethod<bool>('tryDhikr') ?? false;
+
+  @override
+  Future<void> greet() => _channel.invokeMethod('greet');
+
+  @override
+  Future<String?> takeOpen() => _channel.invokeMethod<String>('takeOpen');
 
   @override
   Future<int> takeAyah() async =>

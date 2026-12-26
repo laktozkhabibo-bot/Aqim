@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
+import 'package:aqim/data/names.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:flutter/widgets.dart';
@@ -16,15 +17,13 @@ class _Server {
   bool isOnline = true;
   int status = 200;
   int target = 5;
+  int? surah;
   final requests = <(String, String, Map<String, dynamic>)>[];
 
   Map<String, dynamic> get _state => {
     'code': 'ABCDEFGH',
     'name': 'ورد العائلة',
     'owner': 'me',
-    'round': 1,
-    'covered': '0' * 604,
-    'claims': <String, dynamic>{},
     'events': [
       {'n': 2, 'at': 0, 'kind': 'something_new'},
       {'n': 1, 'at': 0, 'kind': 'joined', 'by': 'me', 'name': 'سارة'},
@@ -37,6 +36,7 @@ class _Server {
         'hidden': false,
         'joinedAt': 0,
         'target': target,
+        'surah': surah,
         'total': 0,
         'days': <String, dynamic>{},
         'reading': null,
@@ -52,7 +52,10 @@ class _Server {
         : jsonDecode(request.body) as Map<String, dynamic>;
     final path = request.url.path.replaceFirst('/v1/sessions', '');
     requests.add((request.method, path, body));
-    if (request.method == 'PATCH') target = body['target'] as int;
+    if (request.method == 'PATCH') {
+      target = body['target'] as int;
+      surah = (body['surah'] as Map<String, dynamic>?)?['number'] as int?;
+    }
     final reply = status == 200
         ? {..._state, 'id': 'me', 'token': 'secret'}
         : {'error': 'not_member'};
@@ -126,6 +129,39 @@ void main() {
     container.read(readingProvider.notifier).setTarget(20);
     await notifier().refresh('ABCDEFGH');
     expect(server.target, 20);
+  });
+
+  test(
+    'a surah as the wird reaches the session, and so does leaving it',
+    () async {
+      await join();
+      final reading = container.read(readingProvider.notifier)
+        ..setSurah(const SurahWird(67, 562, 564));
+      await notifier().refresh('ABCDEFGH');
+      expect((server.target, server.surah), (3, 67));
+      reading.setTarget(3);
+      await notifier().refresh('ABCDEFGH');
+      expect((server.target, server.surah), (3, null));
+    },
+  );
+
+  test('days away count from the last reading, or from joining', () {
+    final today = DateTime(2027, 1, 7, 13);
+    Member member(Map<String, int> days) => Member.fromJson({
+      'id': 'x',
+      'name': 'خالد',
+      'hidden': false,
+      'joinedAt': DateTime(2027, 1, 3).millisecondsSinceEpoch,
+      'target': 5,
+      'surah': null,
+      'total': 0,
+      'days': days,
+      'reading': null,
+    });
+    final day = epochDay(today);
+    expect(member({}).daysAway(today), 4);
+    expect(member({'${day - 2}': 1, '${day - 1}': 0}).daysAway(today), 2);
+    expect(member({'$day': 1}).daysAway(today), 0);
   });
 
   test('news of an unknown kind is skipped', () async {

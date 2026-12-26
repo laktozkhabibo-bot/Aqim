@@ -1,3 +1,4 @@
+import 'package:aqim/core/icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// True when the user asked the phone to reduce motion.
@@ -97,7 +98,7 @@ class _EntranceState extends State<Entrance>
 /// An icon that pops when it appears, for the selected tab.
 class PopIcon extends StatelessWidget {
   const PopIcon(this.icon, {super.key});
-  final IconData icon;
+  final Sign icon;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -105,7 +106,7 @@ class PopIcon extends StatelessWidget {
     duration: const Duration(milliseconds: 420),
     curve: Curves.easeOutBack,
     builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-    child: Icon(icon),
+    child: SignIcon(icon),
   );
 }
 

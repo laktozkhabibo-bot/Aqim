@@ -26,6 +26,9 @@ class Surah {
   final int page;
 }
 
+/// Closed outlines as x, y pairs in thousandths of an em, y upwards.
+typedef Outline = List<List<num>>;
+
 enum LineKind { text, surahHeader, basmala }
 
 /// One of the fifteen lines of a page. Each character of [glyphs] is a word.
@@ -36,6 +39,10 @@ class MushafLine {
     required this.glyphs,
     this.ayahs = const [],
     this.inkMiddle = 0,
+    this.red = const {},
+    this.blackIn = const {},
+    this.ornament,
+    this.name = const [],
   });
 
   /// 1 to 15, from the top.
@@ -49,6 +56,18 @@ class MushafLine {
   /// For a surah's name: how far its ink's middle is above the baseline, in ems.
   /// Names differ in tall letters and tails, so each is centred by its own.
   final double inkMiddle;
+
+  /// Glyphs printed in red: the Name, and the pronouns that stand for it.
+  final Set<int> red;
+
+  /// Where a red word opens with "and": the part that stays black.
+  final Map<int, Outline> blackIn;
+
+  /// The glyph that is only a quarter's ornament, if the line has one.
+  final int? ornament;
+
+  /// In a basmala, which is one glyph: where the Name is.
+  final Outline name;
 }
 
 class MushafPage {
@@ -121,6 +140,11 @@ class Mushaf {
     );
   }
 
+  static Outline _outline(Object? json) => [
+    for (final ring in json as List<dynamic>? ?? const [])
+      (ring as List<dynamic>).cast<num>(),
+  ];
+
   static MushafLine _parseLine(Map<String, dynamic> line) {
     final runs = (line['a'] as List<dynamic>? ?? const []).cast<int>();
     return MushafLine(
@@ -132,6 +156,14 @@ class Mushaf {
           : LineKind.text,
       glyphs: line['t'] as String,
       inkMiddle: (line['c'] as num? ?? 0).toDouble(),
+      red: (line['r'] as List<dynamic>? ?? const []).cast<int>().toSet(),
+      blackIn: {
+        for (final entry
+            in (line['w'] as Map<String, dynamic>? ?? const {}).entries)
+          int.parse(entry.key): _outline(entry.value),
+      },
+      ornament: line['o'] as int?,
+      name: _outline(line['q']),
       ayahs: [
         for (var i = 0; i < runs.length; i += 2)
           for (var j = 0; j < runs[i + 1]; j++) runs[i],
@@ -154,6 +186,10 @@ class Mushaf {
     pageOf(juzStart(juz)),
     juz == 30 ? mushafPages : pageOf(juzStart(juz + 1)) - 1,
   );
+
+  /// First and last page of [surah].
+  (int, int) surahPages(Surah surah) =>
+      (surah.page, pageOf(surah.firstAyah + surah.ayahCount - 1));
 
   Surah surahOf(int ayah) => surahs.lastWhere((s) => s.firstAyah <= ayah);
   int numberInSurah(int ayah) => ayah - surahOf(ayah).firstAyah + 1;

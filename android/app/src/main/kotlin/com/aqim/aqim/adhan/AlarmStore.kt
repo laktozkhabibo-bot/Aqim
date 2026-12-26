@@ -8,7 +8,6 @@ import java.io.File
 /** One prayer occurrence. [prayer] is 0..4 for fajr, dhuhr, asr, maghrib, isha. */
 data class PrayerTime(val prayer: Int, val atMillis: Long)
 
-/** The lock screen that is running now, or was running when the process died. */
 /** One adhan. Without [hasPage] it is only a sounding notification. */
 data class Session(
     val prayer: Int,
@@ -50,6 +49,43 @@ class AlarmStore(context: Context) {
     var nextVerse: Int
         get() = prefs.getInt("nextVerse", 1)
         set(value) = prefs.edit().putInt("nextVerse", value).apply()
+
+    /** The ayah again when the app itself is opened. */
+    var showsVerseInApp: Boolean
+        get() = prefs.getBoolean("verseInApp", false)
+        set(value) = prefs.edit().putBoolean("verseInApp", value).apply()
+
+    /** Minutes between two short dhikr on the screen; 0 is off. */
+    var dhikrMinutes: Int
+        get() = prefs.getInt("dhikrMinutes", 0)
+        set(value) = prefs.edit().putInt("dhikrMinutes", value).apply()
+
+    var nextDhikr: Int
+        get() = prefs.getInt("nextDhikr", 0)
+        set(value) = prefs.edit().putInt("nextDhikr", value).apply()
+
+    /** Whether to remind of an unread wird after Maghrib, and of absent friends. */
+    var remindsWird: Boolean
+        get() = prefs.getBoolean("remindsWird", false)
+        set(value) = prefs.edit().putBoolean("remindsWird", value).apply()
+
+    /** Minute of the day for the Name to learn, or -1. */
+    var nameMinute: Int
+        get() = prefs.getInt("nameMinute", -1)
+        set(value) = prefs.edit().putInt("nameMinute", value).apply()
+
+    /** The day, since 1970, that shows the first Name. */
+    var firstNameDay: Long
+        get() = prefs.getLong("firstNameDay", 0)
+        set(value) = prefs.edit().putLong("firstNameDay", value).apply()
+
+    /** Small notes the reminders keep: when each was last told. */
+    fun told(what: String): Long = prefs.getLong("told:$what", 0)
+    fun tell(what: String, at: Long) = prefs.edit().putLong("told:$what", at).apply()
+
+    /** The first time of [prayer], in milliseconds, after [now]. */
+    fun nextOf(prayer: Int, now: Long): Long? =
+        times().firstOrNull { it.prayer == prayer && it.atMillis > now }?.atMillis
 
     val city: String get() = prefs.getString("city", "") ?: ""
 
