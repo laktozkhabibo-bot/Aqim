@@ -6,7 +6,7 @@
 شرح الأسماء: القحطاني ونوال العيد والسعدي
 الأيقونات: Phosphor (MIT)، ومعها رسوم للتطبيق
 المدن: GeoNames (CC BY 4.0) https://www.geonames.org
-السماء وخامات القرية: Poly Haven (CC0)
+السماء والخامات ومجسّمات الأواني والفانوس والنبات: Poly Haven (CC0)
 صور الأرض: NASA Blue Marble و Black Marble
 خطوط الموقع: عارف رقعة وألكسندريا وأميري (OFL 1.1)
 الرسم ثلاثي الأبعاد: three.js (MIT)

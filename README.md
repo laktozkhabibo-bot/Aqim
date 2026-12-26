@@ -46,9 +46,11 @@ installed release.
 
 ## Sources
 
-- Website: `/` is a river with five gates and `/qarya/` a village walked from dawn to sunrise, both drawn live with
-  three.js (MIT); `/hadi/` is the calm one, a phone over one village. Sources are in `site/src/` (`main.js`, `qarya.js`,
-  `hadi.js`); `npm install && npm run build` in `site/` bundles them into `site/public/`.
+- Website: `/` is the calm home page: one window from dawn to night, with the app on a phone on its sill. Its room is
+  rendered in Blender for each hour by `tool/window/` (`scene.py`, then `develop.py`) and joined to a live sky by
+  `site/src/window.js` and `hadi.js`. Kept beside it, unlinked: `/nahr/`, a river with five gates (`main.js`), and
+  `/qarya/`, a village walked from dawn to sunrise (`qarya.js`), both with three.js (MIT).
+  `npm install && npm run build` in `site/` bundles the sources into `site/public/`.
   The three friends in the village are figures from Microsoft Rocketbox (MIT), prepared by `tool/people/`, and their
   voices are synthetic (Supertonic 3, OpenRAIL-M). The village's heading letters are drawn by `tool/aqim_font.py`.
   Skies, ground and clay from Poly Haven (CC0). The gate and its light come from `tool/river/`; the village is built and

@@ -1,11 +1,11 @@
-// The calm version: one phone, one village, one day.
-import { Scene } from './sky.js';
+// The home page: one window, one phone on its sill, one day.
+import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
 
 {
   const $ = (id) => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const narrow = matchMedia('(max-width: 860px)');
-  const steps = [...document.querySelectorAll('.step')];
+  const narrow = matchMedia('(max-width:860px) and (orientation:portrait)');
+  const steps = [...document.querySelectorAll('.step')], says = steps.map((s) => s.firstElementChild);
   const shots = [...document.querySelectorAll('.shot')];
   const hours = [...$('hours').querySelectorAll('a')];
   const phone = $('phone'), stage = document.querySelector('.stage');
@@ -17,13 +17,16 @@ import { Scene } from './sky.js';
   };
 
   // One value per step: before dawn, fajr, dhuhr, asr, maghrib, isha.
-  const LIGHT = [-0.4, -0.07, 1, 0.3, 0.0, -0.4];
-  const SUN = [-0.1, 0.02, 0.5, 0.8, 0.97, 1.1]; // across the sky, right to left
-  const MOON = [[0.62, 0.2], [0.98, 0.75], [1.2, 1], [-0.2, 1], [-0.1, 0.8], [0.3, 0.3]];
+  // Places are measured from the middle of the arch, up from the sill.
+  const LIGHT = [-0.4, -0.07, 1, 0.34, 0.0, -0.4];
+  const SUN = [[0.4, 0.2], [0.41, 0.36], [0.1, 1.16], [-0.39, 0.86], [-0.40, 0.50], [-0.42, 0.2]];
+  const MOON = [[0.315, 0.90], [0.3, 1.25], [0.2, 1.4], [0.5, 0.1], [0.45, 0.4], [0.315, 0.90]];
+  const LAMP = [1, 0.8, 0, 0, 0.85, 1];
+  const spot = (list, p) => [between(list.map((m) => m[0]), p), between(list.map((m) => m[1]), p)];
 
-  const scene = Scene($('sky'));
-  let tops = [], shown = -1, step = 0, pointer = [0, 0], sway = [0, 0];
-  let born = 0, visible = true, queued = false;
+  const scene = Scene($('sky'), Math.min(innerWidth, innerHeight) * devicePixelRatio < 1300 && Math.min(innerWidth, innerHeight) < 860);
+  let tops = [], shown = -1, step = 0, pointer = [0, 0], sway = [0, 0], view = [0, 0, 1, 1], stick = 0;
+  let born = 0, visible = true, queued = false, lit = 0, wish = null, height = 1;
 
   // Words arrive one after another, once, when their hour does.
   for (const el of document.querySelectorAll('.say h1,.say h2,.say>p')) {
@@ -31,82 +34,86 @@ import { Scene } from './sky.js';
     el.replaceChildren(...words.flatMap((w, i) => { const s = Object.assign(document.createElement('span'), { className: 'w', textContent: w }); s.style.transitionDelay = `${late + i * step}ms`; return [s, ' ']; }));
   }
   const arrive = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); arrive.unobserve(e.target); } }), { threshold: 0.3 });
-  document.querySelectorAll('.say').forEach((s) => arrive.observe(s));
+  says.forEach((s) => arrive.observe(s));
 
-  let drop = 0, eased = -1, before = 0;
+  let eased = -1, before = 0;
   const pill = () => { const a = hours[Math.max(0, shown - 1)]; $('pill').style.cssText = `width:${a.offsetWidth}px;left:${a.offsetLeft}px;opacity:${shown > 0 ? 1 : 0}`; };
-  const measure = () => {
-    pill();
-    tops = steps.map((s) => s.offsetTop);
-    // On a phone the device waits under the opening words.
-    drop = steps[0].firstElementChild.offsetHeight - 52;
-  };
+  const put = (el, [a, b, c, d]) => { el.style.cssText = `left:${view[0] + a * view[2]}px;top:${view[1] + b * view[3]}px;width:${(c - a) * view[2]}px;height:${(d - b) * view[3]}px`; };
+
+  /** Where the picture lies: the whole arch and its sill always in sight. */
+  function measure() {
+    const w = stage.clientWidth, h = height = stage.clientHeight; let s, x, y;
+    if (narrow.matches) {
+      const foot = 1.20 + 0.097;
+      s = Math.max(Math.min(w / 1.12, h * 0.52 / foot), w / (2 * LEFT));
+      x = w / 2 - LEFT * s; y = -(TOP - 1.20) * s;
+      stick = foot * s;
+    } else {
+      s = Math.max(h / UH, w / UW);
+      x = clamp(Math.max(w * 0.29, 0.67 * s) - LEFT * s, w - UW * s, 0); y = (h - UH * s) * 0.55;
+    }
+    view = [x, y, UW * s, UH * s];
+    stage.style.setProperty('--unit', `${s}px`); stage.parentElement.style.setProperty('--middle', `${x + LEFT * s}px`); stage.style.setProperty('--foot', `${y + place.sill * UH * s}px`);
+    put(phone, place.screen); put($('lantern'), place.lantern); put($('hang'), [place.lamp[0] - 0.036, 0, place.lamp[0] + 0.036, place.lamp[1] + 0.115]);
+    put($('petals'), [0.03, 0.18, 0.2, place.sill]);
+    // On a phone the words wait under the sill, or higher when they are long.
+    says.forEach((el) => { const top = narrow.matches ? Math.min(stick - 14, h - $('hours').offsetHeight - el.offsetHeight) : 0; el.style.setProperty('--stick', `${top}px`); el.at = top; });
+    pill(); tops = steps.map((s) => s.offsetTop);
+  }
 
   /** How far through the day the page is: 0 at the top, 5 at isha. */
   function progress() {
-    const y = scrollY;
+    const y = scrollY + (narrow.matches ? height * 0.3 : 0);
     let i = 0;
     while (i < tops.length - 2 && y >= tops[i + 1]) i++;
     const f = clamp((y - tops[i]) / (tops[i + 1] - tops[i]));
-    return i + smooth(clamp((f - 0.12) / 0.76)); // rests a little at each prayer
+    return i + smooth(clamp((f - 0.2) / 0.7)); // rests a little at each prayer
   }
 
   function show(i) {
     if (i === shown) return;
-    shown = i;
-    shots.forEach((s, n) => {
-      s.classList.toggle('on', n === i);
-      s.classList.toggle('past', n < i);
-    });
+    shown = i; wish = null;
+    shots.forEach((s, n) => { s.classList.toggle('on', n === i); s.classList.toggle('past', n < i); });
     hours.forEach((a, n) => {
       a.classList.toggle('on', n === i - 1);
-      if (n === i - 1) a.setAttribute('aria-current', 'step');
-      else a.removeAttribute('aria-current');
+      if (n === i - 1) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
     });
-    pill(); act();
+    if (!scene) stage.style.backgroundImage = `url(/hadi/still-${HOURS[i]}.jpg)`;
+    pill(); act(); light();
     phone.classList.remove('sweep'); void phone.offsetWidth; phone.classList.add('sweep');
   }
 
+  // Touch a lamp and it is lit, or put out.
+  const burning = () => wish ?? LAMP[Math.max(0, shown)];
+  function light() { for (const b of [$('lantern'), $('hang')]) b.setAttribute('aria-pressed', burning() > 0); }
+  for (const b of [$('lantern'), $('hang')]) b.addEventListener('click', () => { wish = burning() > 0 ? 0 : 1; light(); ask(); });
+
   function frame(now) {
     queued = false;
-    born ||= now;
     // The sky never jumps, however fast the page is moved.
     const to = progress(), dt = before ? Math.min(0.06, (now - before) / 1000) : 0; before = now;
     if (eased < 0 || calm.matches) eased = to;
-    const by = (to - eased) * (1 - Math.exp(-dt * 3.4)); eased += by;
+    eased += (to - eased) * (1 - Math.exp(-dt * 3.4));
     const p = (step = eased);
     show(Math.round(p));
-    const first = clamp(p);
-    stage.style.setProperty('--veil', narrow.matches ? 1 : first);
-    phone.style.setProperty('--drop', narrow.matches ? `${(1 - first) * drop}px` : '0px');
-    const intro = calm.matches ? 1 : smooth(clamp((now - born) / 1900));
-    sway = sway.map((v, i) => v + (pointer[i] - v) * 0.06);
-    phone.style.setProperty('--turn', `${(1 - first) * (narrow.matches ? 0 : 16) + sway[0] * 3 + clamp(by * 420, -9, 9)}deg`);
-    if (!calm.matches) phone.style.setProperty('--float', `${Math.sin(now / 1500) * 5}px`);
-    if (scene && visible) {
-      const across = narrow.matches ? [0.9, 0.06] : [0.58, 0.05];
-      const horizon = narrow.matches ? 0.5 : 0.56;
-      const light = between(LIGHT, p);
-      const x = (t) => across[0] + (across[1] - across[0]) * t;
-      // On a narrow screen the first moon hangs between the logo and the button.
-      const moons = narrow.matches ? [[0.32, 36 / (stage.clientHeight * horizon)], ...MOON.slice(1)] : MOON;
-      const moonX = between(moons.map((m) => m[0]), p), moonY = between(moons.map((m) => m[1]), p);
-      scene.draw({
-        light, horizon, intro,
-        sun: [x(between(SUN, p)), horizon + 0.02 - Math.pow(clamp(light + 0.02), 0.6) * (horizon - 0.1)],
-        moon: [x(moonX), horizon * moonY + (1 - intro) * 0.2],
-        time: calm.matches ? 40 : 40 + (now - born) / 1000,
-        shift: [sway[0] * 10, sway[1] * 5],
-      });
-    }
+    if (narrow.matches) says.forEach((el) => { const top = el.getBoundingClientRect().top; if (top < height && top > -height * 2) el.style.opacity = clamp((top - el.at + 130) / 110); });
+    if (scene?.ready) born ||= now;
+    const since = born ? now - born : 0;
+    const intro = calm.matches ? 1 : smooth(clamp(since / 1300));
+    // The first thing to happen: the lamps are lit.
+    const want = since < 900 && !calm.matches ? 0 : wish ?? between(LAMP, p);
+    lit = calm.matches ? want : lit + (want - lit) * (1 - Math.exp(-dt * 2.6));
+    sway = sway.map((v, i) => v + (pointer[i] - v) * 0.05);
+    if (scene && visible) scene.draw({
+      p, light: between(LIGHT, p), sun: spot(SUN, p), moon: spot(MOON, p), view, lit, intro, calm: calm.matches,
+      time: calm.matches ? 40 : 40 + (now % 3.6e6) / 1000, shift: [sway[0] * 0.012, -sway[1] * 0.006],
+    });
     if (!calm.matches && visible && !document.hidden) ask();
   }
-  const ask = () => {
-    if (!queued) queued = requestAnimationFrame(frame) > 0;
-  };
+  const ask = () => { if (!queued) queued = requestAnimationFrame(frame) > 0; };
 
   addEventListener('scroll', () => {
-    document.querySelector('header').classList.toggle('solid', scrollY > (narrow.matches ? 40 : stage.parentElement.offsetHeight - 90));
+    document.querySelector('header').classList.toggle('solid', scrollY > stage.parentElement.offsetHeight - 90);
     ask();
   }, { passive: true });
   addEventListener('resize', () => { measure(); ask(); });
@@ -114,12 +121,13 @@ import { Scene } from './sky.js';
     if (e.pointerType === 'mouse') pointer = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1];
   }, { passive: true });
   document.addEventListener('visibilitychange', ask);
-  const watcher = new IntersectionObserver(([e]) => { visible = e.isIntersecting; ask(); });
+  const watcher = new IntersectionObserver(([e]) => { visible = e.isIntersecting; $('petals').classList.toggle('still', !visible); ask(); });
   watcher.observe(stage);
   const sizer = new ResizeObserver(() => { measure(); ask(); });
-  sizer.observe(document.querySelector('.steps'));
-  if (scene) scene.onload = ask;
+  sizer.observe(document.querySelector('.steps')); says.forEach((el) => sizer.observe(el));
   measure();
+  if (scene) { scene.onload = ask; $('sky').addEventListener('webglcontextlost', () => location.reload()); scene.start(Math.round(progress())); }
+  else stage.classList.add('flat');
   ask();
 
   // What happens on the phone at each hour, as it happens in the app.
