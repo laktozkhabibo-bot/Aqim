@@ -27,7 +27,7 @@ for h in HOURS:
     f = np.asarray(room).astype('f4') / 255; H, W = f.shape[:2]; t, b = [np.array(c) / 255 for c in SKY[h]]; y = np.linspace(0, 1, H)[:, None, None]; c = (t + (b - t) * (y / .6).clip(0, 1)) * np.ones((1, W, 1)); x0, y0 = round(P['garden'][0] * W), round(P['garden'][1] * H)
     x1, y1 = round(P['garden'][2] * W), round(P['garden'][3] * H); G = np.stack([np.asarray(Image.fromarray((g[..., i] * 255).clip(0, 255).astype('u1')).resize((x1 - x0, y1 - y0), 1)) for i in range(4)], -1) / 255
     if h in ('isha', 'fajr'):
-        yy, xx = np.mgrid[:H, :W]; mx, my = (.315 + .88) / 3.12 * W, (1.30 - .90) / 1.52 * H; d = np.hypot(xx - mx, yy - my); r = .037 / 3.12 * W; c += (.42 * np.clip(1 - d / (r * 5.5), 0, 1) ** 2.4)[..., None] * np.array([.87, .9, .96]); m = np.clip(r - d + .5, 0, 1)[..., None]; c = c * (1 - m) + m * np.array([.95, .945, .9])
+        yy, xx = np.mgrid[:H, :W]; mx, my = (.29 + .88) / 3.12 * W, (1.30 - .93) / 1.52 * H; d = np.hypot(xx - mx, yy - my); r = .037 / 3.12 * W; c += (.42 * np.clip(1 - d / (r * 5.5), 0, 1) ** 2.4)[..., None] * np.array([.87, .9, .96]); m = np.clip(r - d + .5, 0, 1)[..., None]; c = c * (1 - m) + m * np.array([.95, .945, .9])
         rn = np.random.default_rng(4)
         for _ in range(160): sx, sy = int(rn.uniform(x0, x1)), int(rn.uniform(y0, y0 + (y1 - y0) * .7)); c[sy:sy + 2, sx:sx + 2] += rn.uniform(.1, .6)
     s = c[y0:y1, x0:x1]; s[:] = s * (1 - G[..., 3:]) + G[..., :3]; c = c * (1 - f[..., 3:]) + f[..., :3] * f[..., 3:]; c = 1 - (1 - c) * (1 - lampf * LAMP[h]); still = Image.fromarray((c * 255).clip(0, 255).astype('u1')); still.resize((1700, round(1700 * H / W)), 1).save(f'{O}/still-{h}.jpg', quality=80, optimize=True, progressive=True)

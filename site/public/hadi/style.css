@@ -58,10 +58,10 @@ header nav a:hover{color:var(--dawn)}
 /* Petals from the climber */
 #petals{position:absolute;pointer-events:none}
 #petals i{position:absolute;top:0;width:calc(var(--unit)*.013);aspect-ratio:1/.8;border-radius:80% 10% 70% 20%;background:linear-gradient(135deg,#E9A3C6,#B0467F);opacity:0;animation:fall 13s linear infinite}
-#petals i:nth-child(1){left:18%}
-#petals i:nth-child(2){left:52%;animation-delay:4.2s;animation-duration:15s}
-#petals i:nth-child(3){left:80%;animation-delay:8.1s;animation-duration:12s}
-#petals i:nth-child(4){left:35%;animation-delay:10.4s;animation-duration:16s;scale:.8}
+#petals i:nth-child(1){left:18%;top:22%;animation-delay:1.5s}
+#petals i:nth-child(2){left:52%;top:4%;animation-delay:4.2s;animation-duration:15s}
+#petals i:nth-child(3){left:80%;top:-9%;animation-delay:8.1s;animation-duration:12s}
+#petals i:nth-child(4){left:35%;top:12%;animation-delay:10.4s;animation-duration:16s;scale:.8}
 .still i{animation-play-state:paused!important}
 @keyframes fall{0%{transform:none;opacity:0}4%{opacity:.95}
 25%{transform:translate(calc(var(--unit)*.05),calc(var(--unit)*.24)) rotate(150deg) rotateX(50deg)}

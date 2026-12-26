@@ -20,7 +20,7 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   // Places are measured from the middle of the arch, up from the sill.
   const LIGHT = [-0.4, -0.07, 1, 0.34, 0.0, -0.4];
   const SUN = [[0.4, 0.2], [0.41, 0.36], [0.1, 1.16], [-0.39, 0.86], [-0.40, 0.50], [-0.42, 0.2]];
-  const MOON = [[0.315, 0.90], [0.3, 1.25], [0.2, 1.4], [0.5, 0.1], [0.45, 0.4], [0.315, 0.90]];
+  const MOON = [[0.29, 0.93], [0.3, 1.25], [0.2, 1.4], [0.5, 0.1], [0.45, 0.4], [0.29, 0.93]];
   const LAMP = [1, 0.8, 0, 0, 0.85, 1];
   const spot = (list, p) => [between(list.map((m) => m[0]), p), between(list.map((m) => m[1]), p)];
 

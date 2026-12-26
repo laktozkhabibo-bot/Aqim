@@ -131,7 +131,7 @@ box('under', (SX0 + .02, -.20, -.075), (SX1 - .02, .0, -.045), lime, .008)
 
 # ---- On the sill -------------------------------------------------------------------------------
 LX, LY, LK = .425, -.075, 2.6
-lamp = bring('brass_diya_lantern', lambda n: n in ('brass_diya_lantern', 'brass_diya_lantern_connection'), (LX, LY, 0), LK, .5)
+lamp = bring('brass_diya_lantern', lambda n: n in ('brass_diya_lantern', 'brass_diya_lantern_connection'), (LX, LY, 0), LK, 1.02)
 flame = Vector((LX + .005 * LK / 1.75, LY + .004, .088 * LK / 1.75))
 bring('brass_vase_02', lambda n: True, (-.415, .05, 0), 1.0, 2.5)
 bowl, BK = (-.385, -.145, 0), 1.85
@@ -317,6 +317,8 @@ if PART == 'garden':
     for o in room: o.visible_camera = False
     sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = c[0], d[0], 1 - d[1], 1 - c[1]
 
+if os.environ.get('PATCH'): # only a part of the picture, as left, right, bottom, top
+    sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = map(float, os.environ['PATCH'].split(','))
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .012; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 9; cy.transparent_max_bounces = 24; cy.sample_clamp_indirect = 6; cy.caustics_reflective = False; cy.blur_glossy = .6
 sc.render.film_transparent = PART in ('room', 'garden'); sc.render.resolution_x, sc.render.resolution_y = WIDTH, H; sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast' ; sc.view_settings.exposure = EXPO
