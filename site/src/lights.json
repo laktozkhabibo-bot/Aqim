@@ -1,0 +1,14 @@
+{
+ "ground-asr": 0.324,
+ "ground-dhuhr": 0.47,
+ "ground-fajr": 0.134,
+ "ground-isha": 0.119,
+ "ground-maghrib": 0.197,
+ "ground-shuruq": 0.386,
+ "wall-asr": 1.787,
+ "wall-dhuhr": 1.269,
+ "wall-fajr": 1.306,
+ "wall-isha": 2.365,
+ "wall-maghrib": 1.935,
+ "wall-shuruq": 1.226
+}

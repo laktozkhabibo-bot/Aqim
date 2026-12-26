@@ -46,9 +46,14 @@ installed release.
 
 ## Sources
 
-- Website: city coordinates from GeoNames (CC BY 4.0), `tool/prepare_cities.cjs` builds `site/src/cities.js` from them;
-  skies graded from Poly Haven photographs (CC0) and the marble gate baked in Blender, both by `tool/river/`;
-  drawn with three.js (MIT). `npm install && npm run build` in `site/` bundles `site/src/` into `site/public/app.js`.
+- Website: two lands drawn live with three.js (MIT). `/` is a river with five gates, `/qarya/` a village walked from
+  dawn to sunrise. Both share `site/src/`; `npm install && npm run build` in `site/` bundles it into `site/public/app.js`,
+  and `node site/village-page.cjs` makes the village's page out of the river's.
+  Skies, ground and clay from Poly Haven (CC0). The gate and its light come from `tool/river/`; the village is built and
+  its light baked in Blender by `tool/village/` (`build.py`, `light.py` for each hour, `develop.py`, `tiles.py`).
+  Cities from GeoNames (CC BY 4.0) through `tool/prepare_cities.cjs`; the Earth from NASA Blue Marble and Black Marble.
+  Fonts Aref Ruqaa, Alexandria and Amiri (OFL 1.1), cut by `tool/prepare_site.py`, which also gathers the Names,
+  the adhkar and the mushaf words from the app's data. Credits are served at `/credits.txt`
 - Adhans: Wikimedia Commons; credits and licences are in `lib/data/adhans.dart`. One ships in the
   app, the rest download when the user picks them
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for
