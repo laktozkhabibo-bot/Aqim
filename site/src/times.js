@@ -1,6 +1,8 @@
 // Prayer times as the app works them out (lib/data/prayer_calculator.dart), for
-// every city on the globe. Times are minutes since the epoch.
-const Times = (() => {
+// every city of the list. Times are minutes since the epoch.
+import { PLACES } from './cities.js';
+
+export const Times = (() => {
   const RAD = Math.PI / 180;
   // Fajr angle, isha angle or [minutes after maghrib], then what each authority
   // adds to dhuhr, asr and maghrib.
@@ -37,7 +39,7 @@ const Times = (() => {
 
   /** Fajr, dhuhr, asr, maghrib and isha of the city's calendar day [day] (days since the epoch). */
   function dayAt([, latitude, lon, , way], day) {
-    const lat = Math.max(-64, Math.min(64, latitude)), name = GLOBE.methods[way];
+    const lat = Math.max(-64, Math.min(64, latitude)), name = PLACES.methods[way];
     const [fajrAngle, isha, plusDhuhr = 0, plusAsr = 0, plusMaghrib = 0] = METHODS[name];
     let noon = day * 1440 + 720 - lon * 4;
     for (let i = 0; i < 2; i++) noon += ((((lon - sun(noon)[1]) * -4 + 720) % 1440) + 1440) % 1440 - 720;

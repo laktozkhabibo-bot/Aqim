@@ -77,8 +77,9 @@ def main(reem):
     ruling = {'logo': logo(), 'names': names, 'adhkar': adhkar}
     (OUT / 'img/logo.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 960 1024"><path fill="#fff" fill-rule="evenodd" d="{ruling["logo"]["path"]}"/></svg>\n')
     (OUT / 'data.js').write_text('const AQIM=' + json.dumps(ruling, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    page = (OUT / 'index.html').read_text() + (OUT / 'main.js').read_text() + (OUT / 'globe.js').read_text()
-    subset(ROOT / 'assets/fonts/Amiri-400.ttf', 'amiri', ''.join(sorted(set(''.join(a[3] for a in adhkar) + ''.join(n[2] for n in names)))) + ' «»،.0123456789')
+    page = (OUT / 'index.html').read_text() + (ROOT / 'site/src/main.js').read_text() + (ROOT / 'site/src/cities.js').read_text()
+    hadith = ''.join(re.findall('<blockquote>.*?</blockquote>', page))
+    subset(ROOT / 'assets/fonts/Amiri-400.ttf', 'amiri', ''.join(sorted(set(''.join(a[3] for a in adhkar) + ''.join(n[1] + n[2] for n in names) + hadith))) + ' «»،.0123456789')
     subset(ROOT / 'assets/fonts/AqimNames.ttf', 'names', ''.join(chr(c) for c in glyphs))
     subset(ROOT / 'assets/fonts/AqimIcons.ttf', 'icons', ''.join(a[0] + chr(ord(a[0]) + 1) for a in adhkar))
     (OUT / 'fonts/reem-kufi.woff2').write_bytes(pathlib.Path(reem).read_bytes())

@@ -46,8 +46,9 @@ installed release.
 
 ## Sources
 
-- Website globe: city coordinates from GeoNames (CC BY 4.0) and land from Natural Earth (public domain);
-  `tool/prepare_globe.cjs` builds `site/public/globe.js` from them.
+- Website: city coordinates from GeoNames (CC BY 4.0), `tool/prepare_cities.cjs` builds `site/src/cities.js` from them;
+  skies graded from Poly Haven photographs (CC0) and the marble gate baked in Blender, both by `tool/river/`;
+  drawn with three.js (MIT). `npm install && npm run build` in `site/` bundles `site/src/` into `site/public/app.js`.
 - Adhans: Wikimedia Commons; credits and licences are in `lib/data/adhans.dart`. One ships in the
   app, the rest download when the user picks them
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for

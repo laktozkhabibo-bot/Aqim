@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="waiting">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>أَقِمْ: الأذان والمصحف والأذكار والورد</title>
 <meta name="description" content="تطبيق أندرويد مجاني: أذان عند كل صلاة، والمصحف كاملًا، و471 ذكرًا ودعاء بمصادرها، وجلسات ورد مع أصحابك. بلا إعلانات ولا حساب.">
-<meta name="theme-color" content="#0A1322">
+<meta name="theme-color" content="#1B1836">
 <meta property="og:title" content="أَقِمْ: الأذان والمصحف والأذكار والورد">
 <meta property="og:description" content="أذان عند كل صلاة، والمصحف كاملًا، والأذكار، وجلسات ورد مع أصحابك. مجاني بلا إعلانات.">
 <meta property="og:type" content="website">
@@ -15,114 +15,88 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="night" aria-hidden="true"><i id="halo"></i></div>
-<canvas id="light" aria-hidden="true"></canvas>
-<header><a href="#top" aria-label="أقم، أعلى الصفحة"><img src="/img/logo.svg" alt="" width="47" height="50"></a></header>
+<canvas id="river" aria-hidden="true"></canvas>
+<div class="shade" aria-hidden="true"></div>
+<div class="loader" aria-hidden="true"><div id="fill"><img src="/img/logo.svg" alt="" width="94" height="100"><img src="/img/logo.svg" alt="" width="94" height="100"></div></div>
+<header>
+  <a class="brand" href="#top" aria-label="أقم، أعلى الصفحة"><img src="/img/logo.svg" alt="" width="43" height="46"></a>
+  <button type="button" id="water" aria-pressed="false" aria-label="صوت الماء"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 14c3-3 6 3 9 0s6 3 9 0"/><path class="off" d="M4 20L20 3"/></svg></button>
+  <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
+</header>
+<nav id="hours" aria-label="محطات النهر"><a href="#top"><span>البداية</span></a><a href="#fajr"><span>الفجر</span></a><a href="#dhuhr"><span>الظهر</span></a><a href="#asr"><span>العصر</span></a><a href="#maghrib"><span>المغرب</span></a><a href="#isha"><span>العشاء</span></a><a href="#shuruq"><span>الشروق</span></a></nav>
+<div id="lamps" aria-hidden="true"><b class="on">أحمد</b><b class="on">محمد</b><b id="khalid">خالد</b></div>
 <main>
 
-<section class="hero" id="top">
-  <div class="say">
-    <h1>أذان يطوف العالم</h1>
-    <p class="sub">وحين يصل إليك، يؤذّن أَقِمْ في هاتفك. ومعه مصحفك وأذكارك ووردك مع أصحابك.</p>
-    <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
-    <p class="free">تطبيق أندرويد مجاني، بلا إعلانات ولا حساب</p>
-  </div>
-  <div class="box earth" data-light="globe" id="earth"></div>
-  <p class="live"><i></i><span id="live">تضيء المدينة على الكرة حين يؤذَّن فيها</span></p>
-</section>
+<section class="stop first" id="top"><div class="scene">
+  <h1 class="hidden">أَقِمْ: الأذان والمصحف والأذكار والورد</h1>
+  <blockquote><p>«أَرَأَيْتُمْ لَوْ أَنَّ نَهَرًا بِبَابِ أَحَدِكُمْ يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسًا، مَا تَقُولُ ذَلِكَ يُبْقِي مِنْ دَرَنِهِ؟»</p></blockquote>
+  <p class="lead">أَقِمْ: أذانك ومصحفك وأذكارك ووردك في تطبيق واحد</p>
+  <p class="hint">خمس بوابات على النهر، وكل بوابة صلاة. انزل لتعبرها.</p>
+</div></section>
 
-<section class="here" id="here">
-  <div class="box earth" data-light="globe"></div>
-  <div class="say">
-    <label for="city">اختر مدينتك</label>
-    <h2 class="next"><span id="which">الصلاة</span> في <span class="pick"><b id="chosen"></b><select id="city"></select></span></h2>
-    <p class="clock" id="clock" dir="ltr">0:00:00</p>
-    <ol class="five" id="five"></ol>
-    <p class="qibla"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path id="needle" d="M24 7l6 17h-12z"/></svg><span id="bearing"></span></p>
-    <button class="hear" id="hear" type="button">اسمع الأذان</button>
-    <p class="fine">بطريقة الحساب المعتمدة في كل بلد. وفي التطبيق تغيّرها، وتعدّل الدقائق لتوافق مسجدك.</p>
-  </div>
-</section>
+<section class="stop" id="fajr"><div class="scene"><div class="say">
+  <h2>صلاتك في وقتها</h2>
+  <p>أَقِمْ تطبيق يؤذّن في هاتفك عند كل صلاة، بطريقة الحساب المعتمدة في بلدك.</p>
+  <div class="next"><span id="which">الصلاة</span> في <span class="pick"><b id="chosen"></b><select id="city" aria-label="اختر مدينتك"></select></span> بعد</div>
+  <p class="clock" id="clock" dir="ltr">0:00:00</p>
+  <ol class="five" id="five"></ol>
+  <p class="qibla"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path id="needle" d="M24 7l6 17h-12z"/></svg><span id="bearing"></span></p>
+  <button class="act" id="hear" type="button">اسمع الأذان</button>
+</div></div></section>
 
-<section class="names" id="names">
-  <h2>الأسماء الحسنى</h2>
-  <p class="sub">اسم من أسماء الله تتعلّمه كل يوم بشرحه ودليله. فإذا أتممته ظهر لك الذي يليه.</p>
-  <div class="box round" data-light="name" id="round"><canvas id="crisp" aria-hidden="true"></canvas></div>
-  <p class="brief" id="brief" aria-live="polite"></p>
-  <div class="turn">
-    <button type="button" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-    <p id="count"></p>
-    <button type="button" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  </div>
-</section>
-
-<section class="adhkar" id="adhkar">
-  <h2>ذكر لكل حين</h2>
-  <p class="sub">471 ذكرًا ودعاء في 21 بابًا، ومع كل ذكر مصدره. المس المسبحة وسبّح.</p>
-  <button class="box string" data-light="beads" id="ring" type="button"><span class="title" id="title"></span><span class="text" id="text"></span><b id="rest"></b><span class="tell" id="tell"></span></button>
-  <p class="note" id="note"></p>
-  <div class="doors" id="doors" role="group" aria-label="أبواب الأذكار"></div>
-</section>
-
-<section class="quran" id="quran">
+<section class="stop" id="dhuhr"><div class="scene"><div class="say">
   <h2>المصحف كما في يدك</h2>
-  <p class="sub">604 صفحات برواية حفص، ولفظ الجلالة فيها بالأحمر. وكل كلمة تضغطها مطولًا تجد معناها وتفسير آيتها وسبب نزولها.</p>
-  <div class="box behind" data-light="dust"></div>
-  <div class="view"><div class="book" id="book">
-    <div class="page right"><img src="/img/page-1.webp" alt="صفحة سورة الفاتحة من مصحف التطبيق" width="860" height="1400"></div>
-    <div class="page left"><img src="/img/page-604.webp" alt="صفحة سور الإخلاص والفلق والناس" width="860" height="1400" loading="lazy"></div>
-    <div class="leaf"><div class="page left"><img src="/img/page-2.webp" alt="أول سورة البقرة" width="860" height="1400"></div>
-      <div class="page right"><img src="/img/page-293.webp" alt="آخر سورة الإسراء وأول سورة الكهف" width="860" height="1400"><button class="word" id="word" type="button" aria-label="معنى كلمة تخافت" aria-expanded="false"></button></div></div>
-    <div class="leaf"><div class="page left"><img src="/img/page-294.webp" alt="صفحة من سورة الكهف" width="860" height="1400" loading="lazy"></div>
-      <div class="page right"><img src="/img/page-603.webp" alt="سور الكافرون والنصر والمسد" width="860" height="1400" loading="lazy"></div></div>
-    <p class="sense" id="sense" hidden><b>وَلَا تُخَافِتۡ</b> ولا تُسِرَّ. <small>الميسر في غريب القرآن الكريم</small></p>
-  </div></div>
-  <div class="turn">
-    <button type="button" id="before" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-    <p id="where" aria-live="polite">الفاتحة وأول البقرة</p>
-    <button type="button" id="after" aria-label="الصفحة التالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  </div>
-</section>
+  <p>604 صفحات برواية حفص، ولفظ الجلالة فيها بالأحمر. اضغط أي كلمة مطولًا تجد معناها وتفسير آيتها وسبب نزولها.</p>
+  <div class="turn"><button type="button" class="round" id="before" aria-label="الصفحتان السابقتان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p id="where" aria-live="polite">الفاتحة وأول البقرة</p><button type="button" class="round" id="after" aria-label="الصفحتان التاليتان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <button class="act" id="enlarge" type="button">اقرأ الصفحة</button>
+</div></div></section>
 
-<section class="friends" id="friends">
-  <div class="with">
-    <h2>وردك مع من تحب</h2>
-    <p class="sub">أنشئ جلسة وأرسل رمزها. لكل واحد ورده، ويضيء نوره حين يتمّه. ومن تأخر نادوه بعلامة @ فيصله إشعار.</p>
-    <div class="box circle" data-light="people" id="circle"><span>محمد</span><span>أحمد</span><span id="khalid">خالد</span></div>
-  </div>
-  <div class="chat">
-    <div class="talk" id="talk" role="log" aria-label="مثال على حديث الجلسة">
-      <p class="in"><b>أحمد</b>السلام عليكم، من أتمّ ورده اليوم؟</p>
-      <p class="me">وعليكم السلام، أتممته والحمد لله</p>
-      <p class="in"><b>أحمد</b>ما شاء الله، وأنا بلغت آخر سورة الكهف</p>
-      <p class="in"><b>محمد</b>بقي خالد وحده اليوم</p>
-    </div>
-    <div class="choices" id="say" role="group" aria-label="اختر رسالة ترسلها"></div>
-  </div>
-</section>
+<section class="stop" id="asr"><div class="scene"><div class="say">
+  <h2>ذكر لكل حين</h2>
+  <p>471 ذكرًا ودعاء في 21 بابًا، ومع كل ذكر مصدره.</p>
+  <div class="pick box"><select id="door" aria-label="اختر بابًا من الأذكار"></select></div>
+  <p class="dhikr" id="text"></p>
+  <button class="bead" id="bead" type="button"><b id="rest"></b><span id="tell"></span></button>
+  <p class="fine" id="note"></p>
+</div></div></section>
 
+<section class="stop" id="maghrib"><div class="scene"><div class="say">
+  <h2>وردك مع من تحب</h2>
+  <p>أنشئ جلسة وأرسل رمزها. لكل واحد ورده ونوره، ومن تأخر نادوه بعلامة @ فيصله إشعار.</p>
+  <div class="talk" id="talk" role="log" aria-label="مثال على حديث الجلسة">
+    <p class="in"><b>أحمد</b>السلام عليكم، من أتمّ ورده اليوم؟</p>
+    <p class="me">وعليكم السلام، أتممته والحمد لله</p>
+    <p class="in"><b>محمد</b>بقي خالد وحده اليوم</p>
+  </div>
+  <div class="choices" id="say" role="group" aria-label="اختر رسالة ترسلها"></div>
+</div></div></section>
+
+<section class="stop" id="isha"><div class="scene"><div class="sky" id="sky"></div><div class="low">
+  <h2>الأسماء الحسنى</h2>
+  <div class="turn"><button type="button" class="round" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="name" id="name" aria-live="polite"></p><button type="button" class="round" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <p class="brief" id="brief"></p>
+  <p class="fine"><span id="count"></span>، ومع كل اسم في التطبيق شرحه ودليله. المس اسمًا في السماء.</p>
+</div></div></section>
+
+<section class="stop last" id="shuruq"><div class="scene"><div class="say">
+  <blockquote><p>«فَذَلِكَ مِثْلُ الصَّلَوَاتِ الخَمْسِ، يَمْحُو اللَّهُ بِهِ الخَطَايَا»</p><footer>متفق عليه</footer></blockquote>
+  <h2>ابدأ من أذانك القادم</h2>
+  <a class="get big" href="/Aqim.apk" download>حمّل أَقِمْ</a>
+  <p class="fine">تطبيق أندرويد مجاني، بلا إعلانات ولا حساب</p>
+</div></div></section>
+
+<div id="more">
 <section class="also" id="also">
   <h2>وأكثر من ذلك</h2>
-  <div class="box behind" data-light="dust"></div>
-  <div class="list">
-    <details name="also" open><summary>مواقيت موقعك</summary><div><p>تختار طريقة الحساب، وتعدّل الدقائق لتوافق مسجدك.</p><img src="/img/times.webp" alt="شاشة المواقيت" width="540" height="1169" loading="lazy"></div></details>
-    <details name="also"><summary>اتجاه القبلة</summary><div><p>بوصلة ترشدك أين تستدير، وتتأكد منها بالشمس.</p><img src="/img/qibla.webp" alt="شاشة القبلة" width="540" height="1169" loading="lazy"></div></details>
-    <details name="also"><summary>آية كلما فتحت هاتفك</summary><div><p>تبدأ من الفاتحة وتمضي بالترتيب حتى تتم 6236 آية.</p><img src="/img/ayah.webp" alt="آية تظهر عند فتح الهاتف" width="540" height="1169" loading="lazy"></div></details>
-    <details name="also"><summary>وردك اليومي</summary><div><p>صفحات تحددها أو سورة بعينها، ويذكّرك بعد المغرب بنصف ساعة إن بقي منه شيء.</p><img src="/img/quran.webp" alt="شاشة القرآن والورد اليومي" width="540" height="1169" loading="lazy"></div></details>
-    <details name="also"><summary>وقفة للصلاة</summary><div><p>إن شئت، يقف هاتفك عند الأذان مدة تختارها حتى تصلي.</p><img src="/img/hold.webp" alt="صفحة الصلاة" width="540" height="1140" loading="lazy"></div></details>
-    <details name="also"><summary>مسبحة وتذكير</summary><div><p>تعدّ بلمس الشاشة في أي موضع، وتسمع كل ساعة تذكيرًا بالصلاة على النبي ﷺ، أو كل مدة تختارها.</p><img src="/img/tasbih.webp" alt="شاشة المسبحة" width="540" height="1169" loading="lazy"></div></details>
-  </div>
+  <ul>
+    <li><img src="/img/times.webp" alt="شاشة المواقيت" width="540" height="1169" loading="lazy"><h3>مواقيت موقعك</h3><p>تختار طريقة الحساب، وتعدّل الدقائق لتوافق مسجدك.</p></li>
+    <li><img src="/img/qibla.webp" alt="شاشة القبلة" width="540" height="1169" loading="lazy"><h3>اتجاه القبلة</h3><p>بوصلة ترشدك أين تستدير، وتتأكد منها بالشمس.</p></li>
+    <li><img src="/img/ayah.webp" alt="آية تظهر عند فتح الهاتف" width="540" height="1169" loading="lazy"><h3>آية كلما فتحت هاتفك</h3><p>تبدأ من الفاتحة وتمضي بالترتيب حتى تتم 6236 آية.</p></li>
+    <li><img src="/img/quran.webp" alt="شاشة القرآن والورد اليومي" width="540" height="1169" loading="lazy"><h3>وردك اليومي</h3><p>صفحات تحددها أو سورة بعينها، ويذكّرك بعد المغرب بنصف ساعة إن بقي منه شيء.</p></li>
+    <li><img src="/img/hold.webp" alt="صفحة الصلاة" width="540" height="1140" loading="lazy"><h3>وقفة للصلاة</h3><p>إن شئت، يقف هاتفك عند الأذان مدة تختارها حتى تصلي.</p></li>
+    <li><img src="/img/tasbih.webp" alt="شاشة المسبحة" width="540" height="1169" loading="lazy"><h3>مسبحة وتذكير</h3><p>تعدّ بلمس الشاشة في أي موضع، وتسمع كل ساعة تذكيرًا بالصلاة على النبي ﷺ، أو كل مدة تختارها.</p></li>
+  </ul>
 </section>
-
-<section class="dawn" id="dawn">
-  <div class="stage">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="wall" aria-hidden="true"></canvas>
-    <p class="rise" id="rise">ثم يطلع الفجر من جديد</p>
-    <div class="lead" id="lead"><h2>ابدأ من صلاتك القادمة</h2><a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a></div>
-  </div>
-</section>
-
 <section class="install" id="install">
   <div class="how">
     <h2>خطوات التثبيت</h2>
@@ -140,18 +114,18 @@
     <details><summary>هل يعمل على آيفون؟</summary><p>لا، التطبيق لأجهزة أندرويد فقط الآن.</p></details>
   </div>
 </section>
-</main>
 
 <footer>
-  <p>صوت الأذان: Adam-synagda على ويكيميديا كومنز. خط المصحف: مجمع الملك فهد لطباعة المصحف الشريف. الأحاديث وشروحها: موسوعة الأحاديث النبوية HadeethEnc.com. التفسير: الميسر والسعدي. الأذكار: حصن المسلم والدعاء من الكتاب والسنة للقحطاني. شرح الأسماء: القحطاني ونوال العيد والسعدي. الأيقونات: Phosphor، ومعها رسوم للتطبيق. المدن: GeoNames. خريطة اليابسة: Natural Earth. خطوط الموقع: ريم كوفي وألكسندريا وأميري.</p>
+  <p>صوت الأذان: Adam-synagda على ويكيميديا كومنز. خط المصحف: مجمع الملك فهد لطباعة المصحف الشريف. الأحاديث وشروحها: موسوعة الأحاديث النبوية HadeethEnc.com. التفسير: الميسر والسعدي. الأذكار: حصن المسلم والدعاء من الكتاب والسنة للقحطاني. شرح الأسماء: القحطاني ونوال العيد والسعدي. الأيقونات: Phosphor، ومعها رسوم للتطبيق. المدن: GeoNames. السماء: صور Poly Haven. خطوط الموقع: ريم كوفي وألكسندريا وأميري.</p>
 </footer>
-<div class="tags" aria-hidden="true"><b id="tagCity"></b><b id="tagMakkah">مكة المكرمة</b></div>
-<a class="get float" id="float" href="/Aqim.apk" download>حمّل أَقِمْ</a>
-<script src="/data.js"></script>
-<script src="/globe.js"></script>
-<script src="/times.js"></script>
-<script src="/light.js"></script>
-<script src="/scene.js"></script>
-<script src="/main.js"></script>
+</div>
+</main>
+
+<dialog id="reader" aria-label="صفحة المصحف">
+  <div class="paper"><img id="sheet" src="data:," alt="" width="860" height="1400"><button class="word" id="word" type="button" aria-label="معنى كلمة تخافت" aria-expanded="false" hidden></button><p class="sense" id="sense" hidden><b>وَلَا تُخَافِتۡ</b> ولا تُسِرَّ. <small>الميسر في غريب القرآن الكريم</small></p></div>
+  <div class="bar"><button type="button" class="round" id="prev" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="act" id="shut">أغلق</button><button type="button" class="round" id="next" aria-label="الصفحة التالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+</dialog>
+<script src="/data.js" defer></script>
+<script src="/app.js" defer></script>
 </body>
 </html>

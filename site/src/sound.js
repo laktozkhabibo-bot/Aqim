@@ -1,0 +1,66 @@
+// The sound of the river, made here from noise, and the adhan over it.
+export function Sound() {
+  let ctx, river, ear, adhan, bins;
+  function wake() {
+    if (ctx) return ctx.resume();
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const n = ctx.sampleRate * 6, buffer = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buffer.getChannelData(c);
+      let a = 0;
+      for (let i = 0; i < n; i++) { a = (a + 0.05 * (Math.random() * 2 - 1)) / 1.02; d[i] = a * 3; }
+      for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); } // no seam in the loop
+    }
+    river = ctx.createGain();
+    river.gain.value = 0;
+    river.connect(ctx.destination);
+    for (const [type, freq, q, gain, sway, rate] of [['bandpass', 420, 0.6, 0.8, 160, 0.09], ['bandpass', 1500, 1.4, 0.32, 700, 0.23], ['lowpass', 190, 0.4, 0.55, 60, 0.05]]) {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      src.buffer = buffer; src.loop = true; src.loopEnd = (n - 4000) / ctx.sampleRate;
+      f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+      lfo.frequency.value = rate; depth.gain.value = sway;
+      lfo.connect(depth).connect(f.frequency);
+      src.connect(f).connect(g).connect(river);
+      src.start(0, Math.random() * 3); lfo.start();
+    }
+    return ctx.resume();
+  }
+  const to = (v, s = 1.2) => river?.gain.setTargetAtTime(v, ctx.currentTime, s / 3);
+  let flows = false;
+  return {
+    get flows() { return flows; },
+    water(on) { wake(); flows = on; to(on ? 0.16 : 0); },
+    /** One drop, for a touch of the water. */
+    drop(hard) {
+      if (!flows || !ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime, f = 520 + Math.random() * 500;
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.07);
+      g.gain.setValueAtTime(hard ? 0.05 : 0.02, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+    },
+    get playing() { return !!adhan && !adhan.paused; },
+    adhan(changed) {
+      if (!adhan) {
+        wake();
+        adhan = new Audio('/adhan.mp3');
+        try {
+          ear = ctx.createAnalyser(); ear.fftSize = 512; bins = new Uint8Array(ear.fftSize);
+          ctx.createMediaElementSource(adhan).connect(ear); ear.connect(ctx.destination);
+        } catch { ear = null; }
+        adhan.addEventListener('play', () => { if (flows) to(0.04); changed(true); });
+        for (const end of ['pause', 'ended', 'error']) adhan.addEventListener(end, () => { if (flows) to(0.16); changed(false); });
+      }
+      ctx.resume();
+      if (adhan.paused) { adhan.currentTime = 0; adhan.play().catch(() => changed(false)); } else adhan.pause();
+    },
+    hush() { adhan?.pause(); },
+    /** How loud the muezzin is now, 0 to 1. */
+    level() {
+      if (!ear || adhan.paused) return 0;
+      ear.getByteTimeDomainData(bins);
+      let s = 0;
+      for (const v of bins) s += (v - 128) ** 2;
+      return Math.min(1, Math.sqrt(s / bins.length) / 42);
+    },
+  };
+}

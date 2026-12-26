@@ -1,0 +1,12 @@
+{
+  "name": "aqim-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --target=es2022 --legal-comments=none --outfile=public/app.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
