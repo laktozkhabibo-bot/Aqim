@@ -80,3 +80,13 @@ String formatAgo(Duration ago) => switch (ago) {
   Duration(inDays: < 1) => 'منذ ${ago.inHours} س',
   _ => 'منذ ${ago.inDays} ي',
 };
+
+/// "Every so often" in words: 15 → "كل 15 دقيقة", 120 → "كل ساعتين".
+String every(int minutes) => switch (minutes) {
+  60 => 'كل ساعة',
+  90 => 'كل ساعة ونصف',
+  120 => 'كل ساعتين',
+  > 120 && < 660 when minutes % 60 == 0 => 'كل ${minutes ~/ 60} ساعات',
+  <= 10 => 'كل $minutes دقائق',
+  _ => 'كل $minutes دقيقة',
+};

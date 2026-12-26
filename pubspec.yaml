@@ -42,6 +42,9 @@ flutter:
     - family: AqimIcons
       fonts:
         - asset: assets/fonts/AqimIcons.ttf
+    - family: AqimNames
+      fonts:
+        - asset: assets/fonts/AqimNames.ttf
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-400.ttf

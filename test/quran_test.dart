@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/mushaf.dart';
@@ -152,6 +153,19 @@ void main() {
       final first = epochDay(DateTime(2027));
       expect(names.indexFor(DateTime(2027, 1, 1, 23), first), 0);
       expect(names.indexFor(DateTime(2027, 4, 10), first), 0);
+    });
+
+    test('every Name has its drawing in the font', () {
+      final font = File('assets/fonts/AqimNames.ttf').readAsBytesSync();
+      final data = ByteData.sublistView(font);
+      final tables = {
+        for (var i = 0; i < data.getUint16(4); i++)
+          String.fromCharCodes(font, 12 + 16 * i, 16 + 16 * i): data.getUint32(
+            20 + 16 * i,
+          ),
+      };
+      // The Names, and the empty glyph every font starts with.
+      expect(data.getUint16(tables['maxp']! + 4), 100);
     });
 
     test('each short dhikr is in the hadith it names', () {

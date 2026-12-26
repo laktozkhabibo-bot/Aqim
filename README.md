@@ -9,7 +9,7 @@
 | `lib/core`, `lib/data` | Calculation, storage, places, hadith (Dart) |
 | `lib/features` | Screens |
 | `android/.../adhan` | Alarm, sound, overlay and lock page (Kotlin; runs without Flutter) |
-| `android/.../day` | Prayer bar in the notification shade, and the ayah after each unlock |
+| `android/.../day` | Prayer bar, the ayah after each unlock, the passing dhikr, the spoken salawat, and the daily reminders |
 | `server/` | Wird sessions: a Cloudflare Worker with one Durable Object per session |
 | `tool/` | Scripts that rebuild the bundled data |
 
@@ -55,4 +55,14 @@ installed release.
   clouds in `assets/sky`
 - Mushaf: Madinah mushaf, 1441H edition, Hafs. Page data from `quran-qcf4` and `quran_library`,
   checked against each other ayah by ayah
+- Red words: `tool/red_words.txt`, made by `tool/red_words.py`
+- Word meanings: السراج في بيان غريب القرآن and الميسر في غريب القرآن. Tafsir: التفسير الميسر.
+  Occasions of revelation: صحيح أسباب النزول, Ibrahim al-Ali (`tool/prepare_meanings.py`)
+- Names of Allah: Ibn Uthaymin's list in القواعد المثلى, explained from as-Sa'di, al-Muyassar and
+  HadeethEnc (`tool/names.txt`, `tool/prepare_names.py`)
+- Names' calligraphy: traced from Thuluth panels supplied by the app's owner (calligrapher unknown),
+  with 29 Names assembled from the same letters (`tool/prepare_names_font.py`)
+- Salawat recording: supplied by the app's owner (`res/raw/salawat.ogg`)
+- Short dhikr: cut from hadiths already in the app (`tool/prepare_adhkar.py`)
+- Icons: Phosphor 2.1.1 (MIT), with five drawn for the app (`tool/prepare_icons.py`)
 - Prayer times: `adhan_dart` (MIT). Fonts: Alexandria, Amiri (OFL 1.1)

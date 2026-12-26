@@ -156,6 +156,9 @@ class Settings {
     this.showsVerseInApp = true,
     this.showsDhikr = true,
     this.dhikrMinutes = 15,
+    this.saysSalawat = true,
+    this.salawatMinutes = 60,
+    this.salawatRestsAtNight = true,
     this.remindsWird = true,
     this.teachesName = true,
     this.nameMinute = 10 * 60,
@@ -176,6 +179,9 @@ class Settings {
     showsVerseInApp: json['showsVerseInApp'] as bool? ?? true,
     showsDhikr: json['showsDhikr'] as bool? ?? true,
     dhikrMinutes: json['dhikrMinutes'] as int? ?? 15,
+    saysSalawat: json['saysSalawat'] as bool? ?? true,
+    salawatMinutes: json['salawatMinutes'] as int? ?? 60,
+    salawatRestsAtNight: json['salawatRestsAtNight'] as bool? ?? true,
     remindsWird: json['remindsWird'] as bool? ?? true,
     teachesName: json['teachesName'] as bool? ?? true,
     nameMinute: json['nameMinute'] as int? ?? 10 * 60,
@@ -211,6 +217,13 @@ class Settings {
   /// 5 to 60.
   final int dhikrMinutes;
 
+  /// The prayer upon the Prophet, spoken every [salawatMinutes].
+  final bool saysSalawat;
+  final int salawatMinutes;
+
+  /// From 11 at night to 5 in the morning.
+  final bool salawatRestsAtNight;
+
   /// Half an hour after Maghrib when the wird is unread, and when a friend in
   /// a session stops reading.
   final bool remindsWird;
@@ -237,6 +250,9 @@ class Settings {
     bool? showsVerseInApp,
     bool? showsDhikr,
     int? dhikrMinutes,
+    bool? saysSalawat,
+    int? salawatMinutes,
+    bool? salawatRestsAtNight,
     bool? remindsWird,
     bool? teachesName,
     int? nameMinute,
@@ -253,6 +269,9 @@ class Settings {
     showsVerseInApp: showsVerseInApp ?? this.showsVerseInApp,
     showsDhikr: showsDhikr ?? this.showsDhikr,
     dhikrMinutes: dhikrMinutes ?? this.dhikrMinutes,
+    saysSalawat: saysSalawat ?? this.saysSalawat,
+    salawatMinutes: salawatMinutes ?? this.salawatMinutes,
+    salawatRestsAtNight: salawatRestsAtNight ?? this.salawatRestsAtNight,
     remindsWird: remindsWird ?? this.remindsWird,
     teachesName: teachesName ?? this.teachesName,
     nameMinute: nameMinute ?? this.nameMinute,
@@ -271,6 +290,9 @@ class Settings {
     'showsVerseInApp': showsVerseInApp,
     'showsDhikr': showsDhikr,
     'dhikrMinutes': dhikrMinutes,
+    'saysSalawat': saysSalawat,
+    'salawatMinutes': salawatMinutes,
+    'salawatRestsAtNight': salawatRestsAtNight,
     'remindsWird': remindsWird,
     'teachesName': teachesName,
     'nameMinute': nameMinute,

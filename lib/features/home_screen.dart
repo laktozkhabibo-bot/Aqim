@@ -181,7 +181,7 @@ class _NameOfDay extends ConsumerWidget {
         children: [
           SizedBox.square(
             dimension: 92,
-            child: name == null ? null : Medallion(name.name, size: 92),
+            child: name == null ? null : Medallion(today!, name.name, size: 92),
           ),
           const SizedBox(width: 16),
           Expanded(

@@ -94,6 +94,11 @@
             android:exported="false" />
 
         <receiver
+            android:name=".day.SalawatReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".day.Revival"
             android:directBootAware="true"
             android:exported="false" />

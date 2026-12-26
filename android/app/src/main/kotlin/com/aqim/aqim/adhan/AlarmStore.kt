@@ -64,6 +64,23 @@ class AlarmStore(context: Context) {
         get() = prefs.getInt("nextDhikr", 0)
         set(value) = prefs.edit().putInt("nextDhikr", value).apply()
 
+    /** Minutes between two spoken prayers upon the Prophet; 0 is off. A new pace starts from now. */
+    var salawatMinutes: Int
+        get() = prefs.getInt("salawatMinutes", 0)
+        set(value) {
+            if (value != salawatMinutes) nextSalawat = 0
+            prefs.edit().putInt("salawatMinutes", value).apply()
+        }
+
+    var salawatRestsAtNight: Boolean
+        get() = prefs.getBoolean("salawatRests", true)
+        set(value) = prefs.edit().putBoolean("salawatRests", value).apply()
+
+    /** When the next one is due; 0 when none is set. */
+    var nextSalawat: Long
+        get() = prefs.getLong("nextSalawat", 0)
+        set(value) = prefs.edit().putLong("nextSalawat", value).apply()
+
     /** Whether to remind of an unread wird after Maghrib, and of absent friends. */
     var remindsWird: Boolean
         get() = prefs.getBoolean("remindsWird", false)

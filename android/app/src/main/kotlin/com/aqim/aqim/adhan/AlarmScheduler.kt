@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.aqim.aqim.MainActivity
 import com.aqim.aqim.day.DayService
 import com.aqim.aqim.day.Reminders
+import com.aqim.aqim.day.Salawat
 
 object AlarmScheduler {
     private const val REQUEST_PRAYER = 1
@@ -47,6 +48,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         AlarmScheduler.scheduleNext(context)
         Reminders.arm(context)
+        Salawat.arm(context)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
         val test = intent.getBooleanExtra("test", false)
         DayService.sync(context)
@@ -72,6 +74,7 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         AlarmScheduler.scheduleNext(context)
         Reminders.arm(context)
+        Salawat.arm(context)
         DayService.sync(context)
         val booted = intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED

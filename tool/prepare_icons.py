@@ -5,8 +5,8 @@ usage: python3 -I tool/prepare_icons.py PHOSPHOR_DIR
 PHOSPHOR_DIR   unpacked npm package @phosphor-icons/core 2.1.1 (MIT)
 
 Every icon is two glyphs: a soft fill, and the line over it. What the set lacks
-(the Kaaba, prayer beads, raised hands, the mushaf on its stand, the
-eight-pointed star) is drawn here on the same 256 grid with the same 16 stroke.
+(the Kaaba, the muezzin, the mushaf, prayer beads, raised hands, the mushaf on its
+stand, the eight-pointed star) is drawn here on the same 256 grid with the same 16 stroke.
 """
 import math
 import pathlib
@@ -27,7 +27,7 @@ FIRST = 0xE000
 
 # Our name: Phosphor's, with "<>" when it turns around in right-to-left text.
 ICONS = {
-    'home': 'house-line', 'times': 'clock', 'quran': 'book-open-text', 'compass': 'compass-rose',
+    'home': 'house-line', 'compass': 'compass-rose',
     'search': 'magnifying-glass', 'tune': 'sliders-horizontal', 'settings': 'gear-six', 'place': 'map-pin',
     'locate': 'crosshair', 'restart': 'arrow-counter-clockwise', 'sun': 'sun', 'moon': 'moon-stars',
     'bell': 'bell-ringing', 'bellOff': 'bell-slash', 'sound': 'speaker-high', 'down': 'caret-down',
@@ -87,12 +87,41 @@ def raised_hands():
     return unary_union([left, right]), unary_union([*line, *fold])
 
 
+def muezzin():
+    cap = Polygon([(148, 32), *curve((148, 32), (182, 20), (212, 24), (242, 50)), (234, 90), (139, 68)])
+    head = Point(187, 80).buffer(47, quad_segs=16).difference(Polygon([(130, 0), (256, 0), (256, 95), (139, 68), (130, 66)]))
+    body = Polygon([(148, 128), (106, 216), (236, 216), (236, 170), *curve((236, 170), (236, 146), (224, 132), (206, 124))]).buffer(0)
+    hand = unary_union([LineString([(163, 139), (181, 107)]).buffer(15, quad_segs=8), stroke([(180, 122), (198, 124)], 13)])
+    sleeve = stroke([(181, 150), (148, 216)], 14)
+    ball = Point(94, 100).buffer(24, quad_segs=12)
+    grip = Polygon([(74, 86), (86, 122), (22, 142), (15, 126)]).difference(ball)
+    pole = [stroke([(48, 142), (48, 236)], 18)]
+    edge = [shape.exterior.buffer(7, quad_segs=6) for shape in (cap, body, ball, grip)]
+    face = head.difference(cap).exterior.buffer(7, quad_segs=6)
+    line = unary_union([*edge, face, sleeve]).difference(hand.buffer(8, quad_segs=8))
+    line = unary_union([line, hand, *pole])
+    return unary_union([cap, body, ball, grip]).difference(hand.buffer(8, quad_segs=8)), line
+
+
+def mushaf():
+    cover = Polygon([(34, 24), (222, 24), (222, 198), (34, 198)]).buffer(-10).buffer(10, quad_segs=6)
+    cover = scale(cover, 1, 1.05, origin=(128, 198))
+    quarter = [(128, 40), *curve((128, 40), (136, 56), (146, 50), (154, 64)), *curve((154, 64), (170, 62), (176, 72), (176, 84)), (176, 108)]
+    shamsa = Polygon([*quarter, *[(x, 216 - y) for x, y in quarter[::-1]], *[(256 - x, 216 - y) for x, y in quarter], *[(256 - x, y) for x, y in quarter[::-1]]]).buffer(0)
+    shamsa = scale(shamsa, 1.06, 1.06, origin=(128, 108))
+    shamsa = Polygon([(x + 12, y) for x, y in shamsa.exterior.coords])
+    disc = Point(140, 108).buffer(23, quad_segs=14)
+    pages = [stroke([(54, 198), *curve((54, 198), (28, 198), (28, 238), (54, 238)), (216, 238)]), stroke([(66, 218), (214, 218)], 13), stroke([(214, 200), (214, 218)], 13)]
+    ribbon = Polygon([(74, 218), (106, 218), (106, 254), (90, 246), (74, 254)])
+    line = [cover.exterior.buffer(8, quad_segs=6), shamsa.exterior.buffer(6, quad_segs=6), disc.exterior.buffer(6, quad_segs=6), stroke([(62, 28), (62, 192)], 13), stroke([(34, 190), (34, 218)])]
+    return cover.difference(disc), unary_union([*line, *pages, ribbon])
+
+
 def mushaf_stand():
-    left = [(128, 72), *curve((128, 72), (108, 52), (76, 48), (32, 52)), (32, 140), *curve((32, 140), (76, 136), (108, 140), (128, 160))]
-    page = Polygon(left)
+    page = Polygon([(128, 66), *curve((128, 66), (104, 42), (66, 38), (18, 46)), (18, 142), *curve((18, 142), (66, 134), (104, 140), (128, 162))])
     pages = [page, scale(page, -1, 1, origin=(128, 0))]
-    legs = [stroke([(72, 164), (176, 220)]), stroke([(184, 164), (80, 220)])]
-    text = [stroke([(58, 82), (98, 88)], 12), stroke([(58, 108), (98, 114)], 12)]
+    legs = [stroke([(60, 168), (188, 226)], 18), stroke([(196, 168), (68, 226)], 18)]
+    text = [stroke([(46, 76), (98, 84)], 12), stroke([(46, 104), (98, 112)], 12)]
     text += [scale(t, -1, 1, origin=(128, 0)) for t in text]
     return unary_union(pages), unary_union([*(p.exterior.buffer(8, quad_segs=6) for p in pages), *legs, *text])
 
@@ -104,7 +133,7 @@ def star():
     return both, unary_union([both.exterior.buffer(8, quad_segs=6), centre.exterior.buffer(8, quad_segs=8)])
 
 
-DRAWN = {'qibla': kaaba, 'tasbih': beads, 'dua': raised_hands, 'mushaf': mushaf_stand, 'names': star}
+DRAWN = {'times': muezzin, 'quran': mushaf, 'qibla': kaaba, 'tasbih': beads, 'dua': raised_hands, 'mushaf': mushaf_stand, 'names': star}
 
 
 def glyph(draw):

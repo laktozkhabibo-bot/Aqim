@@ -11,6 +11,7 @@ import com.aqim.aqim.adhan.AlarmScheduler
 import com.aqim.aqim.adhan.AlarmStore
 import com.aqim.aqim.day.DayService
 import com.aqim.aqim.day.Reminders
+import com.aqim.aqim.day.Salawat
 import com.aqim.aqim.day.VerseWindow
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -51,11 +52,14 @@ class MainActivity : FlutterActivity() {
                 store.showsVerse = call.argument<Boolean>("verse") ?: false
                 store.showsVerseInApp = call.argument<Boolean>("verseInApp") ?: false
                 store.dhikrMinutes = call.argument<Int>("dhikrMinutes") ?: 0
+                store.salawatMinutes = call.argument<Int>("salawatMinutes") ?: 0
+                store.salawatRestsAtNight = call.argument<Boolean>("salawatRests") ?: true
                 store.remindsWird = call.argument<Boolean>("remindsWird") ?: false
                 store.nameMinute = call.argument<Int>("nameMinute") ?: -1
                 store.firstNameDay = (call.argument<Int>("firstNameDay") ?: 0).toLong()
                 AlarmScheduler.scheduleNext(applicationContext)
                 Reminders.arm(applicationContext)
+                Salawat.arm(applicationContext)
                 DayService.sync(applicationContext)
                 result.success(null)
             }
@@ -70,6 +74,10 @@ class MainActivity : FlutterActivity() {
             }
             "tryVerse" -> result.success(DayService.showVerse())
             "tryDhikr" -> result.success(DayService.showDhikr())
+            "trySalawat" -> {
+                Salawat.play(applicationContext)
+                result.success(null)
+            }
             "greet" -> {
                 if (store.showsVerseInApp && !DayService.isShowingVerse && !verse.isShown) {
                     DayService.showNext(store, verse)

@@ -53,6 +53,9 @@ class FakeSystem implements AqimSystem {
       scheduled = times;
   @override
   Future<bool> tryDhikr() async => true;
+
+  @override
+  Future<void> trySalawat() async {}
   @override
   Future<void> greet() async => greetings++;
   @override
@@ -296,6 +299,7 @@ Future<void> _loadFonts() async {
   for (final (family, files) in [
     ('Alexandria', ['Alexandria-400', 'Alexandria-600', 'Alexandria-700']),
     ('Amiri', ['Amiri-400', 'Amiri-700']),
+    ('AqimNames', ['AqimNames']),
     ('AqimIcons', ['AqimIcons']),
   ]) {
     final loader = FontLoader(family);
@@ -645,7 +649,7 @@ void main() {
     'istighfar': () => const IstighfarScreen(),
     'settings': () => const SettingsScreen(),
     'names': () => const NamesScreen(),
-    'name': () => NameScreen(names: _names, index: 0),
+    'name': () => NameScreen(names: _names, index: 2),
     'mushaf': () => const MushafScreen(page: 293, ayah: 2141),
     'search': () => QuranSearch(mushaf: _mushaf),
     'majlis': () => const MajlisScreen(code: 'ABCDEFGH'),

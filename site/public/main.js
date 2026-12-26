@@ -140,25 +140,16 @@
     } else sound.pause();
   });
 
-  // A khatma to light, juz by juz.
-  const khatma = $('khatma');
-  const lit = new Set([1, 2, 3, 4, 5, 6, 7, 30]);
-  khatma.innerHTML = Array.from({ length: 30 }, (_, i) =>
-    `<button type="button" data-juz="${i + 1}" aria-label="الجزء ${i + 1}" aria-pressed="${lit.has(i + 1)}"><span>${i + 1}</span></button>`).join('');
-  const tell = () => {
-    $('lit').textContent = lit.size === 30
-      ? 'اكتملت الختمة. تقبّل الله منكم.'
-      : `مثال: اكتمل ${lit.size} من 30 جزءًا. اضغط نجمة لتضيئها.`;
-  };
-  khatma.addEventListener('click', (e) => {
-    const star = e.target.closest('button');
-    if (!star) return;
-    const juz = +star.dataset.juz;
-    if (!lit.delete(juz)) lit.add(juz);
-    star.setAttribute('aria-pressed', lit.has(juz));
-    tell();
+  // Encourage the one who stopped, as the app does.
+  $('cheer').addEventListener('click', (e) => {
+    const row = e.target.closest('li');
+    e.target.remove();
+    $('lit').textContent = 'وصلت كلمتك إلى خالد: أعانك الله على وردك.';
+    setTimeout(() => {
+      row.className = 'done';
+      $('khalid').textContent = 'صفحتان، اكتمل ورد اليوم';
+    }, 1400);
   });
-  tell();
 
   // The row of screens. In a right-to-left page, "next" is to the left.
   const rail = $('rail');

@@ -155,6 +155,7 @@ class OutsideSettings extends ConsumerWidget {
           ),
         ],
         const _DhikrSettings(),
+        const _SalawatSettings(),
       ],
     );
   }
@@ -193,9 +194,7 @@ class _DhikrSettingsState extends ConsumerState<_DhikrSettings> {
           title: const Text('ذكر قصير أعلى الشاشة'),
           subtitle: Text(
             settings.showsDhikr
-                ? minutes == 60
-                      ? 'يمرّ من اليمين كل ساعة، والضغط عليه يخفيه'
-                      : 'يمرّ من اليمين كل $minutes دقيقة، والضغط عليه يخفيه'
+                ? 'يمرّ من اليمين ${every(minutes)}، والضغط عليه يخفيه'
                 : 'يذكّرك وأنت على هاتفك',
           ),
           value: settings.showsDhikr,
@@ -230,6 +229,72 @@ class _DhikrSettingsState extends ConsumerState<_DhikrSettings> {
           TextButton(
             onPressed: () => unawaited(_try()),
             child: const Text('أرني ذكرًا الآن'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The spoken prayer upon the Prophet, and how often.
+class _SalawatSettings extends ConsumerStatefulWidget {
+  const _SalawatSettings();
+
+  @override
+  ConsumerState<_SalawatSettings> createState() => _SalawatSettingsState();
+}
+
+class _SalawatSettingsState extends ConsumerState<_SalawatSettings> {
+  static const _paces = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360];
+  int? _dragged;
+
+  void _save(Settings next) =>
+      unawaited(ref.read(settingsProvider.notifier).update(next));
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final chosen = _paces.indexWhere((m) => m >= settings.salawatMinutes);
+    final index = _dragged ?? (chosen < 0 ? _paces.length - 1 : chosen);
+    final pace = every(_paces[index]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('الصلاة على النبي ﷺ بالصوت'),
+          subtitle: Text(
+            settings.saysSalawat
+                ? 'تسمعها $pace، ويسكتها الوضع الصامت'
+                : 'صوت قصير يذكّرك بها على مدار اليوم',
+          ),
+          value: settings.saysSalawat,
+          onChanged: (on) => _save(settings.copyWith(saysSalawat: on)),
+        ),
+        if (settings.saysSalawat) ...[
+          Slider(
+            max: _paces.length - 1,
+            divisions: _paces.length - 1,
+            value: index.toDouble(),
+            label: pace,
+            semanticFormatterCallback: (value) => every(_paces[value.round()]),
+            onChanged: (value) => setState(() => _dragged = value.round()),
+            onChangeEnd: (value) {
+              setState(() => _dragged = null);
+              _save(settings.copyWith(salawatMinutes: _paces[value.round()]));
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تسكت وقت النوم'),
+            subtitle: const Text('من 11 ليلًا إلى 5 فجرًا'),
+            value: settings.salawatRestsAtNight,
+            onChanged: (on) =>
+                _save(settings.copyWith(salawatRestsAtNight: on)),
+          ),
+          TextButton(
+            onPressed: () => unawaited(ref.read(systemProvider).trySalawat()),
+            child: const Text('أسمعني الآن'),
           ),
         ],
       ],

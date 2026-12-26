@@ -13,6 +13,18 @@ const oslo = Place(name: 'أوسلو', lat: 59.9139, lon: 10.7522, country: 'NO'
 const tromso = Place(name: 'ترومسو', lat: 69.6496, lon: 18.956, country: 'NO');
 
 void main() {
+  test('a pace is told in words', () {
+    expect([5, 15, 60, 90, 120, 180, 360].map(every), [
+      'كل 5 دقائق',
+      'كل 15 دقيقة',
+      'كل ساعة',
+      'كل ساعة ونصف',
+      'كل ساعتين',
+      'كل 3 ساعات',
+      'كل 6 ساعات',
+    ]);
+  });
+
   test('every place and day gives five ordered prayers', () {
     for (final place in [makkah, cairo, oslo, tromso]) {
       for (var i = 0; i < 365; i += 5) {

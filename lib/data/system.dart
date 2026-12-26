@@ -67,6 +67,9 @@ abstract interface class AqimSystem {
   /// Shows a short dhikr now; false when the phone does not allow it.
   Future<bool> tryDhikr();
 
+  /// Plays the prayer upon the Prophet once.
+  Future<void> trySalawat();
+
   /// Shows the next ayah over the app, if the reader wants one on opening it.
   Future<void> greet();
 
@@ -115,6 +118,8 @@ class AndroidSystem implements AqimSystem {
         'verse': settings.showsVerse,
         'verseInApp': settings.showsVerseInApp,
         'dhikrMinutes': settings.showsDhikr ? settings.dhikrMinutes : 0,
+        'salawatMinutes': settings.saysSalawat ? settings.salawatMinutes : 0,
+        'salawatRests': settings.salawatRestsAtNight,
         'remindsWird': settings.remindsWird,
         'nameMinute': settings.teachesName ? settings.nameMinute : -1,
         'firstNameDay': firstNameDay,
@@ -135,6 +140,9 @@ class AndroidSystem implements AqimSystem {
   @override
   Future<bool> tryDhikr() async =>
       await _channel.invokeMethod<bool>('tryDhikr') ?? false;
+
+  @override
+  Future<void> trySalawat() => _channel.invokeMethod('trySalawat');
 
   @override
   Future<void> greet() => _channel.invokeMethod('greet');

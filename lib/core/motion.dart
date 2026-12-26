@@ -97,8 +97,9 @@ class _EntranceState extends State<Entrance>
 
 /// An icon that pops when it appears, for the selected tab.
 class PopIcon extends StatelessWidget {
-  const PopIcon(this.icon, {super.key});
+  const PopIcon(this.icon, {this.size, super.key});
   final Sign icon;
+  final double? size;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -106,7 +107,7 @@ class PopIcon extends StatelessWidget {
     duration: const Duration(milliseconds: 420),
     curve: Curves.easeOutBack,
     builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-    child: SignIcon(icon),
+    child: SignIcon(icon, size: size),
   );
 }
 

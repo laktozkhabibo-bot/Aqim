@@ -98,6 +98,7 @@ class DhikrBubble(service: Context) {
     private fun pill(value: String) = TextView(context).apply {
         text = value
         textDirection = View.TEXT_DIRECTION_RTL
+        includeFontPadding = false
         typeface = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Amiri-700.ttf")
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
         setTextColor(Color.rgb(231, 236, 239))
@@ -105,7 +106,7 @@ class DhikrBubble(service: Context) {
         maxWidth = (resources.displayMetrics.widthPixels * 0.78f).toInt()
         setPadding(dp(18), dp(8), dp(18), dp(10))
         background = GradientDrawable().apply {
-            setColor(Color.rgb(34, 56, 67))
+            setColor(Color.rgb(20, 34, 42))
             setStroke(dp(1), Color.rgb(232, 178, 106))
             cornerRadius = dp(20).toFloat()
         }

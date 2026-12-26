@@ -38,7 +38,12 @@ ThemeData buildTheme() {
     error: AqimColors.alert,
     onError: AqimColors.deep,
   );
-  final base = ThemeData(colorScheme: scheme, fontFamily: 'Alexandria');
+  final base = ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'Alexandria',
+    // Has the signs Alexandria lacks, such as ﷺ.
+    fontFamilyFallback: const ['Amiri'],
+  );
   Widget press(BuildContext _, Set<WidgetState> states, Widget? child) =>
       PressScale(
         pressed: states.contains(WidgetState.pressed),

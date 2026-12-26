@@ -162,8 +162,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 destinations: [
                   for (final tab in _tabs)
                     NavigationRailDestination(
-                      icon: SignIcon(tab.icon),
-                      selectedIcon: PopIcon(tab.icon),
+                      icon: SignIcon(tab.icon, size: 28),
+                      selectedIcon: PopIcon(tab.icon, size: 28),
                       label: Text(tab.label),
                     ),
                 ],
@@ -182,8 +182,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         destinations: [
           for (final tab in _tabs)
             NavigationDestination(
-              icon: SignIcon(tab.icon),
-              selectedIcon: PopIcon(tab.icon),
+              icon: SignIcon(tab.icon, size: 28),
+              selectedIcon: PopIcon(tab.icon, size: 28),
               label: tab.label,
             ),
         ],

@@ -68,7 +68,8 @@ class _Content extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Medallion(names.names[today].name, size: 220),
+                Medallion(today, names.names[today].name, size: 220),
+                const SizedBox(height: 12),
                 if (names.names[today].brief case final brief?)
                   Text(
                     brief.text,
@@ -120,7 +121,7 @@ class _Content extends ConsumerWidget {
           primary: false,
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 150,
-            mainAxisExtent: 74,
+            mainAxisExtent: 92,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
           ),
@@ -128,6 +129,7 @@ class _Content extends ConsumerWidget {
           itemBuilder: (_, index) {
             final name = names.names[index].name;
             return _NameTile(
+              index: index,
               name: name,
               isToday: index == today,
               isLearned: learned.contains(name),
@@ -172,11 +174,13 @@ class _Reading extends StatelessWidget {
 
 class _NameTile extends StatelessWidget {
   const _NameTile({
+    required this.index,
     required this.name,
     required this.isToday,
     required this.isLearned,
     required this.onTap,
   });
+  final int index;
   final String name;
   final bool isToday;
   final bool isLearned;
@@ -200,17 +204,11 @@ class _NameTile extends StatelessWidget {
         onTap: onTap,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: FittedBox(
-              child: Text(
-                name,
-                style: scriptureStyle.copyWith(
-                  fontSize: 25,
-                  height: 1.6,
-                  fontWeight: FontWeight.w700,
-                  color: isLearned ? AqimColors.dawn : AqimColors.paper,
-                ),
-              ),
+            padding: const EdgeInsets.all(10),
+            child: DrawnName(
+              index,
+              name,
+              color: isLearned ? AqimColors.dawn : AqimColors.paper,
             ),
           ),
         ),

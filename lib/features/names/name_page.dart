@@ -62,7 +62,7 @@ class _NameScreenState extends ConsumerState<NameScreen> {
         controller: _controller,
         itemCount: names.length,
         onPageChanged: (index) => setState(() => _index = index),
-        itemBuilder: (_, index) => _NameBody(names[index]),
+        itemBuilder: (_, index) => _NameBody(index, names[index]),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -86,7 +86,8 @@ class _NameScreenState extends ConsumerState<NameScreen> {
 }
 
 class _NameBody extends ConsumerWidget {
-  const _NameBody(this.name);
+  const _NameBody(this.index, this.name);
+  final int index;
   final DivineName name;
 
   @override
@@ -103,7 +104,9 @@ class _NameBody extends ConsumerWidget {
               .firstOrNull;
     return PageBody(
       children: [
-        Center(child: Semantics(header: true, child: Medallion(name.name))),
+        Center(
+          child: Semantics(header: true, child: Medallion(index, name.name)),
+        ),
         const SizedBox(height: 20),
         if (name.brief case final brief?)
           Column(
