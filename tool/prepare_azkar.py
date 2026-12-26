@@ -274,7 +274,7 @@ def main(books):
         elif kind == 'فضل':
             text = hisn.virtue.partition('\n')[2]
             whole = [[tidy(p, quran, missing).strip('،. '), ' '.join(hisn.notes[k] for k in NOTE.findall(p))] for p in re.findall(r'.*?⟦[^⟧]*⟧', text, re.S)]
-            add('', [[re.sub(r'^و(?=َ?قَ?ال)', '', t), 1, n.replace('((', '«').replace('))', '»')] for t, n in whole])
+            add('', [[re.sub(r'^وَ?(?=قَ?ال)', '', t), 1, n.replace('((', '«').replace('))', '»')] for t, n in whole])
         else:
             raise SystemExit(line)
     assert chapters == set(range(1, 133)) - {27}, set(range(1, 133)) - chapters
