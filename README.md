@@ -46,9 +46,11 @@ installed release.
 
 ## Sources
 
-- Website: two lands drawn live with three.js (MIT). `/` is a river with five gates, `/qarya/` a village walked from
-  dawn to sunrise. Both share `site/src/`; `npm install && npm run build` in `site/` bundles it into `site/public/app.js`,
-  and `node site/village-page.cjs` makes the village's page out of the river's.
+- Website: `/` is a river with five gates and `/qarya/` a village walked from dawn to sunrise, both drawn live with
+  three.js (MIT); `/hadi/` is the calm one, a phone over one village. Sources are in `site/src/` (`main.js`, `qarya.js`,
+  `hadi.js`); `npm install && npm run build` in `site/` bundles them into `site/public/`.
+  The three friends in the village are figures from Microsoft Rocketbox (MIT), prepared by `tool/people/`, and their
+  voices are synthetic (Supertonic 3, OpenRAIL-M). The village's heading letters are drawn by `tool/aqim_font.py`.
   Skies, ground and clay from Poly Haven (CC0). The gate and its light come from `tool/river/`; the village is built and
   its light baked in Blender by `tool/village/` (`build.py`, `light.py` for each hour, `develop.py`, `tiles.py`).
   Cities from GeoNames (CC BY 4.0) through `tool/prepare_cities.cjs`; the Earth from NASA Blue Marble and Black Marble.

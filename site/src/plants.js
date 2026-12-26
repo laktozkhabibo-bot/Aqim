@@ -28,7 +28,7 @@ export function Plants(K, { bin, meta, land }) {
         float open = clamp(dot(vLight, vec3(.33)) / max(dot(sunCol, vec3(.33)) * .5, .02), 0., 1.);
         vec3 l = vLight * mix(.34, 1.16, vT) * (.86 + .28 * abs(dot(N, sunDir)));
         vec3 c = vC * l + vC * vec3(1.25, 1.15, .5) * sunCol * through * open * 1.5;
-        c += (sunCol * open * .10 + around(reflect(V, N), 4.) * .06) * pow(1. - abs(dot(N, V)), 3.) * vT;
+        c += (sunCol * open * .10 + around(reflect(V, N), 4.) * .06) * pow(max(1. - abs(dot(N, V)), 0.), 3.) * vT;
         gl_FragColor = vec4(haze(c, vP), 1.);
       }`, { ...land.uniforms, wind, span: u(new Vector2(wide, deep)), ahead: u(ahead), size: u(new Vector4(width, tall, thin, 0)) }, { side: DoubleSide });
     m.vertexShader = `

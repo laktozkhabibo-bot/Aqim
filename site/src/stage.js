@@ -108,10 +108,10 @@ export function Stage(canvas, { small, calm, hours, lights, scales, linear = fal
   let picture1, chain = [], W = 0, H = 0, ratio = 1, load = 1;
   const target = (w, h, extra) => new WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, ...extra });
   const down = whole(`uniform sampler2D was; uniform vec2 px; uniform float first;
-    void main() { vec3 c = vec3(0.); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec3 s = texture(was, vUv + vec2(i, j) * px).rgb; if (first > .5) { float l = max(s.r, max(s.g, s.b)); s = min(s, vec3(6.)) * smoothstep(.86, 1.7, l); } c += s * (i == 0 ? 2. : 1.) * (j == 0 ? 2. : 1.); } gl_FragColor = vec4(c / 16., 1.); }`, { was: u(null), px: u(new Vector2()), first: u(0) });
+    void main() { vec3 c = vec3(0.); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec3 s = texture(was, vUv + vec2(i, j) * px).rgb; if (!(dot(s, s) < 1e7)) s = vec3(0.); if (first > .5) { float l = max(s.r, max(s.g, s.b)); s = min(s, vec3(6.)) * smoothstep(.86, 1.7, l); } c += s * (i == 0 ? 2. : 1.) * (j == 0 ? 2. : 1.); } gl_FragColor = vec4(c / 16., 1.); }`, { was: u(null), px: u(new Vector2()), first: u(0) });
   const upward = whole(`uniform sampler2D was, own; uniform vec2 px;
     void main() { vec3 c = vec3(0.); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) c += texture(was, vUv + vec2(i, j) * px * 1.2).rgb * (i == 0 ? 2. : 1.) * (j == 0 ? 2. : 1.); gl_FragColor = vec4(c / 16. * .85 + texture(own, vUv).rgb, 1.); }`, { was: u(null), own: u(null), px: u(new Vector2()) });
-  const last = whole(`uniform sampler2D was, glow; uniform float time, veil, rush, dark; uniform vec2 size; uniform vec3 veilCol;
+  const last = whole(`uniform sampler2D was, glow, wave; uniform float time, veil, rush, dark, gold; uniform vec2 size; uniform vec3 veilCol;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 m = vUv - .5; float r = dot(m, m);
@@ -120,12 +120,16 @@ export function Stage(canvas, { small, calm, hours, lights, scales, linear = fal
       c += texture(glow, vUv).rgb * .55;
       c *= 1. - r * .42;
       c *= mix(vec3(1.), vec3(.40, .46, .72), dark);
+      c = mix(c, pow(max(c, 0.), vec3(.92)) * mix(vec3(2.1, 1.62, 1.10), vec3(2.1, 1.62, 1.28), smoothstep(.3, .8, vUv.y)), gold); // the first sun on everything below
       vec3 over = max(c - .72, 0.); c = min(c, .72) + over / (1. + over * 2.4); // a soft shoulder, nothing burns out
-      c = mix(c, veilCol, veil);
+      if (veil > 0.) { // mist that comes over the road and leaves it elsewhere
+        vec2 p = vUv * vec2(size.x / size.y, 1.); float n = texture(wave, p * .22 + vec2(time * .030, time * .008)).z * .6 + texture(wave, p * .55 - vec2(time * .024, 0.)).z * .4;
+        c = mix(c, veilCol * (.90 + .22 * n), smoothstep(0., 1., clamp(veil * 1.75 - n * .75 - .30 * (1. - vUv.y) * (1. - veil), 0., 1.)));
+      }
       c = mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c));
       c += (hash(gl_FragCoord.xy + fract(time) * 91.) - .5) * .018;
       gl_FragColor = vec4(c, 1.);
-    }`, { was: u(null), glow: u(null), time: G.time, veil: u(0), dark: u(0), rush: u(0), size: u(new Vector2()), veilCol: u(new Vector3()) });
+    }`, { was: u(null), glow: u(null), wave: G.wave, time: G.time, veil: u(0), dark: u(0), gold: u(0), rush: u(0), size: u(new Vector2()), veilCol: u(new Vector3()) });
 
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight;

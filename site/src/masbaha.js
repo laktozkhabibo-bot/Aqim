@@ -4,19 +4,19 @@ import { BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, DstC
 import { VERT } from './glsl.js';
 import { lerp } from './stage.js';
 
-const BEADS = 33, R = 0.0128, PITCH = 0.0246, GAP = 0.036, STOP = 0.0085;
+const BEADS = 33, R = 0.0128, PITCH = 0.0246, GAP = 0.024, STOP = 0.0085, HEAD = [0.036, 0.150], FIRST = 0.0170 - PITCH / 2, DRAWN = 8, ROUND = BEADS - 2;
 
 export function Masbaha(K) {
   const { small, calm, u, paint, solid, add, river } = K;
   const group = new Group(), turn = { now: 0, to: 0, glow: 0 };
   river.add(group);
 
-  // The thread as it fell: it leaves the head on one side and comes back on the other.
-  const lay = [[0.026, 0.146], [-0.012, 0.150], [-0.075, 0.139], [-0.139, 0.094], [-0.158, 0.022], [-0.131, -0.052], [-0.082, -0.108], [-0.012, -0.121], [0.052, -0.096], [0.112, -0.103], [0.166, -0.062], [0.171, 0.008], [0.139, 0.062], [0.128, 0.113], [0.087, 0.148], [0.044, 0.153]];
-  const want = BEADS * PITCH + GAP + 2 * STOP + 0.022;
+  // The thread as it fell: both its ends come out of the one hole in the head.
+  const lay = [HEAD, [0.0076, 0.1403], [-0.030, 0.1355], [-0.080, 0.1250], [-0.139, 0.094], [-0.158, 0.022], [-0.131, -0.052], [-0.082, -0.108], [-0.012, -0.121], [0.052, -0.096], [0.112, -0.103], [0.166, -0.062], [0.171, 0.008], [0.145, 0.060], [0.112, 0.092], [0.078, 0.104], [0.0528, 0.1237], HEAD];
+  const want = BEADS * PITCH + GAP + 2 * STOP + 2 * FIRST;
   let thread;
   for (let k = 1, i = 0; i < 4; i++) {
-    thread = new CatmullRomCurve3(lay.map(([x, z]) => new Vector3(x * k, R, z * k)), false, 'centripetal');
+    thread = new CatmullRomCurve3(lay.map(([x, z]) => new Vector3(HEAD[0] + (x - HEAD[0]) * k, R, HEAD[1] + (z - HEAD[1]) * k)), false, 'centripetal');
     thread.arcLengthDivisions = 600;
     k *= want / thread.getLength();
   }
@@ -64,10 +64,10 @@ export function Masbaha(K) {
   group.add(discs);
 
   const cord = solid([0.30, 0.13, 0.05], { shine: 0.03, blur: 5 });
-  add(new TubeGeometry(thread, 200, 0.0011, 6, false), cord, group);
+  add(new TubeGeometry(thread, 320, 0.0016, 8, false), cord, group);
 
   // The head, its silver collar, and the tassel spread on the stone.
-  const head = new Vector3(0.036, R * 0.98, 0.150), way = new Vector3(0.33, 0, 0.944).normalize(), at = (s) => head.clone().addScaledVector(way, s);
+  const head = new Vector3(HEAD[0], R * 0.98, HEAD[1]), way = new Vector3(0.33, 0, 0.944).normalize(), at = (s) => head.clone().addScaledVector(way, s);
   {
     const turned = [[0, 0], [0.0052, 0.0006], [0.0072, 0.004], [0.0064, 0.0085], [0.0088, 0.0125], [0.0104, 0.019], [0.0098, 0.027], [0.0072, 0.034], [0.0046, 0.0385], [0, 0.0395]].map(([x, y]) => new Vector2(x, y));
     const imam = new Mesh(new LatheGeometry(turned, 30), amber.clone());
@@ -79,6 +79,8 @@ export function Masbaha(K) {
     group.add(imam);
     const cap = add(new LatheGeometry([[0, 0], [0.0052, 0], [0.0062, 0.0025], [0.0050, 0.005], [0.0064, 0.0085], [0.0070, 0.013], [0, 0.0128]].map(([x, y]) => new Vector2(x, y)), 22), silver, group);
     cap.quaternion.copy(imam.quaternion); cap.position.copy(at(0.0388)); cap.position.y -= 0.002;
+    const collar = add(new LatheGeometry([[0, -0.0030], [0.0044, -0.0030], [0.0062, -0.0012], [0.0062, 0.0012], [0.0046, 0.0032], [0, 0.0032]].map(([x, y]) => new Vector2(x, y)), 22), silver, group);
+    collar.quaternion.copy(imam.quaternion); collar.position.copy(at(0.0002));
     const many = small ? 90 : 170, P = [], N = [], I = [], side = new Vector3(way.z, 0, -way.x), knot = at(0.051);
     for (let i = 0; i < many; i++) {
       const a = (i + 0.5) / many, spread = (a - 0.5) * 2, r1 = (i * 0.618) % 1, r2 = (i * 0.381 + 0.17) % 1, layer = Math.sqrt(1 - spread * spread * 0.86) * r1;
@@ -149,15 +151,16 @@ export function Masbaha(K) {
   }
   function strung() {
     // The thumb draws one bead at a time across the bare thread.
-    const n = ((turn.now % BEADS) + BEADS) % BEADS, whole = Math.floor(n + 1e-4), part = n - whole, back = turn.now > BEADS - 1e-3 && whole === 0 ? 1 - part : 0;
-    const over = (i) => (i < whole ? 1 : i === whole ? part : 0);
+    // The bare thread is never at the head; at the end of a round all are drawn back together.
+    const n = ((turn.now + DRAWN - 1) % ROUND) + 1, whole = Math.floor(n + 1e-4), part = Math.max(0, n - whole), back = turn.now + DRAWN - 1 > ROUND - 1e-3 && whole === 1;
+    const over = (i) => (i < whole ? 1 : i === whole ? (back ? 1 : part) : back ? 1 - part : 0);
     for (let i = 0; i < BEADS; i++) {
-      const k = Math.max(over(i), i ? back : 0), s = 0.010 + PITCH * (i + 0.5) + (i > 10 ? STOP : 0) + (i > 21 ? STOP : 0) + (1 - k) * GAP;
+      const k = over(i), s = FIRST + PITCH * (i + 0.5) + (i > 10 ? STOP : 0) + (i > 21 ? STOP : 0) + (1 - k) * GAP;
       const size = R * (0.972 + 0.05 * ((i * 0.618) % 1));
       put(beads, i, s, size, 0.955, i * 2.4 + k * 2.6);
       spots[i].set(dummy.position.x, dummy.position.z, size, size);
     }
-    [10, 21].forEach((i, j) => put(discs, j, 0.010 + PITCH * (i + 1) + STOP * (j + 0.5) + (1 - Math.max(over(i), back)) * GAP, 0.0092, 0.52, 0));
+    [10, 21].forEach((i, j) => put(discs, j, FIRST + PITCH * (i + 1) + STOP * (j + 0.5) + (1 - over(i)) * GAP, 0.0092, 0.52, 0));
     beads.instanceMatrix.needsUpdate = discs.instanceMatrix.needsUpdate = true;
   }
   strung();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="waiting" data-land="village">
+<html lang="ar" dir="rtl" class="waiting" data-land="village" data-at="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,8 +11,9 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://aqim.meysarasalem.workers.dev/img/share-qarya.jpg">
 <link rel="icon" href="/img/icon.png">
-<link rel="preload" href="/fonts/ruqaa.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/aqim.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/qarya.css">
 </head>
 <body>
 <canvas id="river" aria-hidden="true"></canvas>
@@ -23,8 +24,9 @@
   <button type="button" id="water" aria-pressed="false" aria-label="صوت الخطوات والريح"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M4 20L20 3"/></svg></button>
   <a class="get" href="/Aqim.apk" download>حمّل أَقِمْ</a>
 </header>
-<nav id="hours" aria-label="محطات الطريق"><a href="#top"><span>البداية</span></a><a href="#fajr"><span>الفجر</span></a><a href="#dhuhr"><span>الظهر</span></a><a href="#asr"><span>العصر</span></a><a href="#maghrib"><span>المغرب</span></a><a href="#isha"><span>العشاء</span></a><a href="#shuruq"><span>الشروق</span></a></nav>
-<div id="lamps" aria-hidden="true"><b class="on">أحمد</b><b class="on">محمد</b><b id="khalid">خالد</b></div>
+<nav id="hours" aria-label="محطات الطريق"><a href="#top"><span>البداية</span></a><a href="#fajr"><span>الفجر</span></a><a href="#dhuhr"><span>الظهر</span></a><a href="#asr"><span>العصر</span></a><a href="#maghrib"><span>المغرب</span></a><a href="#isha"><span>العشاء</span></a><a href="#shuruq"><span>الشروق</span></a><a href="#yawm"><span>يومك</span></a></nav>
+<div id="heads" aria-hidden="true"><p></p><p></p><p></p></div>
+<div id="road"><a href="#fajr"><b>الفجر</b>أذانك في وقته</a><a href="#dhuhr"><b>الظهر</b>مصحفك بمعانيه</a><a href="#asr"><b>العصر</b>أذكارك ومسبحتك</a><a href="#maghrib"><b>المغرب</b>وردك مع أصحابك</a><a href="#isha"><b>العشاء</b>اسم تتعلّمه كل يوم</a></div>
 <main>
 
 <section class="stop first" id="top"><div class="scene">
@@ -41,7 +43,7 @@
   <p class="clock" id="clock" dir="ltr">0:00:00</p>
   <ol class="five" id="five"></ol>
   <p class="qibla"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path id="needle" d="M24 7l6 17h-12z"/></svg><span id="bearing"></span></p>
-  <div class="acts"><button class="act earth" id="city" type="button"><i aria-hidden="true"></i>اختر مدينتك من الأرض</button><button class="act soft" id="hear" type="button">اسمع الأذان</button><button class="ask-how" type="button" data-how="fajr">كيف يعمل الأذان؟</button></div>
+  <div class="acts"><button class="act" id="city" type="button">اختر مدينتك</button><button class="act soft" id="hear" type="button">اسمع الأذان</button><button class="ask-how" type="button" data-how="fajr">كيف يعمل الأذان؟</button></div>
 </div></div></section>
 
 <section class="stop" id="dhuhr"><div class="scene"><div class="say">
@@ -63,30 +65,31 @@
 
 <section class="stop" id="maghrib"><div class="scene"><div class="say">
   <h2>وردك مع من تحب</h2>
-  <p>أنشئ جلسة وأرسل رمزها. لكل واحد ورده ونوره، ومن تأخر نادوه بعلامة @ فيصله إشعار.</p>
-  <div class="talk" id="talk" role="log" aria-label="مثال على حديث الجلسة">
-    <p class="in"><b>أحمد</b>السلام عليكم، من أتمّ ورده اليوم؟</p>
-    <p class="me">وعليكم السلام، أتممته والحمد لله</p>
-    <p class="in"><b>محمد</b>بقي خالد وحده اليوم</p>
-  </div>
-  <div class="choices" id="say" role="group" aria-label="اختر رسالة ترسلها"></div>
+  <p>أصحابك في الجلسة يسألون عن وردك، فأجبهم.</p>
+  <div class="choices" id="say" role="group" aria-label="اختر جوابك"></div>
+  <p class="hidden" id="heard" role="log"></p>
+  <p class="fine">في التطبيق تنشئ جلسة وترسل رمزها، ولكل واحد ورده. ومن تأخر ناديته بعلامة @ فيصله إشعار.</p>
   <button class="ask-how" type="button" data-how="maghrib">كيف أبدأ جلسة؟</button>
 </div></div></section>
 
 <section class="stop" id="isha"><div class="scene">
   <h2>أسماء الله الحسنى</h2>
-  <div class="sky" id="sky"><i id="ring"></i></div>
+  <div class="sky" id="sky"></div>
   <div class="low">
-    <p class="name" id="name" aria-live="polite"></p>
-    <p class="brief" id="brief"></p>
-    <div class="turn"><button type="button" class="round clear" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="act" id="all">اعرض الأسماء كلها</button><button type="button" class="round clear" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
-    <button class="ask-how" type="button" data-how="isha">كيف أتعلّمها في التطبيق؟</button>
+    <button type="button" class="round clear" id="earlier" aria-label="الاسم السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div><p class="name" id="name" aria-live="polite"></p><p class="brief" id="brief"></p></div>
+    <button type="button" class="round clear" id="later" aria-label="الاسم التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="acts"><button type="button" class="act" id="all">اقرأ الأسماء كلها</button><button class="ask-how" type="button" data-how="isha">كيف أتعلّمها في التطبيق؟</button></div>
   </div>
 </div></section>
 
-<section class="stop last" id="shuruq"><div class="scene"><div class="say">
+<section class="stop" id="shuruq"><div class="scene">
   <blockquote><p>«وَكُلُّ خُطْوَةٍ تَمْشِيهَا إِلَى الصَّلَاةِ صَدَقَةٌ»</p><footer>رواه البخاري ومسلم</footer></blockquote>
-  <h2>ابدأ من أذانك القادم</h2>
+</div></section>
+
+<section class="stop last" id="yawm"><div class="scene"><div class="say">
+  <h2>هذا يومك مع أقم</h2>
+  <p>طريق واحد من الفجر إلى العشاء، والتطبيق معك في كل محطة منه.</p>
   <a class="get big" href="/Aqim.apk" download>حمّل أَقِمْ</a>
   <p class="fine">تطبيق أندرويد مجاني، بلا إعلانات ولا حساب</p>
 </div></div></section>
@@ -142,7 +145,7 @@
 </dialog>
 <dialog class="how-it bare" id="how-isha" aria-label="اسم تتعلّمه كل يوم">
   
-  <div><h2 tabindex="-1" autofocus>اسم تتعلّمه كل يوم</h2><ul><li><h3>اسم اليوم</h3><p>يصلك كل يوم إشعار باسم جديد، فتفتحه وتقرأ معناه.</p></li><li><h3>الشرح والدليل</h3><p>لكل اسم شرحه المفصّل، وآياته تفتحها في المصحف، وحديث من السنة إن وُجد.</p></li><li><h3>ما تعلّمته</h3><p>تضع علامة على الاسم الذي تعلّمته، وترى كم بقي لك.</p></li><li><h3>من أين جُمعت؟</h3><p>هذه الأسماء كما جمعها الشيخ ابن عثيمين من الكتاب والسنة: 81 من القرآن و18 من السنة.</p></li></ul><button type="button" class="act" data-close>فهمت</button></div>
+  <div><h2 tabindex="-1" autofocus>اسم تتعلمه كل يوم</h2><ul><li><h3>اسم اليوم</h3><p>يصلك كل يوم إشعار باسم جديد، فتفتحه وتقرأ معناه.</p></li><li><h3>الشرح والدليل</h3><p>لكل اسم شرحه المفصّل، وآياته تفتحها في المصحف، وحديث من السنة إن وُجد.</p></li><li><h3>ما تعلّمته</h3><p>تضع علامة على الاسم الذي تعلّمته، وترى كم بقي لك.</p></li><li><h3>من أين جُمعت؟</h3><p>هذه الأسماء كما جمعها الشيخ ابن عثيمين من الكتاب والسنة: 81 من القرآن و18 من السنة.</p></li></ul><button type="button" class="act" data-close>فهمت</button></div>
 </dialog>
 
 <dialog id="names" aria-labelledby="names-title">
@@ -150,18 +153,11 @@
   <ol id="grid"></ol>
 </dialog>
 
-<dialog id="planet" aria-label="اختر مدينتك من الأرض">
-  <canvas id="globe" aria-hidden="true"></canvas>
-  <div id="labels" aria-hidden="true"></div>
-  <button type="button" class="round" id="land" aria-label="أغلق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-  <div class="zoom"><button type="button" class="round" id="closer" aria-label="قرّب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="round" id="farther" aria-label="أبعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
-  <div class="where">
-    <h2 id="there"></h2>
-    <p id="toward"></p>
-    <ol class="five" id="theirs"></ol>
-    <button type="button" class="act" id="settle"></button>
-  </div>
-  <div class="find"><input id="find" type="search" autocomplete="off" placeholder="ابحث عن مدينتك" aria-label="ابحث عن مدينتك"><ul id="found" hidden></ul><p>أدر الأرض بإصبعك، والمس مدينتك.</p></div>
+<dialog id="skies" aria-label="اختر مدينتك">
+  <div class="top"><input id="find" type="search" autocomplete="off" placeholder="ابحث عن مدينتك" aria-label="ابحث عن مدينتك"><button type="button" class="act" id="locate">حدّد موقعي</button><button type="button" class="round" data-close aria-label="أغلق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <p id="none" role="status"></p>
+  <ol id="lands"></ol>
+  <div id="ribbon" aria-hidden="true"><i></i></div>
 </dialog>
 
 <dialog id="reader" aria-label="صفحة المصحف">
@@ -169,6 +165,6 @@
   <div class="bar"><button type="button" class="round" id="prev" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="act" id="shut">أغلق</button><button type="button" class="round" id="next" aria-label="الصفحة التالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
 </dialog>
 <script src="/data.js" defer></script>
-<script src="/app.js" defer></script>
+<script src="/qarya.js" defer></script>
 </body>
 </html>

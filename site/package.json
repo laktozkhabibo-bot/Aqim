@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --target=es2022 --legal-comments=none --outfile=public/app.js"
+    "build": "esbuild app=src/main.js qarya=src/qarya.js hadi/hadi=src/hadi.js --bundle --minify --target=es2022 --legal-comments=none --outdir=public"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

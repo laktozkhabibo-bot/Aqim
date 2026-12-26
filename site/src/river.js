@@ -198,7 +198,7 @@ export function River(K, { word, book, beads, phone, name }) {
           vec3 v = vP - eye; float far = length(v);
           vec2 p = vP.xy * vec2(.0075, .021) + vec2(time * .006 + seed, seed * 1.7 - time * .0017);
           float n = texture(wave, p).z * .6 + texture(wave, p * 2.3 + .4).z * .4;
-          float a = smoothstep(.36, .74, n) * smoothstep(0., .1, vUv.y) * pow(1. - vUv.y, 2.) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x);
+          float a = smoothstep(.36, .74, n) * smoothstep(0., .1, vUv.y) * pow(max(1. - vUv.y, 0.), 2.) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x);
           a *= mist * smoothstep(9., 34., far) * .5;
           if (a < .003) discard;
           gl_FragColor = vec4(mistColor(v / far) * 1.06, a);

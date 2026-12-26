@@ -1,9 +1,10 @@
 import { World } from './world.js';
+import { River, HOURS } from './river.js';
+import { NameInSky } from './name.js';
 import { Times } from './times.js';
 import { PLACES } from './cities.js';
 import { Sound } from './sound.js';
 import SCALES from './scales.json';
-import LIGHTS from './lights.json';
 import { Planet } from './planet.js';
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
@@ -12,13 +13,13 @@ const small = Math.min(screen.width, innerWidth) < 860;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const land = root.dataset.land ?? 'river', village = land === 'village', sound = Sound(land);
+const sound = Sound('river');
 
 // ---- The world -----------------------------------------------------------------------
 let fresh = 0; // until when a picture is still owed, for those who asked for no motion
 const owe = () => { fresh = performance.now() + 1500; };
 const world = World($('river'), {
-  land, small, calm, logo: AQIM.logo, names: AQIM.names, scales: village ? LIGHTS : SCALES,
+  make: River, hours: HOURS, Name: NameInSky, small, calm, logo: AQIM.logo, names: AQIM.names, scales: SCALES,
   pages: [1, 2, 293, 294, 603, 604].map((p) => `/img/page-${p}.webp`),
   screens: ['times', 'quran', 'ayah', 'tasbih', 'qibla'].map((s) => `/img/${s}.webp`),
   onload: (k) => { $('fill').style.setProperty('--k', k); owe(); },

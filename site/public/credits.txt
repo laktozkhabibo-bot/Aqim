@@ -10,3 +10,6 @@
 صور الأرض: NASA Blue Marble و Black Marble
 خطوط الموقع: عارف رقعة وألكسندريا وأميري (OFL 1.1)
 الرسم ثلاثي الأبعاد: three.js (MIT)
+أشخاص المجلس: مكتبة Microsoft Rocketbox (MIT, © 2020 Microsoft)، شخصيات متخيّلة
+أصوات المجلس: صوت مولّد بالحاسوب، Supertonic 3 من Supertone (OpenRAIL-M)
+خط عناوين القرية: مرسوم على شكل كلمة «أقم» في شعار التطبيق

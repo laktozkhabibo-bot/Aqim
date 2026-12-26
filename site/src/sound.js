@@ -2,7 +2,8 @@
 // and the adhan over it.
 export function Sound(land) {
   const village = land === 'village', LOUD = village ? 0.11 : 0.16;
-  let noise, ctx, river, ear, adhan, bins;
+  const voices = {};
+  let noise, ctx, river, ear, adhan, bins, bins2, saying = null;
   function wake() {
     if (ctx) return ctx.resume();
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -71,6 +72,27 @@ export function Sound(land) {
       if (adhan.paused) { adhan.currentTime = 0; adhan.play().catch(() => changed(false)); } else adhan.pause();
     },
     hush() { adhan?.pause(); },
+    /** Someone near you says [name]; resolves when they have finished. Silent until a touch allows sound. */
+    async voice(name, side = 0) {
+      const a = (voices[name] ??= new Audio(`/friends/${name}.mp3`));
+      if (!a.ear && ctx) { a.ear = ctx.createAnalyser(); a.ear.fftSize = 512; const p = ctx.createStereoPanner?.(), s = ctx.createMediaElementSource(a); s.connect(a.ear); if (p) { p.pan.value = side; a.ear.connect(p).connect(ctx.destination); } else a.ear.connect(ctx.destination); }
+      if (!ctx) return false;
+      await ctx.resume(); a.currentTime = 0;
+      try { await a.play(); } catch { return false; }
+      saying = a; if (flows) to(LOUD * 0.35);
+      await new Promise((r) => { a.onended = a.onpause = a.onerror = r; });
+      if (saying === a) saying = null; if (flows) to(LOUD);
+      return true;
+    },
+    quiet() { saying?.pause(); },
+    wake: () => { try { wake(); } catch { /* no sound here */ } },
+    /** How far into the words, and how loud, both 0 to 1. */
+    saying() {
+      if (!saying?.ear) return null;
+      const b = (bins2 ??= new Uint8Array(512)); saying.ear.getByteTimeDomainData(b);
+      let s = 0; for (const v of b) s += (v - 128) ** 2;
+      return { at: saying.duration ? saying.currentTime / saying.duration : 0, loud: Math.min(1, Math.sqrt(s / b.length) / 22) };
+    },
     /** How loud the muezzin is now, 0 to 1. */
     level() {
       if (!ear || adhan.paused) return 0;

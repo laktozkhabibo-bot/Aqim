@@ -4,21 +4,19 @@ import { Vector2 } from 'three';
 import { Stage } from './stage.js';
 import { Word, Book, Phone, Dust } from './things.js';
 import { Masbaha } from './masbaha.js';
-import { NameInSky } from './name.js';
-import { River, HOURS as RIVER } from './river.js';
-import { Village, HOURS as VILLAGE } from './village.js';
 
-export function World(canvas, { land, small, calm, logo, names, pages, screens, scales, onload }) {
-  const village = land === 'village', m = small ? '-m' : '';
+/** make: River or Village, with its hours, its way of showing a Name, and whether it is the village. */
+export function World(canvas, { make, hours, Name, village, small, calm, logo, names, pages, screens, scales, onload }) {
+  const m = small ? '-m' : '';
   const K = Stage(canvas, {
-    small, calm, scales, linear: village, hours: village ? VILLAGE : RIVER,
+    small, calm, scales, linear: village, hours,
     lights: village ? [(n) => `/village/wall-${n}${m}.webp`, (n) => `/village/ground-${n}${m}.webp`] : [(n) => `/river/light-${n}.webp`],
   });
   if (!K) return null;
   if (village) { K.lit[0].of = 'wall-'; K.lit[1].of = 'ground-'; }
-  const things = { word: Word(K, logo), book: Book(K, pages), beads: Masbaha(K), phone: Phone(K, screens), name: NameInSky(K, names) };
+  const things = { word: Word(K, logo), book: Book(K, pages), beads: Masbaha(K), phone: village ? null : Phone(K, screens), name: Name(K, names) };
   Dust(K);
-  const at = (village ? Village : River)(K, things), aim = new Vector2();
+  const at = make(K, things), aim = new Vector2();
   let ended = false, less = 0;
   const first = [K.askHour(0), K.picture('/river/wave.webp', { srgb: false, repeat: true }).then((t) => { K.G.wave.value = t; }), ...at.first];
   let done = 0;
@@ -41,6 +39,7 @@ export function World(canvas, { land, small, calm, logo, names, pages, screens, 
     call: (level) => at.call?.(level),
     step(heard) { at.heard = heard; },
     count: things.beads.count,
+    over: at.over, speak: at.speak, seen: at.seen, settled: at.settled,
     lampAt: at.lampAt, light: at.light, everyLamp: at.everyLamp,
     choose: things.name.choose, nameAt: things.name.fit, letters: things.name.letters,
     /** Frames came too slowly: draw fewer points. */
@@ -48,7 +47,7 @@ export function World(canvas, { land, small, calm, logo, names, pages, screens, 
     ask: K.askHour,
     stop() { ended = true; }, go() { ended = false; },
     ready: Promise.all(first),
-    rest: () => Promise.all([things.book.load(), things.phone.load()]),
+    rest: () => Promise.all([things.book.load(), things.phone?.load(), at.load?.()]),
   };
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); api.onlost?.(); });
   K.resize();

@@ -1,24 +1,27 @@
 // The village: a hill of grass before dawn, a path between clay houses, and the
 // crest where the sun comes up. The visitor walks through it.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DoubleSide, DstColorFactor, FloatType, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, LatheGeometry, Mesh, NearestFilter, PlaneGeometry, RedFormat, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DoubleSide, DstColorFactor, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, LatheGeometry, Mesh, NearestFilter, PlaneGeometry, RedFormat, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 import { VERT } from './glsl.js';
 import { Plants } from './plants.js';
 import { clamp, smooth, lerp, RAD } from './stage.js';
+import { Friends } from './friends.js';
 import META from './village.json';
 
-const [X0, X1, Z0, Z1] = META.ground.area, STOPS = META.stops, EYE = 1.66;
+const [X0, X1, Z0, Z1] = META.ground.area, EYE = 1.66;
+export const STOPS = META.stops, LAST = STOPS.length; // after the last stop comes the look back from above
+const BENCH = -231.7, WALL = -294.6;
 const line = META.path, bend = (z) => { const k = clamp((60 - z) / 2, 0, line.length - 1.001), i = Math.floor(k); return lerp(line[i], line[i + 1], k - i); };
 
 export const HOURS = [
-  { name: 'fajr', bright: 1.5, sun: [6, 5], light: [0.07, 0.044, 0.044], fog: 0.0060, disc: null, mist: 1, dusk: 0.62 },
-  { name: 'dhuhr', bright: 1.8, sun: [132, 50], light: [0.99, 0.94, 0.85], fog: 0.0016, disc: null, mist: 0, dusk: 0 },
-  { name: 'asr', bright: 1.42, sun: [98, 24], light: [1.40, 1.06, 0.64], fog: 0.0024, disc: null, mist: 0, dusk: 0 },
-  { name: 'maghrib', sun: [3, 5.5], light: [0.89, 0.41, 0.20], fog: 0.0036, disc: [0, 5.4, 2.4, [1.0, 0.60, 0.27]], mist: 0.25, dusk: 0.8 },
-  { name: 'isha', sun: [-140, 38], light: [0.052, 0.069, 0.095], fog: 0.0026, disc: null, mist: 0.35, dusk: 1 },
-  { name: 'shuruq', sun: [-14, 9], light: [1.02, 0.73, 0.47], fog: 0.0042, disc: [-3, 5.2, 2.6, [1.0, 0.80, 0.52]], mist: 1, dusk: 0.16 },
+  { name: 'fajr', veil: [0.20, 0.19, 0.30], bright: 1.5, sun: [6, 5], light: [0.07, 0.044, 0.044], fog: 0.0060, disc: null, mist: 1, dusk: 0.62 },
+  { name: 'dhuhr', veil: [0.80, 0.86, 0.92], bright: 1.8, sun: [132, 50], light: [0.99, 0.94, 0.85], fog: 0.0016, disc: null, mist: 0, dusk: 0 },
+  { name: 'asr', veil: [0.86, 0.74, 0.56], bright: 1.42, sun: [98, 24], light: [1.40, 1.06, 0.64], fog: 0.0024, disc: null, mist: 0, dusk: 0 },
+  { name: 'maghrib', veil: [0.62, 0.36, 0.27], sun: [3, 5.5], light: [0.89, 0.41, 0.20], fog: 0.0036, disc: [0, 5.4, 2.4, [1.0, 0.60, 0.27]], mist: 0.25, dusk: 0.8 },
+  { name: 'isha', veil: [0.040, 0.050, 0.095], sun: [-140, 38], light: [0.052, 0.069, 0.095], fog: 0.0026, disc: null, mist: 0.35, dusk: 1 },
+  { name: 'shuruq', veil: [0.90, 0.68, 0.50], sun: [-14, 9], light: [1.02, 0.73, 0.47], fog: 0.0042, disc: [-3, 5.2, 2.6, [1.0, 0.80, 0.52]], mist: 1, dusk: 0.16 },
 ];
 
-export function Village(K, { word, book, beads, phone, name }) {
+export function Village(K, { word, book, beads, name }) {
   const { gl, small, calm, u, G, picture, blank, paint, solid, scene, river: world, camera, add, dome, lit } = K;
   const [wall, floor] = lit, dusk = u(0);
   let heights = null, plants = null, grounds;
@@ -126,6 +129,7 @@ export function Village(K, { word, book, beads, phone, name }) {
     }`, { ...land.uniforms, dirt: tex.dirt, dirtN: tex['dirt-n'], lawn: tex.lawn, stone: tex.stone });
 
   const unzip = async (url) => new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const ahead = new Vector3();
   const built = [
     unzip('/village/village.bin').then((b) => {
       const g = new BufferGeometry(), get = (k, T) => { const [at, n] = META.village.parts[k]; return new T(b, at, n); };
@@ -149,7 +153,7 @@ export function Village(K, { word, book, beads, phone, name }) {
       }
       const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(P, 3)); g.setIndex(new BufferAttribute(I, 1)); g.computeVertexNormals();
       grounds = add(g, earth);
-      furnish();
+      furnish(); thread();
     }),
     picture('/village/map.webp', { srgb: false, mips: false }).then((t) => { map.value = t; }),
     unzip('/village/plants.bin').then((b) => { plants = Plants(K, { bin: b, meta: META, land }); }),
@@ -182,28 +186,35 @@ export function Village(K, { word, book, beads, phone, name }) {
     board.rotation.x = lip.rotation.x = 0.56; board.position.set(0, 0.945, 0); lip.position.set(0, 0.945 + 0.018 - Math.sin(0.56) * 0.178, Math.cos(0.56) * 0.182);
     const s = blob(0.9, 0.9, 0.75); s.position.y = 0.006; stand.add(s);
     add(rough(new BoxGeometry(0.56, 0.055, 0.50, 26, 3, 24), 0.0011), slabStone, slab);
-    add(rough(new IcosahedronGeometry(0.05, 5).scale(0.95, 1.0, 0.8), 0.003, 3), slabStone, prop);
-    world.add(book.group, beads.group, phone.group);
+    for (let i = 0; i < 3; i++) { const s = add(rough(new BoxGeometry(0.56, 0.43, 0.44, 22, 16, 18), 0.0045, i * 3.1), slabStone, prop); s.name = `seat${i}`; const b = blob(1.5, 1.3, 0.8); prop.add(b); }
+    world.add(book.group, beads.group);
   }
+  Promise.all(surfaces).then(() => { name.clay.value = tex.clay.value; name.clayN.value = tex['clay-n'].value; });
   const spotOf = {};
   function furnish() {
     const bz = -119.35, bx = bend(bz) - 0.55;
     stand.position.set(bx, heightAt(bx, bz), bz);
     const mz = -173.0, mx = bend(mz) - 2.9;
     slab.position.set(mx, heightAt(mx, mz) + 0.985, mz); slab.rotation.y = 0.06;
-    const [rx, ry, rz] = META.rock;
-    prop.position.set(rx - 0.005, ry + 0.03, rz - 0.055);
-    Object.assign(spotOf, { book: stand.position, beads: slab.position, phone: new Vector3(rx, ry, rz) });
+    // Three stones about a lantern, a little off the path.
+    const cx = bend(BENCH) - 1.0, on = (x, z) => heightAt(x, z), side = K.tall ? 0.90 : 1, seats = [[cx + 0.02, BENCH - 0.52, 0.02], [cx - 1.02 * side, BENCH + 0.06, 0.50], [cx + 0.98 * side, BENCH - 0.02, -0.46]];
+    seats.forEach(([x, z, turn], i) => {
+      const s = prop.children[i * 2], b = prop.children[i * 2 + 1], back = 0.02;
+      s.position.set(x - Math.sin(turn) * back, on(x, z) + 0.20, z - Math.cos(turn) * back); s.rotation.y = turn + 0.06 * (i - 1); b.position.set(x + Math.sin(turn) * 0.16, on(x, z) + 0.03, z + Math.cos(turn) * 0.16);
+    });
+    const light = new Vector3(cx - 0.02, on(cx, BENCH + 0.75) + 0.27, BENCH + 0.75);
+    friends.place(seats.map(([x, z, turn]) => [x, on(x, z) + 0.005, z, turn]), light.clone().add(ahead.set(0, 0.12, 0.05)));
+    const wx = bend(WALL) - 0.1, foot = new Vector3(wx, on(wx, WALL) - 0.05, WALL), glow = new Vector3(wx - (K.tall ? 0.62 : 1.5), 0, WALL + 1.5); glow.y = on(glow.x, glow.z) + 0.25;
+    name.place(foot, K.tall ? 0.84 : 0.98, K.tall ? 1.95 : 1.86, glow);
+    Object.assign(spotOf, { book: stand.position, beads: slab.position, bench: new Vector3(cx, on(cx, BENCH), BENCH), light, wall: foot, glow });
     lanterns();
   }
 
   // ---- Lanterns -----------------------------------------------------------------------------------------
-  const lamps = [], FRIENDS = 3;
+  const lamps = [], friends = Friends(K, { unzip });
   let place1, live1;
   function lanterns() {
-    const t = K.tall, wallAt = (z, off, h) => { const x = bend(z) + off; return [x, heightAt(x, z) + h, z]; };
-    const friends = t ? [wallAt(-237.4, -1.42, 0.18), wallAt(-238.2, 1.36, 0.18), wallAt(-247, 0.05, 0.18)] : [wallAt(-238.6, -3.8, 0.98), wallAt(-235.6, -3.8, 0.98), wallAt(-245.2, -3.7, 0.98)];
-    friends.forEach((p, i) => lamps.push({ at: new Vector3(...p), size: t ? 1.5 : 1.25, want: i < 2 ? 1.2 : 0.10, lit: i < 2 ? 1.2 : 0.10, seed: i * 2.7 }));
+    lamps.push({ at: spotOf.light, size: 1.35, want: 1.25, lit: 1.25, seed: 0 }, { at: spotOf.glow, size: 1.3, want: 1.1, lit: 1.1, seed: 2.7 });
     META.lamps.forEach(([x, y, z, power, kind], i) => lamps.push({ at: new Vector3(x, y, z), size: kind === 2 ? 1.7 : kind === 0 ? 0.01 : 1, want: 0.8 + power * 0.2, lit: 0.9, seed: i * 1.7, far: kind === 0 ? 2.6 : 1 }));
     const n = lamps.length; place1 = new InstancedBufferAttribute(new Float32Array(n * 4), 4); live1 = new InstancedBufferAttribute(new Float32Array(n * 3), 3);
     const each = (geometry, material, order = 0) => { const g = new InstancedBufferGeometry(); g.index = geometry.index; for (const [k, a] of Object.entries(geometry.attributes)) g.setAttribute(k, a); g.setAttribute('place', place1); g.setAttribute('live', live1); g.instanceCount = n; const m = new Mesh(g, material); m.frustumCulled = false; m.renderOrder = order; world.add(m); };
@@ -234,7 +245,7 @@ export function Village(K, { word, book, beads, phone, name }) {
         void main() {
           vec3 v = vP - eye; float far = length(v); vec2 p = vP.xy * vec2(.0062, .019) + vec2(time * .005 + seed, seed * 1.7 - time * .0012);
           float n = texture(wave, p).z * .6 + texture(wave, p * 2.3 + .4).z * .4;
-          float a = smoothstep(.34, .74, n) * smoothstep(0., .25, vUv.y) * pow(1. - vUv.y, 1.7) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x) * mist * smoothstep(14., 50., far) * .62;
+          float a = smoothstep(.34, .74, n) * smoothstep(0., .25, vUv.y) * pow(max(1. - vUv.y, 0.), 1.7) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x) * mist * smoothstep(14., 50., far) * .62;
           if (a < .003) discard; gl_FragColor = vec4(mistColor(v / far) * 1.05, a);
         }`, { mist: side ? mist : mist, seed: u((i * 0.37) % 1) }, { transparent: true, depthWrite: false }));
       m.position.set(x, y, z); m.renderOrder = 4;
@@ -242,74 +253,94 @@ export function Village(K, { word, book, beads, phone, name }) {
   }
 
   // ---- The walk ------------------------------------------------------------------------------------------------
-  const look = new Vector2(), eye = new Vector3(), goal = new Vector3(), ahead = new Vector3();
+  const look = new Vector2(), eye = new Vector3(), goal = new Vector3();
   const pace = { was: null, gone: 0, speed: 0, foot: 0 };
   const api = {};
-  function place(t, now, dt, aim) {
-    t = clamp(t, 0, STOPS.length - 1);
-    const i = Math.min(STOPS.length - 2, Math.floor(t)), tall = K.tall, z = lerp(STOPS[i], STOPS[i + 1], t - i);
+  function place(s, now, dt, aim) {
+    const { stop, z, lift } = s, tall = K.tall, x = bend(z), at = (n) => (stop === n ? s.lean : 0), above = stop === LAST;
     look.x = lerp(look.x, aim.x, 1 - Math.exp(-dt * 2.4)); look.y = lerp(look.y, aim.y, 1 - Math.exp(-dt * 2.4));
-    const at = (n, wide = 0.34) => smooth(wide, 0.045, Math.abs(t - n)), x = bend(z);
 
     // Every step is heard and felt: the head sinks as the foot comes down.
-    const moved = pace.was === null ? 0 : Math.abs(z - pace.was); pace.was = z;
+    const moved = pace.was === null || Math.abs(z - pace.was) > 1 ? 0 : Math.abs(z - pace.was); pace.was = z;
     pace.speed = lerp(pace.speed, moved / Math.max(dt, 1 / 120), 1 - Math.exp(-dt * 7));
-    const stride = 0.74 + clamp(pace.speed / 14, 0, 1) * 1.5; pace.gone += moved / stride;
-    const walk = calm ? 0 : smooth(0.12, 1.1, pace.speed), foot = Math.floor(pace.gone);
+    pace.gone += moved / 0.70;
+    const walk = calm ? 0 : smooth(0.10, 0.9, pace.speed), foot = Math.floor(pace.gone);
     if (foot !== pace.foot) { pace.foot = foot; if (walk > 0.3) api.heard?.(foot % 2, wildAt(z)); }
-    const bob = -(Math.abs(Math.sin(pace.gone * Math.PI)) ** 0.8) * 0.046 * walk + 0.02 * walk, roll = Math.sin(pace.gone * Math.PI) * 0.026 * walk;
+    const bob = -(Math.abs(Math.sin(pace.gone * Math.PI)) ** 0.8) * 0.034 * walk + 0.016 * walk, roll = Math.sin(pace.gone * Math.PI) * 0.020 * walk;
     const breath = calm ? 0 : 1;
     eye.set(x + roll + look.x * 0.10, heightAt(x, z) + EYE + bob + look.y * 0.05 + Math.sin(now * 0.9) * 0.006 * breath, z);
     let pitch = 0, yaw = Math.atan2(bend(z + 4) - bend(z - 9), 13) * 0.75, horizon = tall ? 0.08 : 0.10;
-    // At the mushaf, the masbaha and the phone the walker leans in.
+    // At the mushaf and the masbaha the walker leans in; among friends the walker sits down.
     const lean = (w, p, tilt, turn, low) => { if (w <= 0 || !heights) return; eye.lerp(p, w); pitch = lerp(pitch, tilt, w); yaw = lerp(yaw, turn, w); horizon = lerp(horizon, low, w); };
     const near = 1 + look.y * 0.02;
-    lean(at(0, 0.3), goal.set(look.x * 0.12, heightAt(0, 0) + EYE + 0.05 + look.y * 0.05 + Math.sin(now * 0.9) * 0.006 * breath, 0), 0, 0, tall ? 0.10 : 0.13);
+    lean(at(0), goal.set(look.x * 0.12, heightAt(0, z) + EYE + 0.05 + look.y * 0.05 + bob + Math.sin(now * 0.9) * 0.006 * breath, z), 0, 0, tall ? 0.10 : 0.13);
     if (spotOf.book) {
-      const b = spotOf.book, m = spotOf.beads, p = spotOf.phone;
+      const b = spotOf.book, m = spotOf.beads, f = spotOf.bench, w = spotOf.wall;
       lean(at(2), goal.set(b.x + (tall ? 0.0 : 0.24) + look.x * 0.05, b.y + (tall ? 1.52 : 1.36) * near, b.z + (tall ? 1.22 : 0.92)), tall ? -0.28 : -0.25, look.x * -0.03, tall ? -0.05 : 0.0);
       lean(at(3), goal.set(m.x + (tall ? 0.0 : 0.31) + look.x * 0.04, m.y + (tall ? 0.56 : 0.44) * near, m.z + (tall ? 1.22 : 0.88)), tall ? -0.34 : -0.33, look.x * -0.03, tall ? -0.05 : 0.0);
-      lean(at(6, 0.30), goal.set(p.x + (tall ? 0.0 : 0.20) + look.x * 0.03, p.y + (tall ? 0.30 : 0.21) * near, p.z + (tall ? 0.92 : 0.66)), 0, tall ? 0 : 0.02 - look.x * 0.02, tall ? 0.02 : -0.01);
+      lean(at(4), goal.set(f.x + (tall ? 0.0 : 0.70) + look.x * 0.10, f.y + 1.30 + look.y * 0.04 + Math.sin(now * 0.9) * 0.006 * breath, f.z + (tall ? 6.3 : 4.2)), -0.03, look.x * -0.02, tall ? 0.04 : 0.03);
+      lean(at(5), goal.set(w.x + look.x * 0.14, w.y + 1.62 + look.y * 0.05 + Math.sin(now * 0.9) * 0.006 * breath, w.z + (tall ? 5.4 : 5.7)), 0, look.x * -0.025, tall ? (innerHeight < innerWidth * 1.95 ? -0.07 : -0.005) : innerHeight < 470 ? -0.13 : -0.02);
     }
-    lean(at(5, 0.4) * 0.999, goal.copy(eye), 0.0, 0, tall ? 0.24 : 0.26);
+    if (above) { // over the crest with the birds, turning back to what was walked
+      const k = lift, turn = smooth(0.08, 0.92, k), top = heightAt(x, z) + EYE + 0.02;
+      eye.set(x + Math.sin(turn * Math.PI) * -26 + lerp(0, tall ? 0 : -9, k) + look.x * 1.2, top + (tall ? 74 : 60) * k * (0.6 + 0.4 * k) + look.y * 0.8 + Math.sin(now * 0.35) * 0.35 * k * breath, z - 26 * Math.sin(k * Math.PI * 0.5));
+      yaw = -(Math.PI + (tall ? 0 : 0.17)) * turn + look.x * 0.012; pitch = lerp(0, tall ? -0.50 : -0.385, smooth(0.15, 0.9, k)); horizon = lerp(tall ? 0.08 : 0.10, tall ? -0.05 : 0.0, k);
+    }
     camera.position.copy(eye);
     camera.rotation.set(pitch - look.y * 0.012, yaw - look.x * 0.03, roll * 0.10, 'YXZ');
     K.horizon(horizon);
     camera.updateMatrixWorld();
 
-    const hour = K.setHour(t - 1, { ahead: t > 0.3, from: 0.12, to: 0.80, rise: smooth(5.35, 5.97, t) });
-    dusk.value = hour.of('dusk'); mist.value = hour.of('mist') * lerp(1, 0.55, smooth(0.3, 1, t) * (1 - smooth(4.5, 5.2, t)));
-    K.last.uniforms.dark.value = (1 - smooth(0, 0.95, t)) * 0.55;
-    if (plants) { plants.flight.value = Math.max(smooth(0.35, 0.05, Math.abs(t - 6)), smooth(0.6, 0.2, Math.abs(t - 4)) * 0.8, smooth(0.9, 0.3, Math.abs(t - 1.5)) * 0.8); plants.sparks.value = smooth(4.35, 4.8, t) * (1 - smooth(5.2, 5.6, t)); }
+    const hour = K.setHour(Math.min(stop, 6) - 1, { ahead: stop > 0, from: 0.12, to: 0.80, rise: stop === 6 ? smooth(0, 9, s.since) : 1 });
+    dusk.value = hour.of('dusk'); mist.value = hour.of('mist') * (stop === 0 ? 1 : 0.6) * (1 - 0.6 * lift);
+    G.fogDense.value *= 1 - 0.8 * lift;
+    K.last.uniforms.gold.value = above ? smooth(0.1, 0.9, lift) : 0;
+    K.last.uniforms.dark.value = stop === 0 ? 0.55 : 0;
+    const veil = HOURS[clamp(stop - 1, 0, 5)].veil; K.last.uniforms.veil.value = s.veil; K.last.uniforms.veilCol.value.set(...veil);
+    if (plants) { plants.flight.value = stop === 1 || stop === 2 || stop === 6 || above ? 1 : stop === 4 ? 0.8 : 0; plants.sparks.value = stop === 5 ? 1 : 0; }
 
     const w = word.group;
-    word.stone.uniforms.show.value = 1 - smooth(0.10, 0.26, t);
-    w.visible = word.stone.uniforms.show.value > 0.01;
-    if (w.visible) { w.position.set(0, heightAt(0, -20) + (tall ? 5.0 : 4.7), -20); w.scale.setScalar(tall ? 3.3 : 4.1); w.rotation.y = Math.sin(now * 0.32) * 0.08 + look.x * 0.10; }
-    const close = (n, wide = 0.75) => Math.abs(t - n) < wide;
-    book.group.visible = stand.visible = close(2);
+    word.stone.uniforms.show.value = s.phase === 'leave' ? 1 - s.veil : 1; w.visible = stop === 0;
+    if (w.visible) { w.position.set(0, heightAt(0, -20) + (tall ? 5.2 : 5.2), -20); w.scale.setScalar(tall ? 3.3 : 4.1); w.rotation.y = Math.sin(now * 0.32) * 0.08 + look.x * 0.10; }
+    book.group.visible = stand.visible = stop === 2;
     if (stand.visible) { const s = stand.position; book.group.position.set(s.x, s.y + 0.988, s.z - 0.004); book.group.rotation.set(0.56, 0, 0); book.group.scale.setScalar(0.128); book.update(dt); }
-    beads.group.visible = slab.visible = close(3);
+    beads.group.visible = slab.visible = stop === 3;
     if (slab.visible) { beads.group.position.copy(slab.position); beads.group.position.y += 0.0285; beads.group.rotation.y = 0.14; beads.update(dt); }
-    phone.group.visible = prop.visible = t > 5.3;
-    if (prop.visible && spotOf.phone) { const p = spotOf.phone; phone.group.position.set(p.x, p.y + 0.118, p.z + 0.01); phone.group.scale.setScalar(0.071); phone.group.rotation.set(-0.17, tall ? 0 : 0.16, 0); phone.update(dt); }
+    friends.group.visible = prop.visible = stop === 4;
+    if (prop.visible) friends.update(now, dt, eye);
+    name.update(stop === 5, dt);
+    if (road) { road.visible = above; if (above) { drawn = calm ? 1 : clamp(drawn + (lift > 0.62 ? dt / 3.6 : 0)); road.material.uniforms.grow.value = drawn; } else drawn = 0; }
     lamps.forEach((l, n) => {
       l.lit = lerp(l.lit, l.want, 1 - Math.exp(-dt * 1.6));
-      place1.setXYZW(n, l.at.x, l.at.y, l.at.z, l.size); live1.setXYZ(n, l.lit * Math.max(dusk.value, 0.0), l.seed, l.far ?? 1);
+      place1.setXYZW(n, l.at.x, l.at.y, l.at.z, l.size); live1.setXYZ(n, l.lit * (n === 1 ? (stop === 5 ? 1 : 0) : Math.max(dusk.value, 0.0)), l.seed, l.far ?? 1);
     });
     if (lamps.length) place1.needsUpdate = live1.needsUpdate = true;
-    name.update(smooth(0.42, 0.2, Math.abs(t - 5)), dt);
     dome.position.set(camera.position.x, camera.position.y - 1.7, camera.position.z);
-    return Math.min(0.03, pace.speed * 0.002);
+    return 0;
+  }
+
+  // ---- The road as it was walked, a thread of light from dawn to night ---------------------------------
+  let road = null, drawn = 0;
+  function thread() {
+    const from = STOPS[1] + 6, to = STOPS[6] + 4, n = 220, P = [], S = [], I = [];
+    for (let i = 0; i <= n; i++) {
+      const z = lerp(from, to, i / n), x = bend(z), y = heightAt(x, z) + 0.6;
+      P.push(x, y, z, x, y, z); S.push(i / n, -1, i / n, 1); if (i) { const q = i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+    }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('along', new BufferAttribute(new Float32Array(S), 2)); g.setIndex(I);
+    const m = paint(`varying vec2 vS; uniform float grow; void main() { float d = abs(vS.y), a = smoothstep(grow, grow - .015, vS.x), head = exp(-abs(vS.x - grow) * 60.) * step(grow, .999); gl_FragColor = vec4(vec3(1., .80, .46) * (smoothstep(.30, .12, d) * 1.5 + pow(max(1. - d, 0.), 2.2) * .55) * a + vec3(1., .9, .7) * head * pow(max(1. - d, 0.), 2.) * 2., 1.); }`, { grow: u(0) }, { transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, side: DoubleSide });
+    m.vertexShader = 'precision highp float; attribute vec2 along; varying vec2 vS; uniform vec3 eye; void main() { vS = along; vec4 p = viewMatrix * vec4(position, 1.); p.x += along.y * max(.5, -p.z * .0062); gl_Position = projectionMatrix * p; }';
+    road = add(g, m); road.renderOrder = 7; road.visible = false;
   }
   const wildAt = (z) => Math.max(smooth(-62, -34, z), smooth(-240, -268, z));
 
   return Object.assign(api, {
     place, first: [...built, ...surfaces],
     draw() { world.updateMatrixWorld(); gl.setRenderTarget(K.target); gl.clear(); gl.render(scene, camera); },
-    lampAt: (i) => (lamps[i] ? K.toScreen(lamps[i].at.clone().add(ahead.set(0, 0.31 * lamps[i].size, 0))) : { x: -999, y: -999 }),
-    light(i, on = 1.2) { lamps[i].want = on; },
-    everyLamp() { lamps.forEach((l) => { l.want = Math.max(l.want, 1.35); }); },
+    /** Where on the glass the words above a friend's head belong. */
+    over: friends.over, speak: friends.speak, load: friends.load, settled: () => friends.ready,
+    /** Where a stop lies when seen from above, and whether the light has come so far. */
+    seen(n) { const z = STOPS[n], x = bend(z), p = K.toScreen(goal.set(x, heightAt(x, z) + 0.6, z)); return { ...p, on: drawn > (STOPS[1] + 6 - z) / (STOPS[1] + 2 - STOPS[6]) }; },
     thin: (k) => plants?.thin(k),
   });
 }

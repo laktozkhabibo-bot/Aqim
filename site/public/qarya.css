@@ -1,0 +1,145 @@
+/* The village: what it adds to the common styles, and where it differs. */
+@font-face{font-family:Aqim;font-weight:700;font-display:swap;src:url(/fonts/aqim.woff2) format("woff2")}
+h1,h2{font-family:Aqim,Alexandria,Tahoma,sans-serif;line-height:1.4;letter-spacing:0}
+h2{font-size:clamp(44px,4.7vw,80px)}
+.how-it h2{font-size:clamp(30px,3vw,44px)}
+
+/* Scrolling only says where to; the scenes themselves stay on the glass. */
+.stop{height:125svh;margin:0}
+.stop.first{height:110svh}.stop.last{height:150svh}
+.stop .scene{position:fixed;inset:0;height:100svh;z-index:2;pointer-events:none;will-change:opacity}
+.stop .scene>*{pointer-events:auto}
+.stop .scene>.sky{pointer-events:auto}
+.past .scene{visibility:hidden!important}
+[data-at="5"] .shade,[data-at="6"] .shade{opacity:0}
+[data-at="7"] .shade{opacity:1}
+#hours a{padding-inline:15px}
+
+/* Words above the friends */
+#heads{position:fixed;inset:0;z-index:3;pointer-events:none}
+#heads p{position:absolute;left:0;top:0;width:max-content;max-width:min(300px,70vw);padding:10px 20px 12px;border-radius:24px;background:rgba(30,16,34,.74);backdrop-filter:blur(10px);font-size:18px;line-height:1.7;text-align:center;opacity:0;transition:opacity .45s}
+#heads p::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;rotate:45deg;background:inherit;border-radius:0 0 4px 0;clip-path:polygon(100% 0,100% 100%,0 100%)}
+#heads .on{opacity:1}
+#heads b{display:block;font-size:14.5px;line-height:1.5;color:var(--gold)}
+#heads span{opacity:.28;transition:opacity .25s}
+#heads span.on{opacity:1}
+.choices{min-height:56px;gap:10px}
+.choices button{padding:12px 24px;min-height:54px;font-size:17px;font-weight:600;background:#fff;animation:rise .5s both}
+.choices button+button{animation-delay:.12s}
+
+/* The Name on the wall */
+#isha .scene{grid-template-rows:auto minmax(0,1fr) auto;padding-top:78px;padding-bottom:84px}
+#isha h2{font-size:clamp(30px,2.7vw,46px)}
+.sky{width:100%;height:100%;cursor:pointer}
+.plain .sky{font:400 90px/1.6 Names;min-height:200px}
+.low{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 26px;width:min(100%,900px)}
+.low .acts{grid-column:1/-1;justify-content:center}
+.low .name{font-size:clamp(32px,2.6vw,46px);line-height:1.4}
+.low .brief{margin-inline:auto;min-height:0;text-shadow:0 1px 10px #000c}
+
+#shuruq .scene{align-content:start;justify-items:center;text-align:center;padding-top:15svh}
+#shuruq blockquote{max-width:34em}
+#shuruq .scene>*{text-shadow:0 1px 16px rgba(70,34,30,.7)}
+
+/* The day, seen from above */
+#road{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#road a{position:absolute;left:0;top:0;width:0;height:0;color:#fff;text-decoration:none;font-size:16px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .8s;text-shadow:0 1px 8px #2b1526,0 0 3px #2b1526b0}
+#road .on{opacity:1;pointer-events:auto}
+#road a::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #ffd9a055,0 0 20px 6px #ffd08a}
+#road b{font:700 27px/1.2 Aqim,Alexandria;display:block}
+#road a{display:grid;align-content:center;padding:0}
+#road a:nth-child(odd){direction:rtl;justify-content:end;padding-inline-start:0}
+#road a:nth-child(odd){translate:-46px 0;justify-items:start;justify-content:start}
+#road a:nth-child(even){translate:46px 0;justify-items:end;justify-content:end}
+#road a:nth-child(odd)::before{left:40px}
+#road a:nth-child(even)::before{left:-52px}
+
+/* All the Names, to be read */
+#names{background:#17131f}
+#names header{background:linear-gradient(#17131f 60%,#17131f00)}
+#grid{display:block;max-width:1060px;margin:0 auto;padding:10px var(--side) 120px}
+#grid li{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:clamp(28px,6vw,90px);align-items:center;padding:clamp(34px,5vw,60px) 0;content-visibility:auto;contain-intrinsic-size:auto 260px}
+#grid i{grid-row:1/3;width:auto;height:auto;margin:0;box-shadow:none;border-radius:0;font:400 clamp(80px,13vw,184px)/1.25 Names;color:#FBE3BC;text-align:center;font-style:normal;white-space:nowrap;text-shadow:0 0 44px #ffb45a66}
+#grid h3{font:400 clamp(30px,2.6vw,42px)/1.5 Amiri,serif;color:var(--gold);align-self:end}
+#grid p{font:400 clamp(20px,1.5vw,25px)/1.85 Amiri,serif;align-self:start}
+
+/* The skies */
+#skies{width:100vw;height:100dvh;background:#0b1026;overflow:hidden}
+#skies[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);animation-name:fade}
+#skies .top{position:absolute;z-index:3;inset:0 0 auto;display:flex;gap:12px;padding:18px var(--side) 30px;align-items:center;background:linear-gradient(#070b1ecc,#070b1e00)}
+#find{flex:0 1 420px;min-height:54px;padding:8px 24px;border-radius:999px;border:0;font:400 17px/1.6 Alexandria,Tahoma,sans-serif;background:#fff;color:var(--ink)}
+#skies .round{margin-inline-start:auto}
+#skies .top .act{background:#ffffff2e;color:#fff;backdrop-filter:blur(10px);white-space:nowrap}
+#skies .top .act:hover{background:var(--gold);color:var(--ink)}
+#none{position:absolute;z-index:3;top:82px;inset-inline-start:var(--side);padding:8px 20px;border-radius:20px;background:#070b1ed0;font-size:16px}
+#none:empty{display:none}
+#lands{grid-row:3;list-style:none;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:84px 0 40vh;scrollbar-width:none;padding-inline-end:26px}
+#ribbon{position:absolute;z-index:2;inset-inline-end:0;top:0;bottom:0;width:26px;cursor:grab;touch-action:none}
+#ribbon i{position:absolute;inset-inline:4px;border-radius:12px;border:2px solid #fff;box-shadow:0 0 12px #0007}
+#lands>li{position:relative;flex:none;background:linear-gradient(var(--a,#0b1026),var(--b,#121b40) 58%,var(--c,#1c2850));transition:--a .6s}
+#lands>li::after{content:"";position:absolute;inset:auto 0 0;height:26px;background:linear-gradient(#0000,#0003);pointer-events:none}
+#lands .sun::before{content:"";position:absolute;left:var(--x);top:var(--h);width:30px;height:30px;border-radius:50%;background:#fff6dc;box-shadow:0 0 26px 9px #ffe6b088,0 0 80px 30px #ffd99a44}
+#lands>li{overflow:hidden}
+#lands .stars::before{content:"";position:absolute;inset:0;opacity:.8;background:radial-gradient(1.2px 1.2px at 8% 30%,#fff,#0000),radial-gradient(1px 1px at 21% 64%,#fff,#0000),radial-gradient(1.4px 1.4px at 37% 22%,#fff,#0000),radial-gradient(1px 1px at 52% 48%,#fff,#0000),radial-gradient(1.2px 1.2px at 66% 18%,#fff,#0000),radial-gradient(1px 1px at 79% 58%,#fff,#0000),radial-gradient(1.3px 1.3px at 93% 26%,#fff,#0000)}
+.land{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 34px;width:100%;min-height:92px;padding:14px var(--side);text-align:start;text-shadow:0 1px 9px #0a1030a0;transition:padding .35s}
+.land b{font:700 clamp(28px,2.7vw,42px)/1.4 Aqim,Alexandria;transition:font-size .35s}
+.land time{font-size:clamp(20px,1.7vw,27px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.land span{min-width:9.5em;text-align:end;font-size:17px;white-space:nowrap}
+.land:hover b{color:#FFE2B4}
+.land:focus-visible{outline-offset:-6px}
+.inside{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.3,.8,.3,1);position:relative;z-index:1}
+.inside>div{overflow:hidden;display:grid;gap:14px;justify-items:start;padding-inline:var(--side);text-shadow:0 1px 9px #0a1030a0;visibility:hidden}
+.open .inside{grid-template-rows:1fr}
+.open .inside>div{visibility:visible;padding-bottom:44px}
+.open .land{padding-top:46px}
+.open .land b{font-size:clamp(46px,5.4vw,88px)}
+.inside .five{max-width:640px;font-size:17px;text-shadow:none}
+.inside .five b{font-size:20px}
+.inside p{font-size:17px}
+
+@media (orientation:portrait),(max-width:760px){
+  h2{font-size:clamp(34px,9.6vw,64px)}
+  .stop .scene{height:100svh}
+  #hours a{font-size:11.5px;padding-inline:0}
+  [data-at="7"] .shade{opacity:1;rotate:180deg}
+  #yawm .scene{align-content:end;padding-bottom:104px}
+  #yawm h2~p:not(.fine){display:none}
+  #maghrib .scene{display:grid;grid-template-rows:1fr}
+  #maghrib .say{height:100%;align-content:start;grid-template-rows:auto auto 1fr auto auto}
+  #maghrib .choices{align-self:end;justify-content:center}
+  [data-at="4"] .shade{background:linear-gradient(rgba(var(--dusk),.6),transparent 30%,transparent 62%,rgba(var(--dusk),.8) 80%)}
+  #heads p{font-size:15.5px;max-width:min(250px,62vw);padding:8px 16px 10px;line-height:1.6}
+  .choices button{padding:10px 18px;min-height:48px;font-size:15.5px}
+  #maghrib .say button:not([hidden])~button,#say button:not([hidden])~button{display:block}
+  .low{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px}
+  .low .round{width:44px;height:44px}
+  .low .acts{gap:0 12px}
+  #shuruq .scene{padding-top:13svh}
+  #road a{font-size:13.5px}#road b{font-size:20px}
+  #grid li{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;padding:34px 0 40px}
+  #grid i{grid-row:auto;font-size:min(26vw,130px)}
+  #skies .top{gap:8px;padding:12px 16px 26px}
+  #skies .top .act{padding:0 14px;font-size:14.5px}
+  #find{padding:8px 18px;font-size:16px;min-height:48px;flex:1 1 0}
+  #ribbon{width:20px}#lands{padding-inline-end:20px}
+  #none{top:68px;inset-inline:16px}
+  .land{grid-template-columns:minmax(0,1fr) auto;gap:0 14px;min-height:92px;padding-inline:20px}
+  .land b{grid-row:1/3}.land time{justify-self:end}.land span{min-width:0;font-size:14.5px}
+  .inside>div{padding-inline:20px}.inside .five{font-size:14px}.inside .five b{font-size:15px}
+  .open .land b{font-size:clamp(38px,11vw,60px)}
+}
+@media (max-height:760px) and (min-width:761px){h2{font-size:42px}#isha h2{font-size:32px}#isha .scene{padding-top:64px;padding-bottom:62px}.low .name{font-size:30px}.low .brief{font-size:18px;line-height:1.6}}
+@media (max-height:470px) and (min-width:560px){h2{font-size:30px}#isha h2{display:none}.low .acts{display:none}.choices button{min-height:42px;padding:6px 16px;font-size:15px}#maghrib .fine{display:none}}
+
+@media (orientation:portrait) and (max-height:720px){
+  #maghrib .scene{padding-top:78px;padding-bottom:70px}#maghrib p:not(.fine){display:none}#maghrib .fine,#maghrib .ask-how{display:none}
+  #yawm .scene{padding-bottom:74px}#yawm .fine{display:none}#yawm h2{font-size:30px}
+  #isha h2{font-size:26px}#isha .scene{padding-top:66px;padding-bottom:66px}.low .name{font-size:24px;line-height:1.3}.low .brief{font-size:16.5px!important;line-height:1.55}.low .ask-how{display:none}.low .act{min-height:44px}
+}
+
+.plain .stop{height:auto}
+.plain .stop .scene{position:relative;inset:auto;height:auto;min-height:100svh}
+.plain #road,.plain #heads{display:none}
+.plain #yawm .scene{--still:url(/village/still-7.jpg)}
+.plain #top .scene{align-content:end;padding-bottom:96px}
+.plain #shuruq .scene{align-content:end}
