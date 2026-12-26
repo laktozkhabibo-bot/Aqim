@@ -21,6 +21,15 @@ Future<void> main() async {
     yield const LicenseEntryWithLineBreaks([
       'الأحاديث وشروحها',
     ], 'موسوعة الأحاديث النبوية، HadeethEnc.com، الإصدار v1.8.0، دون تعديل.');
+    yield const LicenseEntryWithLineBreaks(
+      ['الأذكار', 'أسماء الله الحسنى'],
+      'الأذكار: «حصن المسلم من أذكار الكتاب والسنة» و«الدعاء من الكتاب '
+      'والسنة»، سعيد بن علي بن وهف القحطاني.\n\n'
+      'شرح الأسماء: «شرح أسماء الله الحسنى» للقحطاني، '
+      '«موسوعة شرح أسماء الله الحسنى» لنوال العيد، «تفسير أسماء الله '
+      'الحسنى» للسعدي.\n\n'
+      'نصوص الكتب من المكتبة الشاملة (shamela.ws).',
+    );
     yield const LicenseEntryWithLineBreaks([
       'GeoNames',
     ], 'City data from GeoNames (geonames.org), CC BY 4.0.');

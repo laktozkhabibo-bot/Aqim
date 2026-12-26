@@ -8,7 +8,7 @@ import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/majlis/majlis_members.dart';
-import 'package:aqim/features/majlis/majlis_news.dart';
+import 'package:aqim/features/majlis/majlis_chat.dart';
 import 'package:aqim/features/majlis/seat_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,9 +70,6 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
         .refresh(widget.code);
     if (!mounted) return;
     setState(() => _problem = problem);
-    if (problem == null) {
-      ref.read(majalisProvider.notifier).sawNews(widget.code);
-    }
   }
 
   @override
@@ -125,12 +122,12 @@ class _MajlisScreenState extends ConsumerState<MajlisScreen> {
             const SizedBox(height: 28),
             Entrance(
               order: 1,
-              child: MembersBoard(majlis: majlis, me: me, mushaf: mushaf),
+              child: ChatCard(majlis: majlis, me: me),
             ),
             const SizedBox(height: 28),
             Entrance(
               order: 2,
-              child: NewsFeed(majlis: majlis, mushaf: mushaf),
+              child: MembersBoard(majlis: majlis, me: me, mushaf: mushaf),
             ),
           ],
         ),

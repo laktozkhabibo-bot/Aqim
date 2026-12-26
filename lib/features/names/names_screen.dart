@@ -16,9 +16,10 @@ final todaysNameProvider = Provider.autoDispose<int?>((ref) {
   final names = ref.watch(divineNamesProvider).value;
   if (names == null) return null;
   final today = ref.watch(todayProvider);
-  return names.indexFor(
+  return names.current(
     today,
     firstNameDay(ref.watch(preferencesProvider), today),
+    ref.watch(learnedProvider),
   );
 });
 

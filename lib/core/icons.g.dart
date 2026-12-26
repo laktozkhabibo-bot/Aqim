@@ -136,61 +136,149 @@ enum Sign {
     IconData(0xe040, fontFamily: 'AqimIcons'),
     IconData(0xe041, fontFamily: 'AqimIcons'),
   ),
-  meaning(
-    IconData(0xe042, fontFamily: 'AqimIcons'),
-    IconData(0xe043, fontFamily: 'AqimIcons'),
+  chat(
+    IconData(0xe042, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe043, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  tafsir(
+  send(
     IconData(0xe044, fontFamily: 'AqimIcons', matchTextDirection: true),
     IconData(0xe045, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  occasion(
+  trash(
     IconData(0xe046, fontFamily: 'AqimIcons'),
     IconData(0xe047, fontFamily: 'AqimIcons'),
   ),
-  hadith(
-    IconData(0xe048, fontFamily: 'AqimIcons', matchTextDirection: true),
-    IconData(0xe049, fontFamily: 'AqimIcons', matchTextDirection: true),
+  mention(
+    IconData(0xe048, fontFamily: 'AqimIcons'),
+    IconData(0xe049, fontFamily: 'AqimIcons'),
   ),
-  moment(
-    IconData(0xe04a, fontFamily: 'AqimIcons', matchTextDirection: true),
-    IconData(0xe04b, fontFamily: 'AqimIcons', matchTextDirection: true),
+  meaning(
+    IconData(0xe04a, fontFamily: 'AqimIcons'),
+    IconData(0xe04b, fontFamily: 'AqimIcons'),
   ),
-  mosque(
-    IconData(0xe04c, fontFamily: 'AqimIcons'),
-    IconData(0xe04d, fontFamily: 'AqimIcons'),
+  tafsir(
+    IconData(0xe04c, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe04d, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  privacy(
+  occasion(
     IconData(0xe04e, fontFamily: 'AqimIcons'),
     IconData(0xe04f, fontFamily: 'AqimIcons'),
   ),
-  times(
-    IconData(0xe050, fontFamily: 'AqimIcons'),
-    IconData(0xe051, fontFamily: 'AqimIcons'),
+  hadith(
+    IconData(0xe050, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe051, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  quran(
-    IconData(0xe052, fontFamily: 'AqimIcons'),
-    IconData(0xe053, fontFamily: 'AqimIcons'),
+  moment(
+    IconData(0xe052, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe053, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  qibla(
+  mosque(
     IconData(0xe054, fontFamily: 'AqimIcons'),
     IconData(0xe055, fontFamily: 'AqimIcons'),
   ),
-  tasbih(
+  privacy(
     IconData(0xe056, fontFamily: 'AqimIcons'),
     IconData(0xe057, fontFamily: 'AqimIcons'),
   ),
-  dua(
+  house(
     IconData(0xe058, fontFamily: 'AqimIcons'),
     IconData(0xe059, fontFamily: 'AqimIcons'),
   ),
-  mushaf(
+  food(
     IconData(0xe05a, fontFamily: 'AqimIcons'),
     IconData(0xe05b, fontFamily: 'AqimIcons'),
   ),
+  travel(
+    IconData(0xe05c, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe05d, fontFamily: 'AqimIcons', matchTextDirection: true),
+  ),
+  distress(
+    IconData(0xe05e, fontFamily: 'AqimIcons'),
+    IconData(0xe05f, fontFamily: 'AqimIcons'),
+  ),
+  shield(
+    IconData(0xe060, fontFamily: 'AqimIcons'),
+    IconData(0xe061, fontFamily: 'AqimIcons'),
+  ),
+  sick(
+    IconData(0xe062, fontFamily: 'AqimIcons'),
+    IconData(0xe063, fontFamily: 'AqimIcons'),
+  ),
+  rain(
+    IconData(0xe064, fontFamily: 'AqimIcons'),
+    IconData(0xe065, fontFamily: 'AqimIcons'),
+  ),
+  virtue(
+    IconData(0xe066, fontFamily: 'AqimIcons'),
+    IconData(0xe067, fontFamily: 'AqimIcons'),
+  ),
+  times(
+    IconData(0xe068, fontFamily: 'AqimIcons'),
+    IconData(0xe069, fontFamily: 'AqimIcons'),
+  ),
+  quran(
+    IconData(0xe06a, fontFamily: 'AqimIcons'),
+    IconData(0xe06b, fontFamily: 'AqimIcons'),
+  ),
+  qibla(
+    IconData(0xe06c, fontFamily: 'AqimIcons'),
+    IconData(0xe06d, fontFamily: 'AqimIcons'),
+  ),
+  tasbih(
+    IconData(0xe06e, fontFamily: 'AqimIcons'),
+    IconData(0xe06f, fontFamily: 'AqimIcons'),
+  ),
+  dua(
+    IconData(0xe070, fontFamily: 'AqimIcons'),
+    IconData(0xe071, fontFamily: 'AqimIcons'),
+  ),
   names(
-    IconData(0xe05c, fontFamily: 'AqimIcons'),
-    IconData(0xe05d, fontFamily: 'AqimIcons'),
+    IconData(0xe072, fontFamily: 'AqimIcons'),
+    IconData(0xe073, fontFamily: 'AqimIcons'),
+  ),
+  tap(
+    IconData(0xe074, fontFamily: 'AqimIcons'),
+    IconData(0xe075, fontFamily: 'AqimIcons'),
+  ),
+  sitting(
+    IconData(0xe076, fontFamily: 'AqimIcons'),
+    IconData(0xe077, fontFamily: 'AqimIcons'),
+  ),
+  sunny(
+    IconData(0xe078, fontFamily: 'AqimIcons'),
+    IconData(0xe079, fontFamily: 'AqimIcons'),
+  ),
+  sunClock(
+    IconData(0xe07a, fontFamily: 'AqimIcons'),
+    IconData(0xe07b, fontFamily: 'AqimIcons'),
+  ),
+  fullMoon(
+    IconData(0xe07c, fontFamily: 'AqimIcons'),
+    IconData(0xe07d, fontFamily: 'AqimIcons'),
+  ),
+  sleep(
+    IconData(0xe07e, fontFamily: 'AqimIcons'),
+    IconData(0xe07f, fontFamily: 'AqimIcons'),
+  ),
+  handBeads(
+    IconData(0xe080, fontFamily: 'AqimIcons'),
+    IconData(0xe081, fontFamily: 'AqimIcons'),
+  ),
+  rug(
+    IconData(0xe082, fontFamily: 'AqimIcons'),
+    IconData(0xe083, fontFamily: 'AqimIcons'),
+  ),
+  rehal(
+    IconData(0xe084, fontFamily: 'AqimIcons'),
+    IconData(0xe085, fontFamily: 'AqimIcons'),
+  ),
+  tulips(
+    IconData(0xe086, fontFamily: 'AqimIcons'),
+    IconData(0xe087, fontFamily: 'AqimIcons'),
+  ),
+  pilgrim(
+    IconData(0xe088, fontFamily: 'AqimIcons'),
+    IconData(0xe089, fontFamily: 'AqimIcons'),
   );
 
   const Sign(this.fill, this.line);

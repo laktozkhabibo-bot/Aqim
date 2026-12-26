@@ -150,6 +150,33 @@ test('one cheer a minute to the same friend', async () => {
   assert.equal((await call('POST', `/${a.code}/cheer`, { to: b.id, phrase: 1 }, a)).status, 429);
 });
 
+test('members chat, call each other, and take messages back', async () => {
+  const a = await open();
+  const b = await join(a.code, 'سارة');
+  const say = (body, who) => call('POST', `/${a.code}/say`, body, who);
+  let s = await say({ text: '  السلام عليكم\u202e\r\n@سارة 👨\u200d👩 ', to: [b.id, a.id, 'nobody', b.id] }, a);
+  assert.equal(s.chat.length, 1);
+  assert.equal(s.chat[0].text, 'السلام عليكم\n@سارة 👨\u200d👩');
+  assert.deepEqual(s.chat[0].to, [b.id]);
+  s = await say({ text: 'وعليكم السلام @الجميع', to: ['all'] }, b);
+  assert.deepEqual(s.chat.map((m) => m.by), [a.id, b.id]);
+  assert.equal((await call('POST', `/${a.code}/unsay`, { n: s.chat[0].n }, b)).status, 403);
+  s = await call('POST', `/${a.code}/unsay`, { n: s.chat[1].n }, a);
+  assert.equal(s.chat.length, 1);
+  for (const text of ['', ' \n ', 'ا'.repeat(401), 5, undefined]) assert.equal((await say({ text }, a)).status, 400);
+  await say({ text: 'سأخرج' }, b);
+  await call('DELETE', `/${a.code}/me`, undefined, b);
+  s = await call('GET', `/${a.code}`, undefined, a);
+  assert.ok(s.chat.every((m) => m.by === a.id));
+});
+
+test('a flood of messages is refused', async () => {
+  const a = await open();
+  const answers = [];
+  for (let i = 0; i < 13; i++) answers.push((await call('POST', `/${a.code}/say`, { text: `${i}` }, a)).status);
+  assert.deepEqual(answers, [...Array(12).fill(200), 429]);
+});
+
 test('knocking too often is refused', async () => {
   await mf.setOptions(options(3));
   const codes = [];

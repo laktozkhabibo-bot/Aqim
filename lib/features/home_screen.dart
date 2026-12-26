@@ -7,8 +7,8 @@ import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/names.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
+import 'package:aqim/features/adhkar_screen.dart';
 import 'package:aqim/features/hadith_screen.dart';
-import 'package:aqim/features/istighfar_screen.dart';
 import 'package:aqim/features/names/medallion.dart';
 import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/permits_screen.dart';
@@ -55,10 +55,10 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: _Shortcut(
-                  title: 'سيد الاستغفار',
-                  detail: 'صباحًا ومساءً',
+                  title: 'الأذكار',
+                  detail: 'لكل وقت وحال',
                   icon: Sign.dua,
-                  onTap: () => push(context, const IstighfarScreen()),
+                  onTap: () => push(context, const AdhkarScreen()),
                 ),
               ),
             ],

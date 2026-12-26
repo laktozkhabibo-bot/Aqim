@@ -16,6 +16,15 @@ import org.json.JSONObject
 private fun saved(context: Context, key: String): String? =
     context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString("flutter.$key", null)
 
+/** The Names the reader has learned, from lib/data/learned.dart; Flutter saves a list as marked JSON. */
+internal fun learnedNames(context: Context): Set<String> = try {
+    val list = JSONArray(saved(context, "learned_names")?.substringAfter('!') ?: "[]")
+    (0 until list.length()).map { list.getString(it) }.toSet()
+} catch (e: JSONException) {
+    Log.e("Aqim", "Cannot read the learned Names", e)
+    emptySet()
+}
+
 /** The reader's own wird, from lib/data/reading.dart. */
 class Wird private constructor(private val json: JSONObject) {
     fun leftToday(): Int {
@@ -51,27 +60,16 @@ class Wird private constructor(private val json: JSONObject) {
 class Friends(private val context: Context) {
     private val store = AlarmStore(context)
 
+    /** Only what was sent to me: asked often, so it stays small and never tries again. */
+    fun lookForCalls() {
+        eachSession(::tellCalls)
+    }
+
+    /** The daily look: who stopped reading, too. */
     fun look() {
-        val seats = try {
-            JSONArray(saved(context, "majalis") ?: return)
-        } catch (e: JSONException) {
-            Log.e("Aqim", "Cannot read the sessions", e)
-            return
-        }
-        var isReached = true
-        for (i in 0 until seats.length()) {
-            try {
-                val seat = seats.getJSONObject(i)
-                val session = fetch(seat) ?: continue
-                tellAbsent(seat, session)
-                tellCheers(seat, session)
-            } catch (e: IOException) {
-                Log.w("Aqim", "No answer from the sessions", e)
-                isReached = false
-                break
-            } catch (e: JSONException) {
-                Log.e("Aqim", "A session answered in another form", e)
-            }
+        val isReached = eachSession { seat, session ->
+            tellAbsent(seat, session)
+            tellCalls(seat, session)
         }
         val tries = if (store.told(TRIES_DAY) == today()) store.told(TRIES) else 0
         if (!isReached && tries < MOST_TRIES) {
@@ -79,6 +77,27 @@ class Friends(private val context: Context) {
             store.tell(TRIES, tries + 1)
             Reminders.retryFriends(context)
         }
+    }
+
+    /** False when there was no connection. */
+    private fun eachSession(tell: (JSONObject, JSONObject) -> Unit): Boolean {
+        val seats = try {
+            JSONArray(saved(context, "majalis") ?: return true)
+        } catch (e: JSONException) {
+            Log.e("Aqim", "Cannot read the sessions", e)
+            return true
+        }
+        for (seat in seats.objects()) {
+            try {
+                tell(seat, fetch(seat) ?: continue)
+            } catch (e: IOException) {
+                Log.w("Aqim", "No answer from the sessions", e)
+                return false
+            } catch (e: JSONException) {
+                Log.e("Aqim", "A session answered in another form", e)
+            }
+        }
+        return true
     }
 
     /** Null when the seat is no longer mine; the app sorts that out when it opens. */
@@ -130,25 +149,37 @@ class Friends(private val context: Context) {
         return (today() - (last ?: today(member.getLong("joinedAt")))).toInt()
     }
 
-    private fun tellCheers(seat: JSONObject, session: JSONObject) {
+    /** Kind words sent to me, and messages that call me with "@" or call everyone. */
+    private fun tellCalls(seat: JSONObject, session: JSONObject) {
         val code = seat.getString("code")
+        val me = seat.getString("id")
         val now = session.getLong("serverTime")
         val seenInApp = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .getLong("flutter.seen_$code", 0)
         val since = maxOf(store.told("cheers:$code"), seenInApp, now - 2 * 86_400_000L)
         store.tell("cheers:$code", now)
-        val news = session.getJSONArray("events")
-        val mine = (0 until news.length()).map { news.getJSONObject(it) }.filter {
-            it.getString("kind") == "cheer" && it.optString("to") == seat.getString("id") && it.getLong("at") > since
-        }
-        if (mine.isEmpty()) return
+        val names = session.getJSONArray("members").objects().associate { it.getString("id") to it.getString("name") }
+        val words = session.getJSONArray("events").objects()
+            .filter { it.getString("kind") == "cheer" && it.optString("to") == me && it.getLong("at") > since }
+            .map { Triple(it.getLong("at"), it.getString("name"), CHEERS.getOrElse(it.getInt("phrase")) { CHEERS[0] }) }
+        val calls = (session.optJSONArray("chat") ?: JSONArray()).objects()
+            .filter { it.getLong("at") > since && it.getString("by") != me }
+            .filter { message ->
+                val to = message.getJSONArray("to")
+                (0 until to.length()).any { to.getString(it) == me || to.getString(it) == EVERYONE }
+            }
+            .map { Triple(it.getLong("at"), names[it.getString("by")] ?: "", it.getString("text")) }
+        val news = (words + calls).sortedBy { it.first }
+        val last = news.lastOrNull() ?: return
         Reminders.notify(
             context, 70_000 + (code.hashCode() and 0xFFFF), Reminders.Channel.FRIENDS,
-            "كلمة طيبة من رفقائك",
-            mine.joinToString("\n") { "${it.getString("name")}: ${CHEERS.getOrElse(it.getInt("phrase")) { CHEERS[0] }}" },
+            if (calls.isEmpty()) "كلمة طيبة من رفقائك" else "${last.second} في «${session.getString("name")}»",
+            news.takeLast(MOST_LINES).joinToString("\n") { "${it.second}: ${it.third}" },
             "session:$code",
         )
     }
+
+    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
 
     private companion object {
         const val BASE = "https://aqim-wird.meysarasalem.workers.dev/v1/sessions"
@@ -156,6 +187,8 @@ class Friends(private val context: Context) {
         const val LONGEST_DAYS = 14
         const val EVERY_DAYS = 2
         const val MOST_TRIES = 3
+        const val MOST_LINES = 5
+        const val EVERYONE = "all"
         const val TRIES = "tries"
         const val TRIES_DAY = "triesDay"
         val CALLS = listOf(

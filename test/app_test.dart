@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aqim/app.dart';
+import 'package:aqim/data/adhkar.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/models.dart';
 import 'package:aqim/data/mushaf.dart';
+import 'package:aqim/data/learned.dart';
 import 'package:aqim/data/names.dart';
 import 'package:aqim/data/notes.dart';
 import 'package:aqim/data/places.dart';
@@ -15,10 +17,11 @@ import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:aqim/data/system.dart';
+import 'package:aqim/features/adhkar_screen.dart';
 import 'package:aqim/features/hadith_screen.dart';
-import 'package:aqim/features/istighfar_screen.dart';
 import 'package:aqim/data/adhans.dart';
 import 'package:aqim/features/intro.dart';
+import 'package:aqim/features/majlis/majlis_chat.dart';
 import 'package:aqim/features/majlis/majlis_form.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
@@ -124,6 +127,7 @@ final _mushaf = Mushaf.parse(
 String _unpacked(String name) =>
     unpack(File('assets/data/$name.json.gz').readAsBytesSync());
 
+final _adhkar = parseAdhkar(_unpacked('azkar'));
 final _names = DivineNames.parse(_unpacked('names'));
 final _texts = File('assets/quran/text.txt').readAsLinesSync();
 
@@ -178,12 +182,35 @@ final Map<String, dynamic> _session = () {
     ],
     'events': [
       for (final (i, event) in <Map<String, dynamic>>[
-        {'kind': 'cheer', 'name': 'سارة', 'toName': 'أحمد', 'phrase': 1},
+        {
+          'kind': 'cheer',
+          'by': 'b',
+          'name': 'سارة',
+          'to': 'a',
+          'toName': 'أحمد',
+          'phrase': 1,
+        },
         {'kind': 'read', 'name': 'سارة', 'from': 162, 'upTo': 181, 'count': 20},
         {'kind': 'goal', 'name': 'سارة'},
         {'kind': 'joined', 'name': 'أم خالد'},
       ].indexed)
         {...event, 'at': at - i * i * 1700000},
+    ],
+    'chat': [
+      for (final (i, (by, text, to)) in [
+        ('c', 'السلام عليكم، من أتمّ ورده اليوم؟', <String>[]),
+        ('b', 'وعليكم السلام، أتممته والحمد لله', <String>[]),
+        ('b', '@أحمد كم بقي لك من وردك؟', ['a']),
+        ('a', 'صفحتان إن شاء الله', <String>[]),
+        ('e', '@الجميع نلتقي على سورة الكهف يوم الجمعة', ['all']),
+      ].indexed)
+        {
+          'n': i + 1,
+          'at': at - (5 - i) * 1300000,
+          'by': by,
+          'text': text,
+          'to': to,
+        },
     ],
   };
 }();
@@ -243,6 +270,7 @@ Future<void> _pump(
         hadithsProvider.overrideWith((ref) => _collection),
         mushafProvider.overrideWith((ref) => _mushaf),
         divineNamesProvider.overrideWith((ref) => _names),
+        adhkarProvider.overrideWith((ref) => _adhkar),
         ayahTextsProvider.overrideWith((ref) => _texts),
         tafsirProvider.overrideWith((ref) => parseTafsir(_unpacked('tafsir'))),
         wordNotesProvider.overrideWith(
@@ -546,6 +574,48 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a learned Name gives its place on the home page to the next', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    Text brief(int index) =>
+        tester.widget(find.text(_names.names[index].brief!.text));
+    expect(brief(0).data, isNotEmpty);
+    ProviderScope.containerOf(tester.element(find.byType(AqimApp)))
+        .read(learnedProvider.notifier)
+        .toggle(_names.names[0].name);
+    await tester.pump();
+    expect(brief(1).data, isNotEmpty);
+    await _shoot(tester, 'home-next-name');
+  });
+
+  testWidgets('a dhikr is counted down, then the ring closes', (tester) async {
+    await _pump(tester, FakeSystem());
+    await tester.scrollUntilVisible(find.text('الأذكار'), 200);
+    await tester.ensureVisible(find.text('الأذكار'));
+    await tester.pump();
+    await tester.tap(find.text('الأذكار'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أذكار الصباح'));
+    await tester.pumpAndSettle();
+    expect(find.text('مرة واحدة'), findsWidgets);
+    await tester.tap(
+      find.textContaining('لَا تَأۡخُذُهُۥ', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تمّ', skipOffstage: false), findsOneWidget);
+    // The second is said three times.
+    for (final left in ['بقي 2', 'بقي 1']) {
+      await tester.tap(find.textContaining('ٱلۡفَلَقِ', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text(left), findsOneWidget);
+    }
+    await _shoot(tester, 'sabah-counted');
+    await tester.tap(find.byTooltip('ابدأ من جديد'));
+    await tester.pumpAndSettle();
+    expect(find.text('بقي 1'), findsNothing);
+  });
+
   testWidgets('tasbih counts and wraps at the target', (tester) async {
     await _pump(tester, FakeSystem());
     final container = ProviderScope.containerOf(
@@ -646,7 +716,10 @@ void main() {
     'qibla': () => null,
     'hadith': () => HadithScreen(collection: _collection, initialIndex: 0),
     'tasbih': () => const TasbihScreen(),
-    'istighfar': () => const IstighfarScreen(),
+    'adhkar': () => const AdhkarScreen(),
+    'sabah': () => DhikrGroupScreen(_adhkar.first),
+    'ruqyah': () => DhikrGroupScreen(_adhkar[16]),
+    'chat': () => const ChatScreen(code: 'ABCDEFGH'),
     'settings': () => const SettingsScreen(),
     'names': () => const NamesScreen(),
     'name': () => NameScreen(names: _names, index: 2),

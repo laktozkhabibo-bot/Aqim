@@ -1,6 +1,6 @@
 """Builds assets/data/names.json.gz from tool/names.txt.
 
-usage: python3 -I tool/prepare_names.py MUYASSAR_DIR SAADI_DIR SAADI_DIR_2 ABUDAWUD_DIR
+usage: python3 tool/prepare_names.py MUYASSAR_DIR SAADI_DIR SAADI_DIR_2 ABUDAWUD_DIR SHAMELA_DIR
 
 names.txt says which words of which book to quote; this finds them in the book
 and copies them with their vowels. It stops if a passage is not there.
@@ -10,6 +10,8 @@ import json
 import pathlib
 import re
 import sys
+
+from names_explained import explanations
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARKS = re.compile('[\u064b-\u065f\u0670\u0640\u06d6-\u06ed\u200a\u200c-\u200f]')
@@ -50,7 +52,7 @@ def quote(books, wanted):
     raise SystemExit(f'not found: {wanted}')
 
 
-def main(muyassar, saadi, saadi2, abudawud):
+def main(muyassar, saadi, saadi2, abudawud, shamela):
     books = {'م': [muyassar], 'س': [saadi, saadi2]}
     counts = [int(l.split('|')[1]) for l in (ROOT / 'assets/quran/surahs.txt').read_text().split('\n')]
     hadiths = json.load(gzip.open(ROOT / 'assets/data/hadith.json.gz'))
@@ -89,6 +91,10 @@ def main(muyassar, saadi, saadi2, abudawud):
             assert hadith[0] in known
             entry['hadith'] = hadith[0]
         names.append(entry)
+    explained = explanations(shamela, [n['name'] for n in names])
+    for entry in names:
+        if explained[entry['name']]:
+            entry['explained'] = explained[entry['name']]
     assert len(names) == 99 and len({n['name'] for n in names}) == 99
 
     data = {
@@ -107,4 +113,4 @@ def main(muyassar, saadi, saadi2, abudawud):
         print(data['about'], data['how'], [n['said'] for n in names if 'said' in n], len(raw))
 
 
-main(*map(pathlib.Path, sys.argv[1:5]))
+main(*map(pathlib.Path, sys.argv[1:6]))

@@ -37,6 +37,7 @@ object Reminders {
     fun arm(context: Context) {
         val store = AlarmStore(context)
         val now = System.currentTimeMillis()
+        Revival.arm(context)
         // Looking back half an hour keeps tonight's reminder when called just after Maghrib.
         store.nextOf(MAGHRIB, now - AFTER_MAGHRIB_MILLIS)?.let { set(context, Kind.WIRD, it + AFTER_MAGHRIB_MILLIS) }
         if (store.nameMinute >= 0) set(context, Kind.NAME, nextMinute(store.nameMinute, now)) else cancel(context, Kind.NAME)
@@ -158,8 +159,11 @@ class ReminderReceiver : BroadcastReceiver() {
             val json = GZIPInputStream(context.assets.open("flutter_assets/assets/data/names.json.gz"))
                 .bufferedReader().use { JSONObject(it.readText()) }
             val names = json.getJSONArray("names")
-            val index = Math.floorMod(today() - store.firstNameDay, names.length().toLong()).toInt()
-            val name = names.getJSONObject(index)
+            // As DivineNames.current in lib/data/names.dart: the day's, or the first after it not yet learned.
+            val first = Math.floorMod(today() - store.firstNameDay, names.length().toLong()).toInt()
+            val learned = learnedNames(context)
+            val name = (0 until names.length()).map { names.getJSONObject((first + it) % names.length()) }
+                .let { all -> all.firstOrNull { it.getString("name") !in learned } ?: all.first() }
             // The short meaning, then more of it; a Name known by a hadith opens on its page.
             val texts = listOfNotNull(
                 name.optJSONArray("brief")?.getString(0),

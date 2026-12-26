@@ -1,5 +1,5 @@
 // The meeting place for «وردي»: one Durable Object holds one session.
-// Only nicknames, daily page numbers and fixed phrases are stored; no accounts.
+// It stores nicknames, daily page numbers and the members' messages; no accounts.
 import { DurableObject } from 'cloudflare:workers';
 
 const PAGES = 604;
@@ -10,6 +10,11 @@ const READING_NOW_MS = 4 * 60_000;
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 const PHRASES = 9;
+const MAX_MESSAGES = 150;
+const MESSAGE_LETTERS = 400;
+const MESSAGE_DAYS = 30;
+/** Messages one member may send in a minute. */
+const MESSAGE_PACE = 12;
 const SURAHS = 114;
 /** Phones older than 1.3 expect these fields; there is no shared khatma. */
 const LEGACY = { round: 1, covered: '0'.repeat(PAGES), claims: {} };
@@ -53,6 +58,18 @@ const cleanName = (value, limit) => {
   const letters = Array.from(name);
   if (letters.length === 0 || letters.length > limit) throw new Refusal(400, 'bad_name');
   return name;
+};
+
+/** Keeps line breaks and the joiners that Persian and emoji need. */
+const cleanMessage = (value) => {
+  if (typeof value !== 'string') throw new Refusal(400, 'bad_text');
+  const text = value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\P{C}\n\u200c\u200d]/gu, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (text.length === 0 || Array.from(text).length > MESSAGE_LETTERS) throw new Refusal(400, 'bad_text');
+  return text;
 };
 
 const whole = (value, low, high, code) => {
@@ -150,6 +167,10 @@ export class Room extends DurableObject {
         return this.read(me, body);
       case 'POST cheer':
         return this.cheer(me, body);
+      case 'POST say':
+        return this.say(me, body);
+      case 'POST unsay':
+        return this.unsay(me, body);
       case 'PATCH me':
         return this.edit(me, body);
       case 'DELETE me':
@@ -252,7 +273,7 @@ export class Room extends DurableObject {
     );
   }
 
-  /** Fixed phrases only: no free text means nothing to moderate. */
+  /** A ready phrase, sent with one tap from the member's row. */
   async cheer(me, body) {
     const phrase = whole(body.phrase, 0, PHRASES - 1, 'bad_phrase');
     const to = this.members.get(`m:${body.to}`);
@@ -264,6 +285,38 @@ export class Room extends DurableObject {
     this.push({ kind: 'cheer', by: me.id, name: me.name, to: to.id, toName: to.name, phrase });
     await this.save(me);
     return this.view(me);
+  }
+
+  /** A message to all; [to] holds the ids called with "@", or "all". */
+  async say(me, body) {
+    const text = cleanMessage(body.text);
+    const called = body.to ?? [];
+    if (!Array.isArray(called) || called.length > MAX_MEMBERS) throw new Refusal(400, 'bad_text');
+    const to = [...new Set(called)].filter((id) => id === 'all' || (id !== me.id && this.members.has(`m:${id}`)));
+    const chat = this.chat();
+    if (chat.filter((m) => m.by === me.id && Date.now() - m.at < 60_000).length >= MESSAGE_PACE) {
+      throw new Refusal(429, 'slow_down');
+    }
+    const message = { n: this.room.nextEvent++, at: Date.now(), by: me.id, text, to };
+    this.room.chat = [...chat, message].slice(-MAX_MESSAGES);
+    me.seenAt = Date.now();
+    await this.save(me);
+    return this.view(me);
+  }
+
+  /** Takes a message back; the owner may take back anyone's. */
+  async unsay(me, body) {
+    const message = this.chat().find((m) => m.n === body.n);
+    if (!message) return this.view(me);
+    if (message.by !== me.id && this.room.owner !== me.id) throw new Refusal(403, 'not_owner');
+    this.room.chat = this.chat().filter((m) => m !== message);
+    await this.save(me);
+    return this.view(me);
+  }
+
+  /** Messages young enough to keep, oldest first. */
+  chat() {
+    return (this.room.chat ?? []).filter((m) => Date.now() - m.at < MESSAGE_DAYS * 86_400_000);
   }
 
   async edit(me, body) {
@@ -298,6 +351,7 @@ export class Room extends DurableObject {
       return;
     }
     this.room.events = this.room.events.filter((e) => e.by !== member.id && e.to !== member.id);
+    this.room.chat = this.chat().filter((m) => m.by !== member.id);
     if (this.room.owner === member.id) {
       const oldest = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt)[0];
       this.room.owner = oldest.id;
@@ -350,6 +404,7 @@ export class Room extends DurableObject {
       owner: room.owner,
       ...LEGACY,
       events: room.events.filter((e) => !RETIRED.includes(e.kind)).toReversed(),
+      chat: this.chat(),
       serverTime: Date.now(),
       members: members.map((m) => {
         const shown = { id: m.id, name: m.name, hidden: m.hidden, joinedAt: m.joinedAt };

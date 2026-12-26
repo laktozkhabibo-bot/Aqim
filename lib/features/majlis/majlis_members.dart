@@ -61,7 +61,11 @@ class MyWird extends ConsumerWidget {
                   context,
                   MushafScreen(page: reading.wirdStart(today), isWird: true),
                 ),
-                icon: const SignIcon(Sign.mushaf, color: AqimColors.deep),
+                icon: const SignIcon(
+                  Sign.rehal,
+                  color: AqimColors.deep,
+                  size: 30,
+                ),
                 label: Text(isDone ? 'زِد في القراءة' : 'إلى المصحف'),
               ),
               TextButton(

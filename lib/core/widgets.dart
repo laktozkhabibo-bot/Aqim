@@ -85,3 +85,26 @@ Future<bool> confirm(
       ),
     ) ??
     false;
+
+/// Text in which the ayahs, marked ﴿﴾, stand out.
+class AyahText extends StatelessWidget {
+  const AyahText(this.text, {this.style, this.ayahStyle, super.key});
+  static final _ayah = RegExp('﴿[^﴾]*﴾');
+  final String text;
+  final TextStyle? style;
+  final TextStyle? ayahStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final spans = <TextSpan>[];
+    var from = 0;
+    for (final match in _ayah.allMatches(text)) {
+      spans
+        ..add(TextSpan(text: text.substring(from, match.start)))
+        ..add(TextSpan(text: match[0], style: ayahStyle));
+      from = match.end;
+    }
+    spans.add(TextSpan(text: text.substring(from)));
+    return Text.rich(TextSpan(children: spans), style: style);
+  }
+}

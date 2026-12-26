@@ -132,7 +132,7 @@ class _Continue extends ConsumerWidget {
       onTap: () => push(context, MushafScreen(page: page)),
       child: Row(
         children: [
-          const SignIcon(Sign.mushaf, color: AqimColors.dawn, size: 30),
+          const SignIcon(Sign.rehal, color: AqimColors.dawn, size: 30),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

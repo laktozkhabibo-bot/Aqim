@@ -1,6 +1,6 @@
 # أَقِمْ — Aqim
 
-منبه صلاة ومصحف لأندرويد: أذان عند كل صلاة، والمصحف كاملًا مع ورد يومي وجلسات مع الأصحاب، والمواقيت والقبلة وحديث كل يوم والمسبحة وسيد الاستغفار.
+منبه صلاة ومصحف لأندرويد: أذان عند كل صلاة، والمصحف كاملًا مع ورد يومي وجلسات مع الأصحاب، والمواقيت والقبلة وحديث كل يوم والمسبحة والأذكار وأسماء الله الحسنى.
 
 ## Layout
 
@@ -59,10 +59,15 @@ installed release.
 - Word meanings: السراج في بيان غريب القرآن and الميسر في غريب القرآن. Tafsir: التفسير الميسر.
   Occasions of revelation: صحيح أسباب النزول, Ibrahim al-Ali (`tool/prepare_meanings.py`)
 - Names of Allah: Ibn Uthaymin's list in القواعد المثلى, explained from as-Sa'di, al-Muyassar and
-  HadeethEnc (`tool/names.txt`, `tool/prepare_names.py`)
+  HadeethEnc (`tool/names.txt`, `tool/prepare_names.py`), and at length from al-Qahtani's شرح أسماء الله
+  الحسنى, with Nawal al-Eid's موسوعة and as-Sa'di's تفسير أسماء الله الحسنى where it is brief
+  (`tool/names_explained.py`)
 - Names' calligraphy: traced from Thuluth panels supplied by the app's owner (calligrapher unknown),
   with 29 Names assembled from the same letters (`tool/prepare_names_font.py`)
 - Salawat recording: supplied by the app's owner (`res/raw/salawat.ogg`)
 - Short dhikr: cut from hadiths already in the app (`tool/prepare_adhkar.py`)
-- Icons: Phosphor 2.1.1 (MIT), with five drawn for the app (`tool/prepare_icons.py`)
+- Adhkar: حصن المسلم and الدعاء من الكتاب والسنة, Sa'id al-Qahtani, with their sources, and HadeethEnc;
+  ayahs are printed from the app's mushaf (`tool/azkar.txt`, `tool/prepare_azkar.py`). The books are read
+  from al-Maktaba al-Shamela, shamela.ws (`tool/shamela.py`)
+- Icons: Phosphor 2.1.1 (MIT), with seventeen drawn for the app (`tool/prepare_icons.py`)
 - Prayer times: `adhan_dart` (MIT). Fonts: Alexandria, Amiri (OFL 1.1)

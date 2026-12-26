@@ -36,6 +36,7 @@ class DivineName {
     required this.name,
     this.brief,
     this.detail = const [],
+    this.explained = const [],
     this.ayahs = const [],
     this.hadith,
     this.said,
@@ -46,13 +47,15 @@ class DivineName {
       final List<dynamic> row => Quote.fromJson(row),
       _ => null,
     };
+    List<Quote> quotes(String key) => [
+      for (final row in json[key] as List<dynamic>? ?? const [])
+        Quote.fromJson(row as List<dynamic>),
+    ];
     return DivineName(
       name: json['name'] as String,
       brief: quote('brief'),
-      detail: [
-        for (final row in json['detail'] as List<dynamic>? ?? const [])
-          Quote.fromJson(row as List<dynamic>),
-      ],
+      detail: quotes('detail'),
+      explained: quotes('explained'),
       ayahs: (json['ayahs'] as List<dynamic>? ?? const []).cast<int>(),
       hadith: json['hadith'] as String?,
       said: quote('said'),
@@ -63,6 +66,9 @@ class DivineName {
   final String name;
   final Quote? brief;
   final List<Quote> detail;
+
+  /// Whole sections on it from books about the Names.
+  final List<Quote> explained;
 
   /// Ayahs that carry it, counted across the mushaf.
   final List<int> ayahs;
@@ -110,6 +116,17 @@ class DivineNames {
   /// first again.
   int indexFor(DateTime day, int first) =>
       (epochDay(day) - first) % names.length;
+
+  /// The Name to learn now: that of [day], or the first after it that is not
+  /// yet [learned].
+  int current(DateTime day, int first, Set<String> learned) {
+    final start = indexFor(day, first);
+    for (var step = 0; step < names.length; step++) {
+      final index = (start + step) % names.length;
+      if (!learned.contains(names[index].name)) return index;
+    }
+    return start;
+  }
 }
 
 final divineNamesProvider = FutureProvider<DivineNames>((ref) async {

@@ -1,0 +1,64 @@
+# The categories of «الأذكار», and what each one takes from its books.
+# = id | title                  opens a category
+# ح 1 2          whole chapters of حصن المسلم, with their headings
+# ح. 75-92 96    items of حصن المسلم, without a heading
+# مساء 77: ...   the evening wording, which the book gives in its notes
+# د 1-48         items of الدعاء من الكتاب والسنة
+# ق 2:255        ayahs of the mushaf
+# ه 5541         what is said in a hadith of the app's collection
+# + heading      a heading for the lines after it
+= sabah | أذكار الصباح
+ح. 75-96 98
+= masa | أذكار المساء
+ح. 75-92 96-98
+= after | أذكار بعد الصلاة
+ح 25
+= salah | أذكار الصلاة
+ح 16-24 32 33 26 42
+= sleep | أذكار النوم
+ح 28-31
+= wake | أذكار الاستيقاظ
+ح 1
+= wudu | أذكار الوضوء
+ح 6-9
+= tasbih | التسبيح والاستغفار
+ح 130 131 129 107
+= quran | أدعية قرآنية
+د 1-48
+= dua | جوامع الدعاء
+د 49-
+= hajj | الحج والعمرة
+ح 115-121 127
+= masjid | الأذان والمسجد
+ح 15 12-14
+= home | المنزل واللباس
+ح 10 11 2-5 110 111 132
+= food | الطعام والصيام
+ح 68-76
+= travel | السفر
+ح 95-105
+= distress | الهمّ والكرب
+ح 34-41 43-46 92 126 128
+= ruqyah | الرقية الشرعية
++ من القرآن الكريم
+ق 1:1-7
+ق 2:255
+ق 2:285-286
+ق 7:117-119
+ق 10:80-82
+ق 20:65-69
+ق 109:1-6
+ق 112:1-4
+ق 113:1-5
+ق 114:1-6
++ من السنة النبوية
+ه 5541 5542 6113 5650
+ح. 113 146 148 243 247
+= sick | المريض والميت
+ح 49-60 124
+= rain | المطر والريح
+ح 61-67
+= misc | أذكار متفرقة
+ح 47 48 77-91 93 94 106 108 109 112-114 122 123 125
+= virtue | فضل الذكر
+فضل

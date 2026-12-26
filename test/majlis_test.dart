@@ -5,6 +5,7 @@ import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/names.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/features/majlis/majlis_chat.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,26 @@ class _Server {
     'events': [
       {'n': 2, 'at': 0, 'kind': 'something_new'},
       {'n': 1, 'at': 0, 'kind': 'joined', 'by': 'me', 'name': 'سارة'},
+      {
+        'n': 5,
+        'at': 2,
+        'kind': 'cheer',
+        'by': 'x',
+        'name': 'أحمد',
+        'to': 'me',
+        'toName': 'سارة',
+        'phrase': 1,
+      },
+    ],
+    'chat': [
+      {
+        'n': 3,
+        'at': 1,
+        'by': 'me',
+        'text': 'السلام عليكم @الجميع',
+        'to': ['all'],
+      },
+      {'n': 4, 'at': 3, 'by': 'gone', 'text': 'x', 'to': <String>[]},
     ],
     'serverTime': 0,
     'members': [
@@ -145,6 +166,20 @@ void main() {
     },
   );
 
+  test('names after @ are the members they call, the longest first', () {
+    Member member(String id, String name) => Member.fromJson({
+      'id': id,
+      'name': name,
+      'hidden': true,
+      'joinedAt': 0,
+    });
+    final members = [member('1', 'عبد'), member('2', 'عبد الله')];
+    expect(calledIn('@عبد الله كيف حالك؟', members), ['2']);
+    expect(calledIn('@عبد و@عبد الله', members), unorderedEquals(['1', '2']));
+    expect(calledIn('يا @الجميع', members), [Message.everyone]);
+    expect(calledIn('عبد الله', members), isEmpty);
+  });
+
   test('days away count from the last reading, or from joining', () {
     final today = DateTime(2027, 1, 7, 13);
     Member member(Map<String, int> days) => Member.fromJson({
@@ -164,11 +199,19 @@ void main() {
     expect(member({'$day': 1}).daysAway(today), 0);
   });
 
-  test('news of an unknown kind is skipped', () async {
-    await join();
-    final majlis = container.read(majalisProvider).live['ABCDEFGH']!;
-    expect(majlis.news.map((n) => n.kind), [NewsKind.joined]);
-  });
+  test(
+    'the chat joins messages and kind words, and leaves other events',
+    () async {
+      await join();
+      final majlis = container.read(majalisProvider).live['ABCDEFGH']!;
+      expect(majlis.chat.map((m) => m.text), [
+        'السلام عليكم @الجميع',
+        '@سارة بارك الله فيك',
+      ]);
+      expect(majlis.chat.first.calls('me'), isFalse);
+      expect(majlis.chat.last.calls('me'), isTrue);
+    },
+  );
 
   test('a member removed by the owner loses the seat here too', () async {
     await join();

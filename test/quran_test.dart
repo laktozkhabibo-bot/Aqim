@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:aqim/data/adhkar.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/hadith.dart';
@@ -153,6 +154,58 @@ void main() {
       final first = epochDay(DateTime(2027));
       expect(names.indexFor(DateTime(2027, 1, 1, 23), first), 0);
       expect(names.indexFor(DateTime(2027, 4, 10), first), 0);
+      final day = DateTime(2027);
+      final all = [for (final n in names.names) n.name];
+      expect(names.current(day, first, {}), 0);
+      expect(names.current(day, first, {all[0], all[1]}), 2);
+      expect(names.current(DateTime(2027, 1, 2), first, {all[0]}), 1);
+      expect(names.current(day, first, all.toSet()), 0);
+    });
+
+    test(
+      'the adhkar are whole, sourced, and their ayahs are the mushaf\'s',
+      () {
+        final groups = parseAdhkar(read('azkar'));
+        expect([for (final g in groups) g.occasion], DhikrOccasion.values);
+        final all = [for (final g in groups) ...g.items];
+        expect(all.length, greaterThan(450));
+        // Without spaces and marks of waqf, which differ between the two files.
+        String bare(String text) =>
+            text.replaceAll(RegExp('[\\s\u06d6-\u06ed\u0660-\u0669]'), '');
+        final whole = bare(lines('text').join());
+        for (final dhikr in all) {
+          expect(dhikr.note, isNotEmpty, reason: dhikr.text);
+          expect(dhikr.times, greaterThan(0));
+          expect(dhikr.text, isNot(matches(RegExp(r'[{}⟦⟧*]|\(\('))));
+          for (final m in RegExp('﴿([^﴾]*)﴾').allMatches(dhikr.text)) {
+            // Two adhkar name a surah by its opening letters.
+            if (m[1] == 'الم') continue;
+            expect(whole, contains(bare(m[1]!)));
+          }
+        }
+        String said(DhikrOccasion o) =>
+            groups[o.index].items.map((d) => d.text).join();
+        expect(
+          said(DhikrOccasion.sabah),
+          isNot(contains('أَمْسَيْنَا وَأَمْسَى')),
+        );
+        expect(
+          said(DhikrOccasion.masa),
+          isNot(contains('أَصْبَحْنَا وَأَصْبَحَ')),
+        );
+        expect(said(DhikrOccasion.masa), isNot(contains('إذا أصبحَ')));
+      },
+    );
+
+    test('the Names are explained at length from named books', () {
+      for (final name in DivineNames.parse(read('names')).names) {
+        for (final quote in name.explained) {
+          expect(quote.text.length, greaterThan(100), reason: name.name);
+          expect(quote.source, isNotEmpty);
+        }
+        // The books found have no section on this one.
+        if (name.name != 'الحَفِيّ') expect(name.explained, isNotEmpty);
+      }
     });
 
     test('every Name has its drawing in the font', () {

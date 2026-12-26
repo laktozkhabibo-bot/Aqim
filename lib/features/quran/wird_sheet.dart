@@ -136,7 +136,7 @@ class WirdPicker extends ConsumerWidget {
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              leading: const SignIcon(Sign.mushaf, color: AqimColors.dawn),
+              leading: const SignIcon(Sign.rehal, color: AqimColors.dawn),
               title: Text(describeWird(target, surah.number, mushaf)),
               subtitle: Muted(countPages(target)),
               trailing: const Text(

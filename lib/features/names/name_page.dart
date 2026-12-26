@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aqim/core/icons.dart';
+import 'package:aqim/core/motion.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/learned.dart';
@@ -30,6 +31,18 @@ class _NameScreenState extends ConsumerState<NameScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Learning a Name brings the next.
+  void _toggle(DivineName name, {required bool isLearned}) {
+    ref.read(learnedProvider.notifier).toggle(name.name);
+    if (isLearned || _index == widget.names.names.length - 1) return;
+    unawaited(
+      _controller.nextPage(
+        duration: Duration(milliseconds: reducedMotion(context) ? 1 : 450),
+        curve: Curves.easeInOutCubic,
+      ),
+    );
   }
 
   void _share(DivineName name) {
@@ -74,8 +87,7 @@ class _NameScreenState extends ConsumerState<NameScreen> {
                     foregroundColor: AqimColors.paper,
                   )
                 : null,
-            onPressed: () =>
-                ref.read(learnedProvider.notifier).toggle(name.name),
+            onPressed: () => _toggle(name, isLearned: isLearned),
             icon: SignIcon(isLearned ? Sign.done : Sign.empty),
             label: Text(isLearned ? 'تعلّمت هذا الاسم' : 'تعلّمته'),
           ),
@@ -120,7 +132,13 @@ class _NameBody extends ConsumerWidget {
             ],
           ),
         if (name.detail.isNotEmpty)
-          _Part('الشرح', [for (final quote in name.detail) QuoteText(quote)]),
+          _Part('من التفسير', [
+            for (final quote in name.detail) QuoteText(quote),
+          ]),
+        if (name.explained.isNotEmpty)
+          _Part('الشرح المفصّل', [
+            for (final quote in name.explained) LongText(quote),
+          ]),
         if (name.ayahs.isNotEmpty && mushaf != null && texts != null)
           _Part('من القرآن', [
             for (final ayah in name.ayahs)
@@ -190,6 +208,33 @@ class _Part extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+/// Paragraphs from a book; its ayahs stand out from the prose.
+class LongText extends StatelessWidget {
+  const LongText(this.quote, {super.key});
+  final Quote quote;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final paragraph in quote.text.split('\n'))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: AyahText(
+            paragraph,
+            style: const TextStyle(height: 2),
+            ayahStyle: const TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 19,
+              color: AqimColors.dawn,
+            ),
+          ),
+        ),
+      Muted(quote.source),
+    ],
   );
 }
 

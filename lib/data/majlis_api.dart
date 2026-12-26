@@ -104,49 +104,61 @@ class Member {
   }
 }
 
-enum NewsKind { joined, read, goal, cheer }
-
-/// One line of the session's feed.
+/// One line of the session's chat: written by a member, or a kind word sent
+/// from a friend's row.
 @immutable
-class News {
-  const News({
-    required this.kind,
+class Message {
+  const Message({
     required this.at,
-    this.by,
-    this.name,
-    this.toName,
-    this.from,
-    this.upTo,
-    this.count,
-    this.phrase,
+    required this.by,
+    required this.name,
+    required this.text,
+    this.to = const [],
+    this.number,
   });
 
-  /// Null for a kind this version does not know.
-  static News? tryParse(Map<String, dynamic> json) {
-    final kind = NewsKind.values.asNameMap()[json['kind']];
-    if (kind == null) return null;
-    return News(
-      kind: kind,
+  static const everyone = 'all';
+
+  /// Null when its writer is no longer in the session.
+  static Message? _written(Map<String, dynamic> json, List<Member> members) {
+    final writer = members.where((m) => m.id == json['by']).firstOrNull;
+    if (writer == null) return null;
+    return Message(
       at: DateTime.fromMillisecondsSinceEpoch(json['at'] as int),
-      by: json['by'] as String?,
-      name: json['name'] as String?,
-      toName: json['toName'] as String?,
-      from: json['from'] as int?,
-      upTo: json['upTo'] as int?,
-      count: json['count'] as int?,
-      phrase: json['phrase'] as int?,
+      by: writer.id,
+      name: writer.name,
+      text: json['text'] as String,
+      to: (json['to'] as List<dynamic>).cast<String>(),
+      number: json['n'] as int,
     );
   }
 
-  final NewsKind kind;
+  /// The session's other events, such as pages read, are not chat.
+  static Message? _cheer(Map<String, dynamic> json) {
+    if (json['kind'] != 'cheer') return null;
+    final phrase = cheerPhrases.elementAtOrNull(json['phrase'] as int);
+    return Message(
+      at: DateTime.fromMillisecondsSinceEpoch(json['at'] as int),
+      by: json['by'] as String,
+      name: json['name'] as String,
+      text: '@${json['toName']} ${phrase ?? cheerPhrases.first}',
+      to: [json['to'] as String],
+    );
+  }
+
   final DateTime at;
-  final String? by;
-  final String? name;
-  final String? toName;
-  final int? from;
-  final int? upTo;
-  final int? count;
-  final int? phrase;
+  final String by;
+  final String name;
+  final String text;
+
+  /// Ids of the members called with "@", or [everyone].
+  final List<String> to;
+
+  /// Null for a kind word, which cannot be taken back.
+  final int? number;
+
+  bool calls(String id) =>
+      by != id && (to.contains(id) || to.contains(everyone));
 }
 
 /// Everything a session shows at one moment.
@@ -156,34 +168,36 @@ class Majlis {
     required this.code,
     required this.name,
     required this.owner,
-    required this.news,
+    required this.chat,
     required this.members,
     required this.serverTime,
   });
 
-  factory Majlis.fromJson(Map<String, dynamic> json) => Majlis(
-    code: json['code'] as String,
-    name: json['name'] as String,
-    owner: json['owner'] as String,
-    news: [
-      for (final row
-          in (json['events'] as List<dynamic>).cast<Map<String, dynamic>>())
-        ?News.tryParse(row),
-    ],
-    members: [
-      for (final row
-          in (json['members'] as List<dynamic>).cast<Map<String, dynamic>>())
-        Member.fromJson(row),
-    ],
-    serverTime: DateTime.fromMillisecondsSinceEpoch(json['serverTime'] as int),
-  );
+  factory Majlis.fromJson(Map<String, dynamic> json) {
+    List<Map<String, dynamic>> rows(String key) =>
+        (json[key] as List<dynamic>? ?? const []).cast();
+    final members = rows('members').map(Member.fromJson).toList();
+    return Majlis(
+      code: json['code'] as String,
+      name: json['name'] as String,
+      owner: json['owner'] as String,
+      chat: [
+        for (final row in rows('events')) ?Message._cheer(row),
+        for (final row in rows('chat')) ?Message._written(row, members),
+      ]..sort((a, b) => a.at.compareTo(b.at)),
+      members: members,
+      serverTime: DateTime.fromMillisecondsSinceEpoch(
+        json['serverTime'] as int,
+      ),
+    );
+  }
 
   final String code;
   final String name;
   final String owner;
 
-  /// Newest first.
-  final List<News> news;
+  /// Oldest first.
+  final List<Message> chat;
   final List<Member> members;
   final DateTime serverTime;
 
@@ -198,6 +212,7 @@ enum MajlisProblem {
   full('اكتملت الجلسة، وأقصى عدد فيها 50.'),
   slowDown('مهلًا، حاول بعد دقيقة.'),
   badName('اكتب اسمًا أقصر.'),
+  badText('اكتب رسالة أقصر.'),
   other('تعذّر ذلك الآن. حاول بعد قليل.');
 
   const MajlisProblem(this.message);
@@ -209,6 +224,7 @@ enum MajlisProblem {
     'full' => full,
     'slow_down' => slowDown,
     'bad_name' => badName,
+    'bad_text' => badText,
     _ => other,
   };
 }
@@ -229,7 +245,7 @@ Map<String, Object?> wirdOf(Reading reading) => {
 
 typedef Joined = ({Majlis majlis, String id, String token});
 
-/// Talks to the session server, which keeps nicknames and page numbers only.
+/// Talks to the session server, which keeps nicknames, page numbers and the chat.
 class MajlisApi {
   MajlisApi([http.Client? client]) : _client = client ?? http.Client();
 

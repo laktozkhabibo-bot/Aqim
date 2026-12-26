@@ -326,11 +326,21 @@ class MajalisNotifier extends Notifier<Majalis> {
     _setSeats([...state.seats.where((s) => s.code != code)]);
   }
 
-  /// Notes that the news on screen was seen, so no notification repeats it.
-  void sawNews(String code) {
+  /// Notes that the chat on screen was seen, so no notification repeats it.
+  void sawChat(String code) {
     final at = state.live[code]?.serverTime.millisecondsSinceEpoch;
     if (at == null) return;
     unawaited(ref.read(preferencesProvider).setInt('seen_$code', at));
+  }
+
+  /// Messages from others since the chat was last open.
+  int unreadIn(String code) {
+    final seen = ref.read(preferencesProvider).getInt('seen_$code') ?? 0;
+    final me = state.seat(code)?.id;
+    return state.live[code]?.chat
+            .where((m) => m.by != me && m.at.millisecondsSinceEpoch > seen)
+            .length ??
+        0;
   }
 
   /// A member's action; the answer replaces what is on screen.
@@ -353,6 +363,13 @@ class MajalisNotifier extends Notifier<Majalis> {
 
   Future<MajlisProblem?> cheer(String code, String member, int phrase) =>
       _act(code, 'POST', 'cheer', {'to': member, 'phrase': phrase});
+
+  /// [to] holds the ids called with "@", or [Message.everyone].
+  Future<MajlisProblem?> say(String code, String text, List<String> to) =>
+      _act(code, 'POST', 'say', {'text': text, 'to': to});
+
+  Future<MajlisProblem?> unsay(String code, int number) =>
+      _act(code, 'POST', 'unsay', {'n': number});
 
   Future<MajlisProblem?> editMe(
     String code, {

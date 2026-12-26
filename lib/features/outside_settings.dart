@@ -329,7 +329,7 @@ class ReminderSettings extends ConsumerWidget {
           title: const Text('تذكير الورد'),
           subtitle: const Text(
             'بعد المغرب بنصف ساعة إن لم تتمّ وردك، '
-            'وإذا انقطع رفيق لك في جلسة ورد',
+            'وإذا انقطع رفيق في جلسة ورد أو ناداك فيها',
           ),
           value: settings.remindsWird,
           onChanged: (on) => save(settings.copyWith(remindsWird: on)),
