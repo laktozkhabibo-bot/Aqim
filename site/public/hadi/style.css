@@ -213,7 +213,7 @@ details p{padding-bottom:20px;color:#D3DCE0;max-width:62ch}
 }
 @media(max-height:520px) and (orientation:landscape){
   h1{font-size:28px}h2{font-size:26px}body{font-size:15px}
-  .step{padding:74px var(--gutter) 70px}.say{gap:12px}
+  .step{padding:74px var(--gutter) 70px}.say{gap:10px;line-height:1.65}.say .get,.say .see{min-height:42px;padding:0 16px;font-size:14px}.act{margin:0}
   .hours{bottom:6px;padding:3px}.hours a{font-size:12px;padding:5px 2px}#pill{top:3px;bottom:3px}
 }
 @media(max-width:400px){.get,.see{padding:0 17px;font-size:15.5px}}
