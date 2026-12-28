@@ -63,8 +63,8 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
         if (_zoneMismatch(place, now)) ...[
           const SizedBox(height: 12),
           const Muted(
-            'العنوان المختار بعيد عن منطقة هاتفك الزمنية. الأوقات معروضة '
-            'بتوقيت الهاتف.',
+            'العنوان المختار بعيد عن منطقة جهازك الزمنية. الأوقات معروضة '
+            'بتوقيت الجهاز.',
           ),
         ],
         const SizedBox(height: 16),

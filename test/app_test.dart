@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:aqim/app.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/adhkar.dart';
+import 'package:aqim/data/downloads.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
@@ -17,6 +18,8 @@ import 'package:aqim/data/places.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/data/recital.dart';
+import 'package:aqim/data/recitation.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/adhkar_screen.dart';
 import 'package:aqim/features/hadith_screen.dart';
@@ -27,6 +30,7 @@ import 'package:aqim/features/majlis/majlis_screen.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:aqim/features/quran/page_painter.dart';
 import 'package:aqim/features/quran/quran_search.dart';
+import 'package:aqim/features/quran/reciters_screen.dart';
 import 'package:aqim/features/names/name_page.dart';
 import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
@@ -39,6 +43,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'recitation_fakes.dart';
+
 class FakeSystem implements AqimSystem {
   FakeSystem({this.compass = true, this.granted = const {}});
   final bool compass;
@@ -49,6 +55,8 @@ class FakeSystem implements AqimSystem {
   String? shared;
   int? tested;
   bool? picked;
+  @override
+  bool isDesktop = false;
   bool? cleared;
   AdhanSounds chosen = const AdhanSounds();
 
@@ -106,6 +114,36 @@ class FakeSystem implements AqimSystem {
   @override
   Stream<Heading> headings(double lat, double lon) =>
       Stream.value((degrees: 100, accuracy: 3, fieldError: 2, tilt: 4));
+}
+
+/// Two recitations on the device: one whole, one on its way.
+class _Shelves extends RecitationStore {
+  _Shelves() : super(client: MockClient((_) async => http.Response('', 503)));
+
+  static final _all = parseReciters(
+    File('assets/data/reciters.json').readAsStringSync(),
+  );
+  static int _named(String name) => _all.firstWhere((r) => r.name == name).id;
+
+  @override
+  Future<List<Reciter>> reciters() async => _all;
+  @override
+  Future<List<Reciter>?> refreshReciters() async => null;
+  @override
+  Future<AyahTimes> times(Reciter reciter, int surah) async =>
+      AyahTimes([for (var i = 0; i < 300; i++) i * 1000 + 500]);
+  @override
+  Future<List<int>> keptReciters() async => [
+    _named('محمود خليل الحصري'),
+    _named('محمد صديق المنشاوي'),
+  ];
+  @override
+  Future<({Set<int> surahs, int bytes})> kept(int reciter) async =>
+      reciter == _named('محمود خليل الحصري')
+      ? (surahs: {for (var s = 1; s <= 114; s++) s}, bytes: 1240000000)
+      : (surahs: {for (var s = 1; s <= 35; s++) s}, bytes: 300000000);
+  @override
+  Future<int?> estimate(Reciter reciter) async => 812000000;
 }
 
 final _collection = HadithCollection('مصدر', [
@@ -238,6 +276,7 @@ Future<void> _pump(
   DateTime? now,
   bool intro = false,
   DateTime Function()? clock,
+  FakePlayer? player,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -264,6 +303,9 @@ Future<void> _pump(
         scheduleEncoderProvider.overrideWithValue(
           (now, place, settings) async => encodeSchedule(now, place, settings),
         ),
+        recitationPlayerProvider.overrideWithValue(player ?? FakePlayer()),
+        courierProvider.overrideWithValue(FakeCourier()..onTheWay = 79),
+        recitationStoreProvider.overrideWithValue(_Shelves()),
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
         mushafProvider.overrideWith((ref) => _mushaf),
@@ -396,8 +438,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('متابعة'), 200);
     await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('جرّب أذان الفجر'));
-    expect(system.tested, 0);
+    await tester.tap(find.text('جرّب الأذان بعد 10 ثوانٍ'));
+    expect(system.tested, isNotNull);
     await tester.scrollUntilVisible(find.text('ادخل إلى أقم'), 200);
     await tester.tap(find.text('ادخل إلى أقم'));
     await tester.pump(const Duration(seconds: 1));
@@ -716,6 +758,74 @@ void main() {
     await _shoot(tester, 'maker');
   });
 
+  testWidgets('the page follows the reciter', (tester) async {
+    final player = FakePlayer();
+    await _pump(tester, FakeSystem(), player: player);
+    // Al-Kahf begins on the page this opens at, 293.
+    await openMushaf(tester, page: 293);
+    await tester.tapAt(const Offset(195, 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _shoot(tester, 'mushaf-tools');
+    await tester.tap(find.byTooltip('استمع من هذه الصفحة'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(player.calls.last, 'play');
+    // The first sound of a surah has its times fetched; the next is placed.
+    player.at(17, 2600);
+    await tester.pump();
+    player.at(17, 2700);
+    await tester.pump();
+    await tester.tapAt(const Offset(195, 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _decodePhotos(tester);
+    expect(find.text('ماهر المعيقلي'), findsOneWidget);
+    expect(find.text('سورة الكهف، 3'), findsOneWidget);
+    await _shoot(tester, 'mushaf-heard');
+    // Ayah 6 is overleaf.
+    player.at(17, 5600);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    final reading = ProviderScope.containerOf(
+      tester.element(find.byType(AqimApp)),
+    ).read(readingProvider);
+    expect(reading.lastPage, 294);
+    await tester.tap(find.byTooltip('إنهاء التلاوة'));
+    await tester.pump();
+    expect(find.text('ماهر المعيقلي'), findsNothing);
+  });
+
+  testWidgets('a recitation is downloaded after saying how big it is', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const RecitersScreen()),
+          ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField), 'السديس');
+    await tester.pump();
+    await tester.tap(find.byTooltip('نزّل تلاوة عبدالرحمن السديس').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('812 م.ب'), findsOneWidget);
+    await _shoot(tester, 'download');
+    await tester.tap(find.text('نزّل'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final courier = ProviderScope.containerOf(
+      tester.element(find.byType(AqimApp)),
+    ).read(courierProvider) as FakeCourier;
+    expect(courier.asked, isNotEmpty);
+  });
+
   testWidgets('the intro plays once and leaves the home page', (tester) async {
     // Real decoding happens outside the fake clock.
     await tester.runAsync(() async {
@@ -782,6 +892,7 @@ void main() {
     'name': () => NameScreen(names: _names, index: 2),
     'mushaf': () => const MushafScreen(page: 293, ayah: 2141),
     'search': () => QuranSearch(mushaf: _mushaf),
+    'reciters': () => const RecitersScreen(),
     'majlis': () => const MajlisScreen(code: 'ABCDEFGH'),
     'create': () => const MajlisForm.create(),
     'join': () => const MajlisForm.join(),

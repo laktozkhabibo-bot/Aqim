@@ -7,6 +7,7 @@ import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/notes.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/data/recital.dart';
 import 'package:aqim/features/quran/page_painter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -146,6 +147,15 @@ class _AyahSheetState extends ConsumerState<_AyahSheet> {
                   _Topic.occasion => _Occasions(_ayah),
                 },
               ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () {
+                unawaited(ref.read(recitalProvider.notifier).play(_ayah));
+                Navigator.of(context).pop();
+              },
+              icon: const SignIcon(Sign.listen),
+              label: const Text('استمع من هذه الآية'),
             ),
             const SizedBox(height: 14),
             Wrap(

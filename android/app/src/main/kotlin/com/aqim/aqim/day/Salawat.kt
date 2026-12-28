@@ -63,11 +63,12 @@ object Salawat {
         return time.timeInMillis
     }
 
-    /** The adhan, a call, and a recording come first. */
+    /** The adhan, a call, and a recitation being listened to come first. */
     fun mayPlay(context: Context): Boolean {
         val audio = context.getSystemService(AudioManager::class.java)
         return AdhanService.current == null &&
             audio.mode == AudioManager.MODE_NORMAL &&
+            !audio.isMusicActive &&
             audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
     }
 

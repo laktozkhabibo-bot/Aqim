@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:aqim/app.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +15,10 @@ Future<void> main() async {
     yield const LicenseEntryWithLineBreaks([
       'الأذان',
     ], 'أذان الشيخ محمد ناصر الدين الألباني.');
+    yield const LicenseEntryWithLineBreaks(
+      ['التلاوات'],
+      'التلاوات وأوقات آياتها من المكتبة الصوتية للقرآن الكريم (mp3quran.net).',
+    );
     yield const LicenseEntryWithLineBreaks([
       'الأحاديث وشروحها',
     ], 'موسوعة الأحاديث النبوية، HadeethEnc.com، الإصدار v1.8.0، دون تعديل.');
@@ -42,6 +50,16 @@ Future<void> main() async {
       'Page data prepared from quran-qcf4 and quran_library.',
     );
   });
+  if (Platform.isAndroid) {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.aqim.aqim.recitation',
+      androidNotificationChannelName: 'التلاوة',
+      androidNotificationIcon: 'drawable/ic_stat_aqim',
+      androidNotificationOngoing: true,
+    );
+  }
+  JustAudioMediaKit.title = 'أقم';
+  JustAudioMediaKit.ensureInitialized(linux: false, windows: true);
   final preferences = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

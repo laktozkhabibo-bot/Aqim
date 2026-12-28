@@ -68,7 +68,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
       setState(() {
         _failure = error.failure;
         _error = switch (error.failure) {
-          LocateFailure.serviceOff => 'خدمة الموقع مغلقة في هاتفك.',
+          LocateFailure.serviceOff => 'خدمة الموقع مغلقة في جهازك.',
           LocateFailure.denied => 'لم يُسمح بالموقع. ابحث عن عنوانك بالاسم.',
           LocateFailure.deniedForever =>
             'إذن الموقع مرفوض. فعّله من إعدادات التطبيق.',

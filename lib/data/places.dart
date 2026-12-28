@@ -190,8 +190,11 @@ class PlaceFinder {
     var name = '${town.name}، ${gazetteer.countries[town.country]}';
     var country = town.country;
     try {
-      final marks = await Geocoding(locale: const Locale('ar'))
-          .placemarkFromCoordinates(fix.latitude, fix.longitude);
+      // Windows has no geocoder.
+      final marks = Platform.isWindows
+          ? const <Placemark>[]
+          : await Geocoding(locale: const Locale('ar'))
+                .placemarkFromCoordinates(fix.latitude, fix.longitude);
       if (marks.isNotEmpty) {
         final mark = marks.first;
         final parts = <String>{

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:aqim/core/sky.dart';
 import 'package:aqim/data/hadith.dart';
@@ -8,6 +9,7 @@ import 'package:aqim/data/names.dart';
 import 'package:aqim/data/places.dart';
 import 'package:aqim/data/prayer_calculator.dart';
 import 'package:aqim/data/system.dart';
+import 'package:aqim/data/windows_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +19,12 @@ final preferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError(),
 );
 
-final systemProvider = Provider<AqimSystem>((ref) => AndroidSystem());
+final systemProvider = Provider<AqimSystem>((ref) {
+  if (!Platform.isWindows) return AndroidSystem();
+  final system = WindowsSystem(ref.watch(preferencesProvider));
+  ref.onDispose(system.dispose);
+  return system;
+});
 
 /// The current time; tests replace it.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

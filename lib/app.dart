@@ -7,6 +7,8 @@ import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/names.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/data/windows_system.dart';
+import 'package:aqim/features/desktop.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
 import 'package:aqim/features/names/name_page.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
@@ -17,6 +19,7 @@ import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/features/qibla_screen.dart';
 import 'package:aqim/features/quran/quran_screen.dart';
 import 'package:aqim/features/times_screen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,10 +50,17 @@ class AqimApp extends ConsumerWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (_, page) => AnnotatedRegion(
-        value: barsOver(AqimColors.ink),
-        child: intro ? IntroGate(child: page!) : page!,
-      ),
+      scrollBehavior: const _AnyPointer(),
+      builder: (_, page) {
+        final whole = intro ? IntroGate(child: page!) : page!;
+        final system = ref.watch(systemProvider);
+        return AnnotatedRegion(
+          value: barsOver(AqimColors.ink),
+          child: system is WindowsSystem
+              ? AdhanBar(system: system, child: whole)
+              : whole,
+        );
+      },
       home: onboarded ? const HomeShell() : const OnboardingScreen(),
     );
   }
@@ -67,6 +77,14 @@ class AqimApp extends ConsumerWidget {
 
     context.visitChildElements(visit);
   }
+}
+
+/// A mouse drags pages and lists too, as a finger does.
+class _AnyPointer extends MaterialScrollBehavior {
+  const _AnyPointer();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
 }
 
 /// The four tabs; a rail replaces the bar on tablets and laptops.

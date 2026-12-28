@@ -1,0 +1,42 @@
+# Builds the Windows app, tries it on a real Windows, and keeps the program and
+# its pictures. The mushaf fonts and the recitation are not in the repository:
+# tool/pack_windows.sh adds them.
+name: Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ['windows/**', 'lib/**', 'integration_test/**', 'pubspec.*', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        shell: bash
+        run: |
+          git clone --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter config --no-analytics --enable-windows-desktop
+      - name: Stand-ins for what the repository leaves out
+        shell: bash
+        run: mkdir -p assets/quran/fonts && touch assets/quran/fonts/none.txt
+      - run: flutter pub get
+      - name: Try the parts that only Windows has
+        run: flutter test integration_test/windows_test.dart -d windows
+      - run: flutter build windows --release
+      - name: Pictures of the app running
+        shell: pwsh
+        run: ./integration_test/pictures.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aqim-windows
+          path: |
+            build/windows/x64/runner/Release
+            build/pictures

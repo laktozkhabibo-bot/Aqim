@@ -54,3 +54,6 @@ app.*.map.json
 /android/.kotlin/
 
 site/node_modules/
+
+# 250 MB of sound. Rebuild with tool/prepare_recitation.py.
+/assets/recitation/*.ogg

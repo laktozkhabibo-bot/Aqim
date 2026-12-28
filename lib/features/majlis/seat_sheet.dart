@@ -62,7 +62,7 @@ class _SeatSheetState extends ConsumerState<_SeatSheet> {
     final sure = await confirm(
       context,
       title: 'الخروج من الجلسة؟',
-      text: 'يُمحى اسمك وقراءتك من الجلسة. ويبقى وردك وختمتك في هاتفك كما هما.',
+      text: 'يُمحى اسمك وقراءتك من الجلسة. ويبقى وردك وختمتك في جهازك كما هما.',
       action: 'اخرج',
     );
     if (!sure || !mounted) return;

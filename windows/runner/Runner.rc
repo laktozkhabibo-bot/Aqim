@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.aqim" "\0"
-            VALUE "FileDescription", "aqim" "\0"
+            VALUE "CompanyName", "Maysara Al-Issawi" "\0"
+            VALUE "FileDescription", "Aqim" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "aqim" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.aqim. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026" "\0"
             VALUE "OriginalFilename", "aqim.exe" "\0"
-            VALUE "ProductName", "aqim" "\0"
+            VALUE "ProductName", "Aqim" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

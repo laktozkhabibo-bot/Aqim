@@ -72,10 +72,10 @@ class _SoundSettingsState extends ConsumerState<SoundSettings> {
     final messenger = ScaffoldMessenger.of(context);
     await _system.test(Salah.dhuhr.index);
     messenger.showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'يبدأ الأذان بعد 10 ثوانٍ. أقفل الهاتف الآن '
-          'أو افتح تطبيقًا آخر.',
+          'يبدأ الأذان بعد 10 ثوانٍ. '
+          '${_system.isDesktop ? 'أغلق النافذة إن شئت.' : 'أقفل الهاتف الآن أو افتح تطبيقًا آخر.'}',
         ),
       ),
     );

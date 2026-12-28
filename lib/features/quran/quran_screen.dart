@@ -13,6 +13,7 @@ import 'package:aqim/features/majlis/majalis_section.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:aqim/features/quran/page_painter.dart';
 import 'package:aqim/features/quran/quran_search.dart';
+import 'package:aqim/features/quran/reciters_screen.dart';
 import 'package:aqim/features/quran/wird_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,11 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'مكتبة التلاوات',
+                        onPressed: () => push(context, const RecitersScreen()),
+                        icon: const SignIcon(Sign.listen),
                       ),
                       IconButton(
                         tooltip: 'بحث في القرآن',

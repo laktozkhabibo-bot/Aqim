@@ -55,6 +55,9 @@ typedef Heading = ({
 
 /// The native side of the app: alarm, permissions, sounds and compass.
 abstract interface class AqimSystem {
+  /// A computer has neither the phone's permits nor its lock screen.
+  bool get isDesktop;
+
   /// Hands over the prayer times and the choices in [settings]. The first Name
   /// of Allah is for [firstNameDay], counted from 1970.
   Future<void> schedule(String times, Settings settings, int firstNameDay);
@@ -102,6 +105,9 @@ abstract interface class AqimSystem {
 class AndroidSystem implements AqimSystem {
   static const _channel = MethodChannel('aqim/system');
   static const _compass = EventChannel('aqim/compass');
+
+  @override
+  bool get isDesktop => false;
 
   @override
   Future<void> schedule(String times, Settings settings, int firstNameDay) =>

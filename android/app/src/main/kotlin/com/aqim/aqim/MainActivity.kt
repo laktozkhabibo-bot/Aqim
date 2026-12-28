@@ -14,7 +14,7 @@ import com.aqim.aqim.day.DayService
 import com.aqim.aqim.day.Reminders
 import com.aqim.aqim.day.Salawat
 import com.aqim.aqim.day.VerseWindow
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -22,7 +22,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     private lateinit var permissions: Permissions
     private lateinit var compass: Compass
     private val store by lazy { AlarmStore(this) }

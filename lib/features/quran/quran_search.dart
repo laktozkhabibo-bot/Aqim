@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqim/core/icons.dart';
 import 'package:aqim/core/theme.dart';
 import 'package:aqim/core/widgets.dart';
@@ -8,8 +10,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// Finds ayahs by their words, or a page by its number.
 class QuranSearch extends ConsumerStatefulWidget {
-  const QuranSearch({required this.mushaf, super.key});
+  const QuranSearch({required this.mushaf, this.onFound, super.key});
   final Mushaf mushaf;
+
+  /// Takes the chosen ayah; without it, the mushaf opens there.
+  final ValueChanged<int>? onFound;
 
   @override
   ConsumerState<QuranSearch> createState() => _QuranSearchState();
@@ -26,6 +31,16 @@ class _QuranSearchState extends ConsumerState<QuranSearch> {
     );
     final page = int.tryParse(western);
     return page != null && page >= 1 && page <= mushafPages ? page : null;
+  }
+
+  void _open(int ayah) {
+    final onFound = widget.onFound;
+    if (onFound == null) {
+      unawaited(openAyah(context, widget.mushaf, ayah));
+      return;
+    }
+    Navigator.of(context).pop();
+    onFound(ayah);
   }
 
   @override
@@ -57,8 +72,7 @@ class _QuranSearchState extends ConsumerState<QuranSearch> {
                   ListTile(
                     title: Text('صفحة $page'),
                     subtitle: Muted(mushaf.surahsOn(page)),
-                    onTap: () =>
-                        openAyah(context, mushaf, mushaf.page(page).firstAyah),
+                    onTap: () => _open(mushaf.page(page).firstAyah),
                   )
                 else if (_query.trim().length >= 2)
                   Padding(
@@ -84,7 +98,7 @@ class _QuranSearchState extends ConsumerState<QuranSearch> {
                         style: scriptureStyle.copyWith(fontSize: 20),
                       ),
                       subtitle: Muted(mushaf.reference(found[i])),
-                      onTap: () => openAyah(context, mushaf, found[i]),
+                      onTap: () => _open(found[i]),
                     ),
                   ),
                 ),

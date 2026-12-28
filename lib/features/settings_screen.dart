@@ -6,6 +6,7 @@ import 'package:aqim/core/widgets.dart';
 import 'package:aqim/data/models.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/features/desktop.dart';
 import 'package:aqim/features/outside_settings.dart';
 import 'package:aqim/features/permits_screen.dart';
 import 'package:aqim/features/sound_settings.dart';
@@ -18,6 +19,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final isDesktop = ref.watch(systemProvider).isDesktop;
     void save(Settings next) =>
         unawaited(ref.read(settingsProvider.notifier).update(next));
     return Scaffold(
@@ -26,12 +28,17 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const _Section('المظهر'),
           const _LookSettings(),
-          const _Section('عند الأذان'),
-          const HoldSettings(),
-          const _Section('خارج التطبيق'),
-          const OutsideSettings(),
-          const _Section('التذكيرات'),
-          const ReminderSettings(),
+          if (isDesktop) ...[
+            const _Section('على الحاسوب'),
+            const DesktopSettings(),
+          ] else ...[
+            const _Section('عند الأذان'),
+            const HoldSettings(),
+            const _Section('خارج التطبيق'),
+            const OutsideSettings(),
+            const _Section('التذكيرات'),
+            const ReminderSettings(),
+          ],
           const _Section('حساب المواقيت'),
           DropdownButtonFormField<Method?>(
             initialValue: settings.method,
@@ -76,8 +83,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           const _Section('صوت الأذان'),
           const SoundSettings(),
-          const _Section('الأذونات'),
-          const PermitList(),
+          if (!isDesktop) ...[const _Section('الأذونات'), const PermitList()],
           const SizedBox(height: 24),
           TextButton(
             onPressed: () => unawaited(

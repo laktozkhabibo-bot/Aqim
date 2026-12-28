@@ -23,7 +23,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_step < 2) {
-      setState(() => _step++);
+      // A computer asks for no permits.
+      final skip = _step == 0 && ref.read(systemProvider).isDesktop;
+      setState(() => _step += skip ? 2 : 1);
       return;
     }
     final settings = ref.read(settingsProvider);
@@ -42,7 +44,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         0 => [
           const _Intro(
             title: 'أين تصلي؟',
-            text: 'المواقيت والقبلة تُحسب من موقعك، ويبقى محفوظًا في هاتفك.',
+            text: 'المواقيت والقبلة تُحسب من موقعك، ويبقى محفوظًا في جهازك.',
             showLogo: true,
           ),
           PlacePicker(onSaved: _next),

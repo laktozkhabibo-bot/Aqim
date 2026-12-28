@@ -39,6 +39,8 @@ ICONS = {
     'cheer': 'hand-heart', 'chat': 'chats-circle<>', 'send': 'paper-plane-tilt<>', 'trash': 'trash', 'mention': 'at', 'meaning': 'lightbulb', 'tafsir': 'book-bookmark<>', 'occasion': 'scroll',
     'hadith': 'quotes<>', 'moment': 'chat-teardrop-text<>', 'mosque': 'mosque',
     'privacy': 'eye-slash', 'house': 'house', 'food': 'bowl-food', 'travel': 'airplane-tilt<>', 'distress': 'heart-break',
+    'listen': 'headphones', 'pause': 'pause-circle', 'download': 'download-simple',
+    'nextAyah': 'skip-forward<>', 'previousAyah': 'skip-back<>',
     'shield': 'shield-check', 'sick': 'heartbeat', 'rain': 'cloud-rain', 'virtue': 'medal',
 }
 

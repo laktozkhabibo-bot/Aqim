@@ -83,6 +83,26 @@
                 android:value="Shows the time left to the next prayer, an ayah when the user unlocks the phone, and a short dhikr at the interval the user sets, all chosen by the user." />
         </service>
 
+        <!-- The recitation, heard with the screen off. -->
+        <service
+            android:name="com.ryanheise.audioservice.AudioService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".adhan.AlarmReceiver"
             android:directBootAware="true"

@@ -196,89 +196,109 @@ enum Sign {
     IconData(0xe05e, fontFamily: 'AqimIcons'),
     IconData(0xe05f, fontFamily: 'AqimIcons'),
   ),
-  shield(
+  listen(
     IconData(0xe060, fontFamily: 'AqimIcons'),
     IconData(0xe061, fontFamily: 'AqimIcons'),
   ),
-  sick(
+  pause(
     IconData(0xe062, fontFamily: 'AqimIcons'),
     IconData(0xe063, fontFamily: 'AqimIcons'),
   ),
-  rain(
+  download(
     IconData(0xe064, fontFamily: 'AqimIcons'),
     IconData(0xe065, fontFamily: 'AqimIcons'),
   ),
-  virtue(
-    IconData(0xe066, fontFamily: 'AqimIcons'),
-    IconData(0xe067, fontFamily: 'AqimIcons'),
+  nextAyah(
+    IconData(0xe066, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe067, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  times(
-    IconData(0xe068, fontFamily: 'AqimIcons'),
-    IconData(0xe069, fontFamily: 'AqimIcons'),
+  previousAyah(
+    IconData(0xe068, fontFamily: 'AqimIcons', matchTextDirection: true),
+    IconData(0xe069, fontFamily: 'AqimIcons', matchTextDirection: true),
   ),
-  quran(
+  shield(
     IconData(0xe06a, fontFamily: 'AqimIcons'),
     IconData(0xe06b, fontFamily: 'AqimIcons'),
   ),
-  qibla(
+  sick(
     IconData(0xe06c, fontFamily: 'AqimIcons'),
     IconData(0xe06d, fontFamily: 'AqimIcons'),
   ),
-  tasbih(
+  rain(
     IconData(0xe06e, fontFamily: 'AqimIcons'),
     IconData(0xe06f, fontFamily: 'AqimIcons'),
   ),
-  dua(
+  virtue(
     IconData(0xe070, fontFamily: 'AqimIcons'),
     IconData(0xe071, fontFamily: 'AqimIcons'),
   ),
-  names(
+  times(
     IconData(0xe072, fontFamily: 'AqimIcons'),
     IconData(0xe073, fontFamily: 'AqimIcons'),
   ),
-  tap(
+  quran(
     IconData(0xe074, fontFamily: 'AqimIcons'),
     IconData(0xe075, fontFamily: 'AqimIcons'),
   ),
-  sitting(
+  qibla(
     IconData(0xe076, fontFamily: 'AqimIcons'),
     IconData(0xe077, fontFamily: 'AqimIcons'),
   ),
-  sunny(
+  tasbih(
     IconData(0xe078, fontFamily: 'AqimIcons'),
     IconData(0xe079, fontFamily: 'AqimIcons'),
   ),
-  sunClock(
+  dua(
     IconData(0xe07a, fontFamily: 'AqimIcons'),
     IconData(0xe07b, fontFamily: 'AqimIcons'),
   ),
-  fullMoon(
+  names(
     IconData(0xe07c, fontFamily: 'AqimIcons'),
     IconData(0xe07d, fontFamily: 'AqimIcons'),
   ),
-  sleep(
+  tap(
     IconData(0xe07e, fontFamily: 'AqimIcons'),
     IconData(0xe07f, fontFamily: 'AqimIcons'),
   ),
-  handBeads(
+  sitting(
     IconData(0xe080, fontFamily: 'AqimIcons'),
     IconData(0xe081, fontFamily: 'AqimIcons'),
   ),
-  rug(
+  sunny(
     IconData(0xe082, fontFamily: 'AqimIcons'),
     IconData(0xe083, fontFamily: 'AqimIcons'),
   ),
-  rehal(
+  sunClock(
     IconData(0xe084, fontFamily: 'AqimIcons'),
     IconData(0xe085, fontFamily: 'AqimIcons'),
   ),
-  tulips(
+  fullMoon(
     IconData(0xe086, fontFamily: 'AqimIcons'),
     IconData(0xe087, fontFamily: 'AqimIcons'),
   ),
-  pilgrim(
+  sleep(
     IconData(0xe088, fontFamily: 'AqimIcons'),
     IconData(0xe089, fontFamily: 'AqimIcons'),
+  ),
+  handBeads(
+    IconData(0xe08a, fontFamily: 'AqimIcons'),
+    IconData(0xe08b, fontFamily: 'AqimIcons'),
+  ),
+  rug(
+    IconData(0xe08c, fontFamily: 'AqimIcons'),
+    IconData(0xe08d, fontFamily: 'AqimIcons'),
+  ),
+  rehal(
+    IconData(0xe08e, fontFamily: 'AqimIcons'),
+    IconData(0xe08f, fontFamily: 'AqimIcons'),
+  ),
+  tulips(
+    IconData(0xe090, fontFamily: 'AqimIcons'),
+    IconData(0xe091, fontFamily: 'AqimIcons'),
+  ),
+  pilgrim(
+    IconData(0xe092, fontFamily: 'AqimIcons'),
+    IconData(0xe093, fontFamily: 'AqimIcons'),
   );
 
   const Sign(this.fill, this.line);

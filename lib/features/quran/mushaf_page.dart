@@ -60,6 +60,12 @@ class _MushafPageViewState extends State<MushafPageView> {
     if (mounted) setState(() => _ready = true);
   }
 
+  /// Opens the menu of the word at [at], if there is one.
+  void _hold(PageLayout layout, Offset at) {
+    final spot = layout.spotAt(at);
+    if (spot != null) widget.onSpot(spot, layout.wordsIn(spot.ayah));
+  }
+
   String _quarterLabel(int ayah) {
     final quarter = widget.mushaf.quarterOf(ayah);
     final hizb = arabicDigits((quarter - 1) ~/ 4 + 1);
@@ -135,12 +141,10 @@ class _MushafPageViewState extends State<MushafPageView> {
                               ? 'صفحة ${widget.number}'
                               : text.sublist(first - 1, last).join(' '),
                           child: GestureDetector(
-                            onLongPressStart: (press) {
-                              final layout = printed.layout;
-                              final spot = layout.spotAt(press.localPosition);
-                              if (spot == null) return;
-                              widget.onSpot(spot, layout.wordsIn(spot.ayah));
-                            },
+                            onLongPressStart: (press) =>
+                                _hold(printed.layout, press.localPosition),
+                            onSecondaryTapUp: (press) =>
+                                _hold(printed.layout, press.localPosition),
                             child: RepaintBoundary(
                               child: CustomPaint(
                                 size: box.biggest,

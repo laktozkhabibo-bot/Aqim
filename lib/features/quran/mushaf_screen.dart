@@ -8,10 +8,13 @@ import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
+import 'package:aqim/data/recital.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/quran/ayah_sheet.dart';
 import 'package:aqim/features/quran/mushaf_page.dart';
 import 'package:aqim/features/quran/page_painter.dart';
+import 'package:aqim/features/quran/quran_search.dart';
+import 'package:aqim/features/quran/recital_bar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +55,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       ? null
       : Spot(ayah: widget.ayah!, glyph: '', family: '');
   PagePress? _press;
+
+  /// The last ayah the reciter was heard at.
+  int? _heard;
   late final AqimSystem _system;
   late final AppLifecycleListener _lifecycle;
   PageController? _controller;
@@ -169,7 +175,32 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     _settling = Timer(_settle, () => _arrived(page));
   }
 
+  /// Turns the page with the reciter, unless the reader is elsewhere.
+  void _follow(int? from, int? to) {
+    final mushaf = ref.read(mushafProvider).value;
+    if (mushaf == null || to == null || !mounted) return;
+    final page = mushaf.pageOf(to);
+    final shown = _pagesFrom(_page);
+    if (shown.contains(page)) return;
+    final wasHere = from == null || shown.contains(mushaf.pageOf(from));
+    if (!wasHere) return;
+    _glide((page - 1) ~/ _perView);
+  }
+
+  void _glide(int leaf) => unawaited(
+    _controller?.animateToPage(
+      leaf,
+      duration: Duration(milliseconds: reducedMotion(context) ? 1 : 320),
+      curve: Curves.easeOutCubic,
+    ),
+  );
+
   void _jump(int page) => _controller?.jumpToPage((page - 1) ~/ _perView);
+
+  void _pointOut(Mushaf mushaf, int ayah) {
+    _jump(mushaf.pageOf(ayah));
+    setState(() => _selected = Spot(ayah: ayah, glyph: '', family: ''));
+  }
 
   Future<void> _openSpot(Spot spot, int words) async {
     unawaited(HapticFeedback.selectionClick());
@@ -184,6 +215,23 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     _controller?.dispose();
     _perView = perView;
     _controller = PageController(initialPage: (_page - 1) ~/ perView);
+  }
+
+  /// A keyboard turns pages as a hand would: the next one is on the left.
+  late final Map<ShortcutActivator, VoidCallback> _keys = {
+    const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _leaf(1),
+    const SingleActivator(LogicalKeyboardKey.arrowRight): () => _leaf(-1),
+    const SingleActivator(LogicalKeyboardKey.pageDown): () => _leaf(1),
+    const SingleActivator(LogicalKeyboardKey.pageUp): () => _leaf(-1),
+    const SingleActivator(LogicalKeyboardKey.space): () {
+      if (ref.read(recitalProvider) == null) return;
+      unawaited(ref.read(recitalProvider.notifier).toggle());
+    },
+  };
+
+  void _leaf(int by) {
+    final leaf = (_page - 1) ~/ _perView + by;
+    if (leaf >= 0 && leaf * _perView < mushafPages) _glide(leaf);
   }
 
   @override
@@ -212,6 +260,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     final today = ref.watch(todayProvider);
     final press = _press ??= PagePress(mushaf);
     final texts = ref.watch(ayahTextsProvider).value;
+    final heard = ref.watch(recitalProvider.select((r) => r?.ayah));
+    // Through a basmalah no ayah is heard; the last one is what to compare to.
+    ref.listen(recitalProvider.select((r) => r?.ayah), (_, ayah) {
+      if (ayah == null) return;
+      _follow(_heard, ayah);
+      _heard = ayah;
+    });
     Widget page(int number) => MushafPageView(
       key: ValueKey(number),
       mushaf: mushaf,
@@ -222,53 +277,73 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       isRead: widget.isWird ? reading.isRead(number, today) : null,
       onToggleRead: () => _toggleRead(number),
       onSpot: _openSpot,
-      selected: _selected,
+      selected:
+          _selected ??
+          (heard == null ? null : Spot(ayah: heard, glyph: '', family: '')),
       texts: texts,
     );
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final isSpread =
-              box.maxWidth > box.maxHeight * 1.15 && box.maxHeight >= 560;
-          _arrange(isSpread ? 2 : 1);
-          return Stack(
+    return CallbackShortcuts(
+      bindings: _keys,
+      child: Focus(
+        autofocus: true,
+        child: SafeArea(
+          child: Column(
             children: [
-              GestureDetector(
-                onTap: () => setState(() => _tools = !_tools),
-                child: PageView.builder(
-                  key: ValueKey(_perView),
-                  controller: _controller,
-                  physics: const _LeafPhysics(),
-                  // The page moves from where the finger went down.
-                  dragStartBehavior: DragStartBehavior.down,
-                  // Builds the neighbours before they are turned to.
-                  allowImplicitScrolling: true,
-                  itemCount: (mushafPages / _perView).ceil(),
-                  onPageChanged: _turned,
-                  itemBuilder: (context, index) {
-                    final numbers = _pagesFrom(index * _perView + 1);
-                    if (isSpread) {
-                      return Row(
-                        children: [
-                          for (final number in numbers)
-                            Expanded(child: page(number)),
-                        ],
-                      );
-                    }
-                    return _SinglePage(box: box, child: page(numbers.first));
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final isSpread =
+                        box.maxWidth > box.maxHeight * 1.15 &&
+                        box.maxHeight >= 560;
+                    _arrange(isSpread ? 2 : 1);
+                    return Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: () => setState(() => _tools = !_tools),
+                          child: PageView.builder(
+                            key: ValueKey(_perView),
+                            controller: _controller,
+                            physics: const _LeafPhysics(),
+                            // The page moves from where the finger went down.
+                            dragStartBehavior: DragStartBehavior.down,
+                            // Builds the neighbours before they are turned to.
+                            allowImplicitScrolling: true,
+                            itemCount: (mushafPages / _perView).ceil(),
+                            onPageChanged: _turned,
+                            itemBuilder: (context, index) {
+                              final numbers = _pagesFrom(index * _perView + 1);
+                              if (isSpread) {
+                                return Row(
+                                  children: [
+                                    for (final number in numbers)
+                                      Expanded(child: page(number)),
+                                  ],
+                                );
+                              }
+                              return _SinglePage(
+                                box: box,
+                                child: page(numbers.first),
+                              );
+                            },
+                          ),
+                        ),
+                        _Tools(
+                          shown: _tools,
+                          page: _page,
+                          mushaf: mushaf,
+                          reading: reading,
+                          onJump: _jump,
+                          onFound: (ayah) => _pointOut(mushaf, ayah),
+                        ),
+                      ],
+                    );
                   },
                 ),
               ),
-              _Tools(
-                shown: _tools,
-                page: _page,
-                mushaf: mushaf,
-                reading: reading,
-                onJump: _jump,
-              ),
+              RecitalBar(mushaf: mushaf),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -329,12 +404,16 @@ class _Tools extends ConsumerStatefulWidget {
     required this.mushaf,
     required this.reading,
     required this.onJump,
+    required this.onFound,
   });
   final bool shown;
   final int page;
   final Mushaf mushaf;
   final Reading reading;
   final ValueChanged<int> onJump;
+
+  /// Takes an ayah found by searching.
+  final ValueChanged<int> onFound;
 
   @override
   ConsumerState<_Tools> createState() => _ToolsState();
@@ -398,6 +477,27 @@ class _ToolsState extends ConsumerState<_Tools> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'استمع من هذه الصفحة',
+                    onPressed: () => unawaited(
+                      ref
+                          .read(recitalProvider.notifier)
+                          .play(widget.mushaf.page(widget.page).firstAyah),
+                    ),
+                    icon: const SignIcon(Sign.listen),
+                  ),
+                  IconButton(
+                    tooltip: 'بحث في القرآن',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => QuranSearch(
+                          mushaf: widget.mushaf,
+                          onFound: widget.onFound,
+                        ),
+                      ),
+                    ),
+                    icon: const SignIcon(Sign.search),
                   ),
                   IconButton(
                     tooltip: widget.reading.nightPaper

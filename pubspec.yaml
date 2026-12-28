@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   adhan_dart: ^2.0.2
+  background_downloader: ^9.8.1
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
@@ -26,12 +27,18 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true
   assets:
+    # Android sounds the adhan from its own resources.
+    - path: assets/audio/
+      platforms: [windows]
     - assets/data/
     - assets/images/
+    - assets/recitation/
     - assets/sky/
     - assets/quran/
     - assets/quran/fonts/

@@ -90,3 +90,11 @@ String every(int minutes) => switch (minutes) {
   <= 10 => 'كل $minutes دقائق',
   _ => 'كل $minutes دقيقة',
 };
+
+/// The size of a download, as phones write it: "85 م.ب", "1.2 غ.ب".
+String formatBytes(int bytes) {
+  final mega = bytes / 1e6;
+  return mega < 1000
+      ? '${mega.ceil()} م.ب'
+      : '${(mega / 1000).toStringAsFixed(1)} غ.ب';
+}
