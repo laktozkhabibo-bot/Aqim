@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:aqim/data/mushaf.dart';
 import 'package:aqim/data/providers.dart';
@@ -85,7 +86,16 @@ class DevicePlayer implements RecitationPlayer {
       );
 
   @override
-  Stream<Object> get failures => _player.errorStream;
+  Stream<Object> get failures => Platform.isWindows
+      ? _player.errorStream.asyncExpand(_unlessItGoesOn)
+      : _player.errorStream;
+
+  /// On Windows one damaged frame counts as an error, though the sound goes on.
+  Stream<Object> _unlessItGoesOn(Object error) async* {
+    final before = _player.position;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (_player.position == before) yield error;
+  }
 }
 
 final recitationPlayerProvider = Provider<RecitationPlayer>(
