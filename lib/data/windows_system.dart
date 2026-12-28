@@ -5,7 +5,7 @@ import 'package:aqim/data/models.dart';
 import 'package:aqim/data/system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,35 +19,64 @@ abstract interface class AdhanSpeaker {
   Future<bool> accepts(Uri sound);
 }
 
+/// Plays with the media engine itself: just_audio takes any complaint of the
+/// engine, such as one damaged frame, for the end of the sound.
 class DeviceSpeaker implements AdhanSpeaker {
-  late final AudioPlayer _player = AudioPlayer();
+  Completer<void>? _stopped;
 
-  /// On a bad file the player only reports an error: its loading never ends.
-  static Future<Duration?> _load(AudioPlayer player, Uri sound) => Future.any([
-    player.setAudioSource(AudioSource.uri(sound)),
-    player.errorStream.first.then((error) => throw error),
-  ]).timeout(const Duration(seconds: 10));
+  static Future<Player> _player() async {
+    final player = Player();
+    // With no sound device the adhan still takes its time, and is shown.
+    if (player.platform case final NativePlayer engine) {
+      await engine.setProperty('audio-fallback-to-null', 'yes');
+    }
+    return player;
+  }
 
-  @override
-  Future<void> play(Uri sound) async {
-    await _load(_player, sound);
-    final ended = _player.processingStateStream.firstWhere(
-      (s) => s == ProcessingState.completed || s == ProcessingState.idle,
-    );
-    unawaited(_player.play());
-    await ended;
-    await _player.stop();
+  /// Opens [sound] and gives its length. A bad file never gets one.
+  static Future<Duration> _open(
+    Player player,
+    Uri sound, {
+    required bool play,
+  }) {
+    final length = player.stream.duration.firstWhere((d) => d > Duration.zero);
+    final refused = player.stream.error.first.then((error) async {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      throw FormatException(error);
+    });
+    unawaited(player.open(Media(sound.toString()), play: play));
+    return Future.any([length, refused]).timeout(const Duration(seconds: 10));
   }
 
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> play(Uri sound) async {
+    await stop();
+    final stopped = _stopped = Completer();
+    final player = await _player();
+    try {
+      final ended = player.stream.completed.firstWhere((isOver) => isOver)
+        ..ignore();
+      final length = await _open(player, sound, play: true);
+      await Future.any([ended, stopped.future])
+          .timeout(length + const Duration(seconds: 30), onTimeout: () => null);
+    } finally {
+      await player.dispose();
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_stopped case final stopped? when !stopped.isCompleted) {
+      stopped.complete();
+    }
+  }
 
   @override
   Future<bool> accepts(Uri sound) async {
-    final probe = AudioPlayer();
+    final probe = await _player();
     try {
-      final length = await _load(probe, sound);
-      return length != null && length > Duration.zero;
+      await _open(probe, sound, play: false);
+      return true;
     } on Exception {
       return false;
     } finally {

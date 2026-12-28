@@ -16,7 +16,7 @@ class _Speaker implements AdhanSpeaker {
   @override
   Future<void> play(Uri sound) {
     heard.add(sound);
-    if (sound.path.endsWith('${cannotPlay ?? '?'}')) throw Exception('broken');
+    if (sound.path.endsWith(cannotPlay ?? '?')) throw Exception('broken');
     return (_sounding = Completer()).future;
   }
 
