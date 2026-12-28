@@ -50,7 +50,7 @@ header nav a:hover{color:var(--dawn)}
 .step{min-height:125svh;display:grid;align-content:center;padding:96px var(--gutter) 110px}
 .step.hero{min-height:100svh}
 .say{width:min(43%,620px);display:grid;gap:20px;justify-items:start}
-.say>*{pointer-events:auto}
+.say>:not(h1){pointer-events:auto}
 .say h1,.say h2{text-shadow:0 2px 24px #0b161c80}
 .say p{color:#E3EAED;text-shadow:0 1px 12px #0b161cb0}
 .say small{color:#C3D0D6}

@@ -10,10 +10,10 @@ assets=$app/data/flutter_assets/assets
 rm -rf "$root/build/windows-app"
 mkdir -p "$app" "$out"
 cp -r "$release/." "$app/"
-rm -f "$assets/quran/fonts/none.txt"
+rm -f "$assets/quran/fonts/none.txt" "$assets/recitation/none.txt"
 cp "$root"/assets/quran/fonts/*.ttf "$assets/quran/fonts/"
 cp "$root"/assets/recitation/*.ogg "$assets/recitation/"
-for file in audio/adhan.ogg recitation/114.ogg recitation/times.json data/recitation_sizes.json; do
+for file in audio/adhan.ogg recitation/114.ogg data/recitation_times.json data/recitation_sizes.json; do
   test -e "$assets/$file" || { echo "missing: $file" >&2; exit 1; }
 done
 makensis -V2 -DFILES="$app/*" -DOUT="$out/Aqim-$version-setup.exe" -DVERSION="$version" \

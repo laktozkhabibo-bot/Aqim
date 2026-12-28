@@ -1,7 +1,7 @@
 name: aqim
 description: "أَقِمْ: منبه الصلاة، المواقيت، القبلة، وحديث كل يوم."
 publish_to: 'none'
-version: 2.0.0+8
+version: 2.0.1+9
 
 environment:
   sdk: ^3.14.4
@@ -39,7 +39,9 @@ flutter:
       platforms: [windows]
     - assets/data/
     - assets/images/
-    - assets/recitation/
+    # A phone fetches the recitations it wants.
+    - path: assets/recitation/
+      platforms: [windows]
     - assets/sky/
     - assets/quran/
     - assets/quran/fonts/

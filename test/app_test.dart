@@ -119,7 +119,11 @@ class FakeSystem implements AqimSystem {
 
 /// Two recitations on the device: one whole, one on its way.
 class _Shelves extends RecitationStore {
-  _Shelves() : super(client: MockClient((_) async => http.Response('', 503)));
+  _Shelves()
+    : super(
+        root: () async => Directory.systemTemp,
+        client: MockClient((_) async => http.Response('', 503)),
+      );
 
   static final _all = parseReciters(
     File('assets/data/reciters.json').readAsStringSync(),

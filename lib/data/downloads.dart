@@ -69,15 +69,17 @@ class BackgroundCourier implements Courier {
     final folder = RecitationStore.folderOf(reciter.id);
     await _downloader.enqueueAll([
       for (final surah in surahs) ...[
-        DownloadTask(
-          taskId: '$_notesPrefix${reciter.id}-$surah',
-          url: '${RecitationStore.timesUrl(reciter.id, surah)}',
-          filename: RecitationStore.timesFileOf(surah),
-          directory: folder,
-          baseDirectory: BaseDirectory.applicationSupport,
-          group: '$_notesPrefix${reciter.id}',
-          retries: 3,
-        ),
+        // The app has those of the default voice.
+        if (!reciter.isDefault)
+          DownloadTask(
+            taskId: '$_notesPrefix${reciter.id}-$surah',
+            url: '${RecitationStore.timesUrl(reciter.id, surah)}',
+            filename: RecitationStore.timesFileOf(surah),
+            directory: folder,
+            baseDirectory: BaseDirectory.applicationSupport,
+            group: '$_notesPrefix${reciter.id}',
+            retries: 3,
+          ),
         DownloadTask(
           taskId: '$group-$surah',
           url: '${reciter.urlOf(surah)}',

@@ -7,8 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 const surahCount = 114;
 
-/// The reciter whose whole mushaf ships inside the app: Maher al-Muaiqly.
-const builtInReciterId = 102;
+/// The voice until the user chooses another: Maher al-Muaiqly.
+const defaultReciterId = 102;
 
 /// One complete recitation, riwayah of Hafs. A reciter may have several.
 class Reciter {
@@ -28,7 +28,7 @@ class Reciter {
   /// The address its files are under.
   final String folder;
 
-  bool get isBuiltIn => id == builtInReciterId;
+  bool get isDefault => id == defaultReciterId;
 
   Uri urlOf(int surah) => Uri.parse('$folder${_number(surah)}.mp3');
 }
@@ -99,15 +99,22 @@ class RecitationStore {
     http.Client? client,
     Future<Directory> Function()? root,
     AssetBundle? assets,
+    bool? hasDefaultInside,
   }) : _client = client ?? http.Client(),
        _root = root ?? getApplicationSupportDirectory,
-       _assets = assets ?? rootBundle;
+       _assets = assets ?? rootBundle,
+       _hasDefaultInside = hasDefaultInside ?? Platform.isWindows;
 
   static const _site = 'https://www.mp3quran.net/api/v3';
   static const _patience = Duration(seconds: 12);
   final http.Client _client;
   final Future<Directory> Function() _root;
   final AssetBundle _assets;
+
+  /// The computer's version comes with the default voice, a phone's fetches it.
+  final bool _hasDefaultInside;
+
+  bool isInside(Reciter reciter) => reciter.isDefault && _hasDefaultInside;
 
   /// Under the application support folder, where the downloader writes.
   static String folderOf(int reciter) => 'recitations/$reciter';
@@ -159,13 +166,10 @@ class RecitationStore {
 
   /// What to play for [surah]: from the app, this device, or the site.
   Future<Uri> source(Reciter reciter, int surah) async {
-    if (reciter.isBuiltIn) {
-      final name = 'assets/recitation/${_number(surah)}.ogg';
-      if (Platform.isAndroid) {
-        return Uri.parse('file:///android_asset/flutter_assets/$name');
-      }
+    if (isInside(reciter)) {
       final app = File(Platform.resolvedExecutable).parent.path;
-      return Uri.file('$app/data/flutter_assets/$name');
+      final name = '${_number(surah)}.ogg';
+      return Uri.file('$app/data/flutter_assets/assets/recitation/$name');
     }
     final file = await _file(reciter.id, fileOf(surah));
     return file.existsSync() ? file.uri : reciter.urlOf(surah);
@@ -173,8 +177,8 @@ class RecitationStore {
 
   /// Empty when unknown: the surah still plays, but no ayah is pointed out.
   Future<AyahTimes> times(Reciter reciter, int surah) async {
-    if (reciter.isBuiltIn) {
-      final all = _builtInTimes ??= _loadBuiltInTimes();
+    if (reciter.isDefault) {
+      final all = _defaultTimes ??= _loadDefaultTimes();
       return (await all)[surah - 1];
     }
     final file = await _file(reciter.id, timesFileOf(surah));
@@ -194,10 +198,12 @@ class RecitationStore {
     }
   }
 
-  Future<List<AyahTimes>>? _builtInTimes;
+  Future<List<AyahTimes>>? _defaultTimes;
 
-  Future<List<AyahTimes>> _loadBuiltInTimes() async {
-    final source = await _assets.loadString('assets/recitation/times.json');
+  Future<List<AyahTimes>> _loadDefaultTimes() async {
+    final source = await _assets.loadString(
+      'assets/data/recitation_times.json',
+    );
     return [
       for (final starts in (jsonDecode(source) as List).cast<List<dynamic>>())
         AyahTimes(starts.cast<int>()),

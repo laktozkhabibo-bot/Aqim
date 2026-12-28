@@ -26,8 +26,9 @@ Printing Complex and may not be redistributed here. Rebuild them before building
 
 ## Recitation
 
-`assets/recitation/*.ogg` is not in the repository either: 250 MB of sound. Rebuild it with
-`python3 -I tool/prepare_recitation.py FOLDER` (needs ffmpeg).
+Phones fetch the recitations they want. The Windows version comes with one inside, `assets/recitation/*.ogg`,
+which is not in the repository: 250 MB of sound. Rebuild it with
+`python3 -I tool/prepare_recitation.py FOLDER` (needs ffmpeg). The folder must exist, even empty, for any build.
 
 ## Windows
 

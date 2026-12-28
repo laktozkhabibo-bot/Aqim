@@ -128,7 +128,7 @@ class ReciterChoice extends Notifier<int> {
 
   @override
   int build() =>
-      ref.watch(preferencesProvider).getInt(_key) ?? builtInReciterId;
+      ref.watch(preferencesProvider).getInt(_key) ?? defaultReciterId;
 
   Future<void> choose(int id) async {
     state = id;
@@ -232,7 +232,7 @@ class RecitalNotifier extends Notifier<Recital?> {
     final choice = ref.read(reciterChoiceProvider);
     final reciter =
         reciters.where((r) => r.id == choice).firstOrNull ??
-        reciters.firstWhere((r) => r.isBuiltIn);
+        reciters.firstWhere((r) => r.isDefault);
     if (turn != _turn) return;
     final surah = mushaf.surahOf(ayah);
     if (state?.reciter.id != reciter.id) _times.clear();

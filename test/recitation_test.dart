@@ -72,18 +72,21 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsBytesSync([1, 2, 3]);
 
-  test('many reciters come with the app, Maher al-Muaiqly inside', () async {
-    final reciters = await store.reciters();
-    expect(reciters.length, greaterThan(150));
-    final maher = reciters.singleWhere((r) => r.isBuiltIn);
-    expect(maher.name, 'ماهر المعيقلي');
-    expect(maher.style, 'مرتل');
-    expect('${maher.urlOf(7)}', endsWith('/007.mp3'));
-    expect(reciters.map((r) => r.id).toSet().length, reciters.length);
-  });
+  test(
+    'many reciters come with the app, Maher al-Muaiqly the default',
+    () async {
+      final reciters = await store.reciters();
+      expect(reciters.length, greaterThan(150));
+      final maher = reciters.singleWhere((r) => r.isDefault);
+      expect(maher.name, 'ماهر المعيقلي');
+      expect(maher.style, 'مرتل');
+      expect('${maher.urlOf(7)}', endsWith('/007.mp3'));
+      expect(reciters.map((r) => r.id).toSet().length, reciters.length);
+    },
+  );
 
   test('his times cover every ayah in order', () async {
-    final maher = (await store.reciters()).singleWhere((r) => r.isBuiltIn);
+    final maher = (await store.reciters()).singleWhere((r) => r.isDefault);
     for (final surah in _mushaf.surahs) {
       final times = await store.times(maher, surah.number);
       var before = Duration.zero;
@@ -98,6 +101,23 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('the computer has him inside, a phone fetches him', () async {
+    final maher = (await store.reciters()).singleWhere((r) => r.isDefault);
+    expect(store.isInside(maher), isFalse);
+    expect('${await store.source(maher, 2)}', '${maher.urlOf(2)}');
+    keep(maher.id, 2);
+    expect((await store.source(maher, 2)).path, endsWith('/002.mp3'));
+    expect(await store.estimate(maher), 709000000);
+
+    final computer = RecitationStore(
+      root: () async => root,
+      assets: _Files(),
+      hasDefaultInside: true,
+    );
+    expect(computer.isInside(maher), isTrue);
+    expect((await computer.source(maher, 2)).path, endsWith('/002.ogg'));
+  });
+
   test('a surah starts at its basmalah, which is no ayah', () {
     final times = AyahTimes.parse(_times);
     expect(times.startOf(1), Duration.zero);
@@ -107,7 +127,7 @@ void main() {
   });
 
   test('a surah on the device is preferred to the site', () async {
-    final other = (await store.reciters()).firstWhere((r) => !r.isBuiltIn);
+    final other = (await store.reciters()).firstWhere((r) => !r.isDefault);
     keep(other.id, 2);
     expect((await store.source(other, 1)).scheme, 'https');
     expect((await store.source(other, 2)).scheme, 'file');
@@ -164,7 +184,7 @@ void main() {
   });
 
   test('only what is missing is fetched, and deleting frees it', () async {
-    final other = (await store.reciters()).firstWhere((r) => !r.isBuiltIn);
+    final other = (await store.reciters()).firstWhere((r) => !r.isDefault);
     keep(other.id, 1);
     keep(other.id, 114);
     container.listen(downloadsProvider, (_, _) {});

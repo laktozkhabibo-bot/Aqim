@@ -51,7 +51,7 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
     final wanted = foldArabic(_query.trim());
     int rank(Reciter r) => switch (r) {
       _ when r.id == chosen => 0,
-      _ when r.isBuiltIn => 1,
+      _ when r.isDefault => 1,
       _ when shelves.containsKey(r.id) => 2,
       _ => 3,
     };
@@ -165,9 +165,9 @@ class _ReciterRow extends ConsumerWidget {
   final bool isChosen;
   final VoidCallback onChoose;
 
-  String get _detail => [
+  String _detail({required bool isInside}) => [
     if (reciter.style != 'مرتل') reciter.style,
-    if (reciter.isBuiltIn)
+    if (isInside)
       'داخل التطبيق'
     else
       ...switch (shelf) {
@@ -217,6 +217,8 @@ class _ReciterRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shelf = this.shelf;
+    final isInside = ref.watch(recitationStoreProvider).isInside(reciter);
+    final detail = _detail(isInside: isInside);
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
@@ -233,8 +235,8 @@ class _ReciterRow extends ConsumerWidget {
           reciter.name,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: _detail.isEmpty ? null : Muted(_detail),
-        trailing: reciter.isBuiltIn
+        subtitle: detail.isEmpty ? null : Muted(detail),
+        trailing: isInside
             ? null
             : Row(
                 mainAxisSize: MainAxisSize.min,

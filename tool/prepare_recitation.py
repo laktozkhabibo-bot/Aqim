@@ -5,8 +5,7 @@ usage: python3 -I tool/prepare_recitation.py FOLDER
 FOLDER   where the downloads are kept: NNN.mp3, and the timings t1.json … t114.json
 
 The sound is the murattal of mp3quran.net (recitation 102), made small enough to
-ship: one voice, so one channel, in Opus at 24 kbit/s. The name ends in .ogg, which
-Android's packager leaves uncompressed and can therefore play from inside the app.
+ship with the Windows version: one voice, so one channel, in Opus at 24 kbit/s.
 """
 import concurrent.futures
 import json
@@ -81,5 +80,5 @@ with concurrent.futures.ThreadPoolExecutor(4) as pool:
     lengths = list(pool.map(prepare, SURAHS))
 for surah, ayahs, seconds in zip(SURAHS, times, lengths):
     assert ayahs[-1] < seconds * 1000, f'surah {surah} ends before its last ayah'
-(OUT / 'times.json').write_text(json.dumps(times, separators=(',', ':')) + '\n')
+(ROOT / 'assets/data/recitation_times.json').write_text(json.dumps(times, separators=(',', ':')) + '\n')
 print(f'{sum(lengths) / 3600:.2f} h, {sum(f.stat().st_size for f in OUT.glob("*.ogg")) / 1e6:.0f} MB')

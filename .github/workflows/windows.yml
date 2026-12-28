@@ -25,7 +25,9 @@ jobs:
       - run: flutter config --no-analytics --enable-windows-desktop
       - name: Stand-ins for what the repository leaves out
         shell: bash
-        run: mkdir -p assets/quran/fonts && touch assets/quran/fonts/none.txt
+        run: |
+          mkdir -p assets/quran/fonts assets/recitation
+          touch assets/quran/fonts/none.txt assets/recitation/none.txt
       - run: flutter pub get
       - name: Try the parts that only Windows has
         timeout-minutes: 20
