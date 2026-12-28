@@ -61,7 +61,6 @@ class Reading {
     this.khatma = const {},
     this.khatmas = 0,
     this.nightPaper = false,
-    this.isOrnate = false,
     this.isCream = false,
   });
 
@@ -88,7 +87,6 @@ class Reading {
     khatma: (json['khatma'] as List<dynamic>).cast<int>().toSet(),
     khatmas: json['khatmas'] as int,
     nightPaper: json['nightPaper'] as bool,
-    isOrnate: json['ornate'] as bool? ?? false,
     isCream: json['cream'] as bool? ?? false,
   );
 
@@ -118,9 +116,6 @@ class Reading {
   /// Khatmas completed.
   final int khatmas;
   final bool nightPaper;
-
-  /// Framed surah names and dark ayah numbers, as in older prints.
-  final bool isOrnate;
 
   /// Cream paper by day instead of white.
   final bool isCream;
@@ -174,7 +169,6 @@ class Reading {
     Set<int>? khatma,
     int? khatmas,
     bool? nightPaper,
-    bool? isOrnate,
     bool? isCream,
   }) => Reading(
     lastPage: lastPage ?? this.lastPage,
@@ -187,7 +181,6 @@ class Reading {
     khatma: khatma ?? this.khatma,
     khatmas: khatmas ?? this.khatmas,
     nightPaper: nightPaper ?? this.nightPaper,
-    isOrnate: isOrnate ?? this.isOrnate,
     isCream: isCream ?? this.isCream,
   );
 
@@ -204,7 +197,6 @@ class Reading {
     'khatma': khatma.toList(),
     'khatmas': khatmas,
     'nightPaper': nightPaper,
-    'ornate': isOrnate,
     'cream': isCream,
   };
 }
@@ -255,8 +247,7 @@ class ReadingNotifier extends Notifier<Reading> {
   void wirdReached(int page) =>
       _save(state.copyWith(wirdPage: page % mushafPages + 1));
 
-  void setStyle({bool? isOrnate, bool? isCream}) =>
-      _save(state.copyWith(isOrnate: isOrnate, isCream: isCream));
+  void setCream({required bool on}) => _save(state.copyWith(isCream: on));
 
   void setNightPaper({required bool on}) =>
       _save(state.copyWith(nightPaper: on));

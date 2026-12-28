@@ -12,6 +12,7 @@ import 'package:aqim/data/recital.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/quran/ayah_sheet.dart';
 import 'package:aqim/features/quran/mushaf_page.dart';
+import 'package:aqim/features/quran/on_pixels.dart';
 import 'package:aqim/features/quran/page_painter.dart';
 import 'package:aqim/features/quran/quran_search.dart';
 import 'package:aqim/features/quran/recital_bar.dart';
@@ -65,6 +66,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   bool _tools = false;
   Timer? _timer;
   Timer? _settling;
+  Timer? _printing;
 
   @override
   void initState() {
@@ -82,6 +84,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   void dispose() {
     _timer?.cancel();
     _settling?.cancel();
+    _printing?.cancel();
     _lifecycle.dispose();
     _controller?.dispose();
     _press?.dispose();
@@ -97,10 +100,24 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   void _arrived(int page) {
     ref.read(readingProvider.notifier).open(page);
     ref.read(majalisProvider.notifier).readingAt(page);
-    for (final far in [_perView + 1, -2, -1, _perView]) {
-      unawaited(_press?.prepare(page + far));
-    }
+    _printing?.cancel();
+    _prepare(_around(page));
     _watchPage();
+  }
+
+  /// The two leaves on each side of [page], the nearest first.
+  List<int> _around(int page) => [
+    for (final leaf in [1, -1, 2, -2]) ..._pagesFrom(page + leaf * _perView),
+  ];
+
+  /// Prints pages before they are turned to, one at a time so that no frame
+  /// waits for them.
+  void _prepare(List<int> pages) {
+    if (pages.isEmpty) return;
+    _printing = Timer(const Duration(milliseconds: 20), () async {
+      await _press?.prepare(pages.first);
+      if (mounted && !_printing!.isActive) _prepare(pages.sublist(1));
+    });
   }
 
   void _watchPage() {
@@ -241,7 +258,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     final paper = Paper.of(
       isNight: reading.nightPaper,
       isCream: reading.isCream,
-      isOrnate: reading.isOrnate,
     );
     return AnnotatedRegion(
       value: barsOver(paper.ground),
@@ -300,7 +316,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                       children: [
                         GestureDetector(
                           onTap: () => setState(() => _tools = !_tools),
-                          child: PageView.builder(
+                          child: PageView.custom(
                             key: ValueKey(_perView),
                             controller: _controller,
                             physics: const _LeafPhysics(),
@@ -308,23 +324,36 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                             dragStartBehavior: DragStartBehavior.down,
                             // Builds the neighbours before they are turned to.
                             allowImplicitScrolling: true,
-                            itemCount: (mushafPages / _perView).ceil(),
                             onPageChanged: _turned,
-                            itemBuilder: (context, index) {
-                              final numbers = _pagesFrom(index * _perView + 1);
-                              if (isSpread) {
-                                return Row(
-                                  children: [
-                                    for (final number in numbers)
-                                      Expanded(child: page(number)),
-                                  ],
+                            childrenDelegate: SliverChildBuilderDelegate(
+                              childCount: (mushafPages / _perView).ceil(),
+                              // OnPixels sets the boundary, on whole pixels.
+                              addRepaintBoundaries: false,
+                              (context, index) {
+                                final numbers = _pagesFrom(
+                                  index * _perView + 1,
                                 );
-                              }
-                              return _SinglePage(
-                                box: box,
-                                child: page(numbers.first),
-                              );
-                            },
+                                return OnPixels(
+                                  child: isSpread
+                                      ? Row(
+                                          children: [
+                                            for (final number in numbers)
+                                              Expanded(
+                                                child: OnPixels(
+                                                  child: page(number),
+                                                ),
+                                              ),
+                                          ],
+                                        )
+                                      : _SinglePage(
+                                          box: box,
+                                          child: OnPixels(
+                                            child: page(numbers.first),
+                                          ),
+                                        ),
+                                );
+                              },
+                            ),
                           ),
                         ),
                         _Tools(

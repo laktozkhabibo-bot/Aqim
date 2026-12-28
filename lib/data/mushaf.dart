@@ -255,6 +255,7 @@ const headerFont = 'QcfHeaders';
 String pageFont(int number) => 'Qcf$number';
 
 final _loadedFonts = <String, Future<void>>{};
+final _readyFonts = <String>{};
 
 /// Loads a mushaf font once; the engine keeps it afterwards.
 Future<void> loadMushafFont(String family) =>
@@ -264,14 +265,19 @@ Future<void> loadMushafFont(String family) =>
           : 'qcf${family.substring(3).padLeft(2, '0')}';
       final loader = FontLoader(family)
         ..addFont(rootBundle.load('assets/quran/fonts/$file.ttf'));
-      return loader.load();
+      return loader.load().then((_) => _readyFonts.add(family));
     });
 
 /// Completes when everything drawn on [page] has its font.
-Future<void> loadPageFonts(MushafPage page) => Future.wait([
-  loadMushafFont(pageFont(page.font)),
-  if (page.lines.any((l) => l.kind == LineKind.surahHeader))
-    loadMushafFont(headerFont),
-  if (page.lines.any((l) => l.kind == LineKind.basmala))
-    loadMushafFont(pageFont(1)),
-]);
+Future<void> loadPageFonts(MushafPage page) =>
+    Future.wait(_fontsOn(page).map(loadMushafFont));
+
+/// Whether [page] can be drawn at once.
+bool hasPageFonts(MushafPage page) =>
+    _fontsOn(page).every(_readyFonts.contains);
+
+List<String> _fontsOn(MushafPage page) => [
+  pageFont(page.font),
+  if (page.lines.any((l) => l.kind == LineKind.surahHeader)) headerFont,
+  if (page.lines.any((l) => l.kind == LineKind.basmala)) pageFont(1),
+];

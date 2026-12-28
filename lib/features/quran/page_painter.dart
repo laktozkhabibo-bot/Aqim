@@ -3,11 +3,11 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:aqim/data/mushaf.dart';
-import 'package:aqim/features/quran/ornament.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What the mushaf is printed on, and in which of its two styles.
+/// What the mushaf is printed on, and the inks that suit it. Its shapes are
+/// the same on every paper.
 class Paper {
   const Paper({
     required this.ground,
@@ -16,7 +16,7 @@ class Paper {
     required this.gold,
     required this.faint,
     required this.banner,
-    this.dyes,
+    required this.number,
   });
   final Color ground;
   final Color ink;
@@ -29,18 +29,14 @@ class Paper {
   /// Fills the surah plaque, whose name is always written in light ink.
   final Color banner;
 
-  /// The browns of the ornate print; null in the plain one.
-  final Dyes? dyes;
+  /// For the medallion that ends an ayah, with its number.
+  final Color number;
 
-  static Paper of({
-    required bool isNight,
-    required bool isCream,
-    required bool isOrnate,
-  }) {
-    if (isNight) return isOrnate ? ornateNight : night;
-    if (isCream) return isOrnate ? ornateCream : cream;
-    return isOrnate ? ornateDay : day;
-  }
+  static Paper of({required bool isNight, required bool isCream}) => isNight
+      ? night
+      : isCream
+      ? cream
+      : day;
 
   static const selection = Color(0x30E8B26A);
   static const selectedWord = Color(0x70E8B26A);
@@ -52,42 +48,16 @@ class Paper {
     gold: Color(0xFFA67C37),
     faint: Color(0xFF5B6F79),
     banner: Color(0xFF223843),
+    number: Color(0xFF223843),
   );
   static const cream = Paper(
-    ground: _creamGround,
-    ink: Color(0xFF223843),
+    ground: Color(0xFFFFFCE8),
+    ink: Color(0xFF17130F),
     red: Color(0xFFD0202A),
-    gold: Color(0xFF94692A),
+    gold: Color(0xFF94602F),
     faint: Color(0xFF6B6350),
-    banner: Color(0xFF223843),
-  );
-  static const _creamGround = Color(0xFFFFFCE8);
-  static const ornateDay = Paper(
-    ground: Color(0xFFFFFFFF),
-    ink: Color(0xFF17130F),
-    red: Color(0xFFE0262E),
-    gold: Color(0xFF7D4E2D),
-    faint: Color(0xFF6B6056),
-    banner: Color(0xFF1F1712),
-    dyes: Dyes.day,
-  );
-  static const ornateCream = Paper(
-    ground: _creamGround,
-    ink: Color(0xFF17130F),
-    red: Color(0xFFE0262E),
-    gold: Color(0xFF7D4E2D),
-    faint: Color(0xFF6B6350),
-    banner: Color(0xFF1F1712),
-    dyes: Dyes.day,
-  );
-  static const ornateNight = Paper(
-    ground: Color(0xFF14212A),
-    ink: Color(0xFFE9E4D6),
-    red: Color(0xFFFF7B74),
-    gold: Color(0xFFC9A566),
-    faint: Color(0xFF9FAFB6),
-    banner: Color(0xFF0D161C),
-    dyes: Dyes.night,
+    banner: Color(0xFF5E3820),
+    number: Color(0xFF7D4E2D),
   );
   static const night = Paper(
     ground: Color(0xFF14212A),
@@ -96,6 +66,7 @@ class Paper {
     gold: Color(0xFFC9A566),
     faint: Color(0xFF9FAFB6),
     banner: Color(0xFF2C4653),
+    number: Color(0xFFE9E4D6),
   );
 }
 
@@ -145,7 +116,6 @@ class _PlacedLine {
     this.baseline,
     this.scale,
     this.words,
-    this.surah,
   );
   final LineKind kind;
   final double top;
@@ -155,24 +125,24 @@ class _PlacedLine {
   /// From the size words are set at to the size they are drawn at.
   final double scale;
   final List<_Word> words;
-
-  /// The surah a plaque names.
-  final Surah? surah;
 }
 
 /// A page's words set in place for one size: measured once, painted often.
 class PageLayout {
   PageLayout(this._mushaf, int number, this.size, Paper paper) {
     final page = _mushaf.page(number);
+    final numbers = _numbersOf(page);
     final inks = [
-      for (final line in page.lines)
+      for (final (row, line) in page.lines.indexed)
         [
           for (final (i, glyph) in line.glyphs.runes.indexed)
             _word(
               String.fromCharCode(glyph),
               _family(page, line),
               line.kind == LineKind.surahHeader
-                  ? paper.dyes?.ink ?? _plaqueInk
+                  ? _plaqueInk
+                  : numbers.contains((row, i))
+                  ? paper.number
                   : line.red.contains(i)
                   ? paper.red
                   : paper.ink,
@@ -202,9 +172,7 @@ class PageLayout {
     final counted = <int, int>{};
     for (final (i, line) in page.lines.indexed) {
       final isHeader = line.kind == LineKind.surahHeader;
-      final fontSize = isHeader
-          ? min(em, pitch * _tallestName) * (paper.dyes == null ? 1 : 1.24)
-          : em;
+      final fontSize = isHeader ? min(em, pitch * _tallestName) : em;
       final natural = sum(widths[i]) * fontSize;
       final fills = line.kind == LineKind.text && natural > column * 0.9;
       final gap = fills && widths[i].length > 1
@@ -251,13 +219,11 @@ class PageLayout {
               : lineTop + height / 2 + em * 0.3,
           fontSize / _set,
           words,
-          isHeader ? _surahAt(page, i) : null,
         ),
       );
     }
     _column = column;
     _plaqueColors = (paper.banner, paper.gold);
-    _dyes = paper.dyes;
     // The last glyph of an ayah is its number, not a word.
     for (final entry in counted.entries) {
       _wordCounts[entry.key] = entry.value - 1;
@@ -298,13 +264,18 @@ class PageLayout {
         textDirection: TextDirection.ltr,
       )..layout();
 
-  /// The surah whose plaque is line [index].
-  Surah _surahAt(MushafPage page, int index) {
-    for (final line in page.lines.skip(index)) {
-      if (line.ayahs.isNotEmpty) return _mushaf.surahOf(line.ayahs.first);
-    }
-    // At the foot of a page, its first ayah is overleaf.
-    return _mushaf.surahOf(page.lastAyah + 1);
+  /// Line and place of the last glyph of every ayah: its number.
+  static Set<(int, int)> _numbersOf(MushafPage page) {
+    final places = [
+      for (final (row, line) in page.lines.indexed)
+        for (final (i, ayah) in line.ayahs.indexed)
+          if (i != line.ornament) (ayah: ayah, place: (row, i)),
+    ];
+    return {
+      for (final (i, glyph) in places.indexed)
+        if (i + 1 == places.length || places[i + 1].ayah != glyph.ayah)
+          glyph.place,
+    };
   }
 
   static Spot _spot(
@@ -339,7 +310,6 @@ class PageLayout {
   late final double pitch;
   late final double _column;
   late final (Color banner, Color gold) _plaqueColors;
-  late final Dyes? _dyes;
   final _lines = <_PlacedLine>[];
   final _wordCounts = <int, int>{};
 
@@ -365,18 +335,6 @@ class PageLayout {
     for (final line in _lines) {
       if (line.kind == LineKind.surahHeader) _plaque(canvas, line);
       for (final word in line.words) {
-        final spot = word.spot;
-        if (_dyes != null &&
-            spot?.word != null &&
-            spot!.word! >= wordsIn(spot.ayah)) {
-          paintAyahNumber(
-            canvas,
-            Offset((word.left + word.right) / 2, line.top + line.height * 0.52),
-            min(pitch * 0.76, (word.right - word.left) * 1.16),
-            _mushaf.numberInSurah(spot.ayah),
-          );
-          continue;
-        }
         final ascent = word.painter.computeDistanceToActualBaseline(
           TextBaseline.alphabetic,
         );
@@ -399,22 +357,6 @@ class PageLayout {
   /// held by a thin gold line that runs to the margins.
   void _plaque(Canvas canvas, _PlacedLine header) {
     final (banner, line) = _plaqueColors;
-    if (_dyes case final dyes?) {
-      SurahPlaque(
-        box: Rect.fromCenter(
-          center: Offset(
-            size.width / 2,
-            header.top + header.height * _plaqueCentre,
-          ),
-          width: _column,
-          height: min(pitch * 1.16, _column * 0.15),
-        ),
-        order: header.surah!.number,
-        ayahs: header.surah!.ayahCount,
-        dyes: dyes,
-      ).paint(canvas);
-      return;
-    }
     final height = pitch * 0.98;
     final centre = Offset(
       size.width / 2,
@@ -507,6 +449,12 @@ class PrintedPage extends ChangeNotifier {
   ui.Image? _image;
   bool _isGone = false;
 
+  /// Whether it is drawn as one picture, ready to be moved.
+  bool get isPrinted => _image != null && !_isGone;
+
+  /// Whether a page on the screen is showing it.
+  bool get isShown => hasListeners;
+
   Future<void> _print() async {
     final recorder = ui.PictureRecorder();
     layout.paint(Canvas(recorder)..scale(scale));
@@ -548,8 +496,8 @@ class PrintedPage extends ChangeNotifier {
 class PagePress {
   PagePress(this._mushaf);
 
-  /// Two open pages, and two on each side of them.
-  static const _kept = 7;
+  /// Two open pages and two leaves on each side of them, with room to turn.
+  static const _kept = 12;
   final Mushaf _mushaf;
   final _pages = <(int, Size, Paper, double), PrintedPage>{};
   (Size, Paper, double)? _latest;
@@ -562,8 +510,13 @@ class PagePress {
         _pages.remove(key) ??
         PrintedPage(PageLayout(_mushaf, number, size, paper), scale);
     _pages[key] = page;
-    while (_pages.length > _kept) {
-      _pages.remove(_pages.keys.first)!.dispose();
+    // A page still on the screen is never thrown away to be drawn again.
+    final spare = [
+      for (final MapEntry(:key, :value) in _pages.entries)
+        if (value != page && !value.isShown) key,
+    ];
+    for (final old in spare.take(max(0, _pages.length - _kept))) {
+      _pages.remove(old)!.dispose();
     }
     return page;
   }

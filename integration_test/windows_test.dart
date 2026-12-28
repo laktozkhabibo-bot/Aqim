@@ -1,12 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/windows_system.dart';
+import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../test/still_pages.dart';
 
 /// Runs on a real Windows, against windows/runner/desktop.cpp and the player.
 void main() {
@@ -27,6 +33,41 @@ void main() {
     await channel.invokeMethod<void>('notify', {'title': 'أقم', 'text': '…'});
     await channel.invokeMethod<void>('keepAwake', {'on': true});
     await channel.invokeMethod<void>('keepAwake', {'on': false});
+  });
+
+  testWidgets('the mushaf turns without a tremble', (tester) async {
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [preferencesProvider.overrideWithValue(preferences)],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: MushafScreen(page: 51),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final perView = size.width > size.height * 1.15 ? 2 : 1;
+    final pages = StillPages();
+    var frames = 0;
+    for (final key in [
+      for (var i = 0; i < 6; i++) LogicalKeyboardKey.arrowLeft,
+      for (var i = 0; i < 6; i++) LogicalKeyboardKey.arrowRight,
+    ]) {
+      await tester.sendKeyEvent(key);
+      final time = Stopwatch()..start();
+      while (time.elapsedMilliseconds < 1500) {
+        await tester.pump();
+        pages.look(atLeast: perView);
+        frames++;
+      }
+    }
+    debugPrint('$frames frames of $perView pages on $size');
+    expect(frames, greaterThan(200));
+    expect(pages.faults, isEmpty);
   });
 
   testWidgets('the player reads the adhan, and refuses what is no sound', (

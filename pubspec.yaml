@@ -1,7 +1,7 @@
 name: aqim
 description: "أَقِمْ: منبه الصلاة، المواقيت، القبلة، وحديث كل يوم."
 publish_to: 'none'
-version: 2.0.1+9
+version: 2.0.2+10
 
 environment:
   sdk: ^3.14.4

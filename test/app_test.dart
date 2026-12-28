@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:aqim/app.dart';
 import 'package:aqim/core/theme.dart';
@@ -36,6 +37,7 @@ import 'package:aqim/features/names/name_page.dart';
 import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
 import 'package:aqim/features/tasbih_screen.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'still_pages.dart';
 
 import 'recitation_fakes.dart';
 
@@ -359,6 +363,19 @@ Future<void> _shoot(WidgetTester tester, String name) async {
   );
 }
 
+/// The whole screen, a number for every dot.
+Future<Uint32List> _pixels(WidgetTester tester) async {
+  final view = tester.binding.renderViews.single;
+  final layer = view.debugLayer! as OffsetLayer;
+  final bytes = await tester.runAsync(() async {
+    final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
+    final data = await image.toByteData();
+    image.dispose();
+    return data;
+  });
+  return bytes!.buffer.asUint32List();
+}
+
 Future<void> _loadFonts() async {
   for (final (family, files) in [
     ('Alexandria', ['Alexandria-400', 'Alexandria-600', 'Alexandria-700']),
@@ -384,6 +401,7 @@ Future<void> _loadFonts() async {
     602,
     603,
     604,
+    for (var p = 45; p < 66; p++) p,
     for (var p = 289; p < 298; p++) p,
     for (var p = 393; p < 400; p++) p,
   }) {
@@ -503,17 +521,12 @@ void main() {
     expect(reading().lastPage, 2);
   });
 
-  for (final (style, isOrnate, isCream) in [
-    ('plain-white', false, false),
-    ('plain-cream', false, true),
-    ('ornate-white', true, false),
-    ('ornate-cream', true, true),
-  ]) {
+  for (final (style, isCream) in [('white', false), ('cream', true)]) {
     testWidgets('the mushaf prints in $style', (tester) async {
       await _pump(tester, FakeSystem());
       ProviderScope.containerOf(tester.element(find.byType(AqimApp)))
           .read(readingProvider.notifier)
-          .setStyle(isOrnate: isOrnate, isCream: isCream);
+          .setCream(on: isCream);
       for (final page in [396, 1, 604]) {
         await openMushaf(tester, page: page);
         await _decodePhotos(tester);
@@ -522,6 +535,59 @@ void main() {
         tester.state<NavigatorState>(find.byType(Navigator)).pop();
         await tester.pump(const Duration(seconds: 1));
       }
+    });
+  }
+
+  for (final (screen, size, perView) in [
+    ('phone', const Size(390, 844), 1),
+    ('computer', const Size(1366, 768), 2),
+  ]) {
+    testWidgets('pages turn without a tremble on a $screen', (tester) async {
+      await _pump(tester, FakeSystem(), size: size);
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      await openMushaf(tester, page: 51);
+      await _decodePhotos(tester);
+      final pages = StillPages();
+      final resting = pages.look(atLeast: perView);
+      final still = await _pixels(tester);
+      for (final (turn, key) in [
+        for (var i = 0; i < 4; i++) LogicalKeyboardKey.arrowLeft,
+        for (var i = 0; i < 4; i++) LogicalKeyboardKey.arrowRight,
+      ].indexed) {
+        await tester.sendKeyEvent(key);
+        for (var frame = 0; frame < 24; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull);
+          final places = pages.look(atLeast: perView);
+          if (turn > 0 || frame != 1) continue;
+          // Part of the way, the page is dot for dot the one that lay still.
+          final by = (places[51]!.dx - resting[51]!.dx).round();
+          expect(by, isNot(0));
+          final moving = await _pixels(tester);
+          final row = size.width.toInt();
+          final left = resting[51]!.dx.round();
+          var compared = 0;
+          var changed = 0;
+          for (var y = 100; y < 600; y++) {
+            for (var x = left; x < left + row ~/ perView - 28; x++) {
+              if (x + by < 0 || x + by >= row) continue;
+              compared++;
+              if (still[y * row + x] != moving[y * row + x + by]) changed++;
+            }
+          }
+          expect(compared, greaterThan(20000));
+          expect(changed, 0);
+        }
+        // The reader looks at the page before turning on.
+        await tester.pump(const Duration(milliseconds: 500));
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 25));
+        }
+        await _decodePhotos(tester);
+      }
+      expect(pages.faults, isEmpty);
     });
   }
 
@@ -733,7 +799,6 @@ void main() {
         Theme.of(tester.element(find.text('المظهر'))).scaffoldBackgroundColor;
     expect(ground(), Palette.light.ink);
     await _shoot(tester, 'look-light');
-    await tester.tap(find.text('مزخرف'));
     await tester.tap(find.text('سكري'));
     await tester.tap(find.text('داكن'));
     for (var i = 0; i < 4; i++) {
@@ -744,7 +809,7 @@ void main() {
     final reading = ProviderScope.containerOf(
       tester.element(find.byType(AqimApp)),
     ).read(readingProvider);
-    expect((reading.isOrnate, reading.isCream), (true, true));
+    expect(reading.isCream, isTrue);
   });
 
   testWidgets('the maker stands above the licences', (tester) async {
@@ -758,7 +823,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('ميسرة العيساوي'), findsOneWidget);
-    expect(find.text('Vibe Coder'), findsOneWidget);
     await _decodePhotos(tester);
     await _shoot(tester, 'maker');
   });

@@ -128,16 +128,10 @@ class _LookSettings extends ConsumerWidget {
           ),
         ),
         _Options<bool>(
-          label: 'شكل صفحة المصحف',
-          options: const {false: 'بسيط', true: 'مزخرف'},
-          chosen: reading.isOrnate,
-          onChosen: (value) => mushaf.setStyle(isOrnate: value),
-        ),
-        _Options<bool>(
           label: 'لون صفحة المصحف',
           options: const {false: 'أبيض', true: 'سكري'},
           chosen: reading.isCream,
-          onChosen: (value) => mushaf.setStyle(isCream: value),
+          onChosen: (value) => mushaf.setCream(on: value),
         ),
         const Muted('وللقراءة ليلًا زر القمر داخل المصحف.'),
       ],
@@ -199,16 +193,6 @@ class _MakerDialog extends StatelessWidget {
         const Text(
           'ميسرة العيساوي',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Vibe Coder',
-          textDirection: TextDirection.ltr,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AqimColors.dawn,
-          ),
         ),
       ],
     ),

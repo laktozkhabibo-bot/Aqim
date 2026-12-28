@@ -27,7 +27,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p assets/quran/fonts assets/recitation
-          touch assets/quran/fonts/none.txt assets/recitation/none.txt
+          touch assets/recitation/none.txt
+          for font in headers $(seq -f qcf%02g 47); do
+            cp assets/fonts/Amiri-400.ttf "assets/quran/fonts/$font.ttf"
+          done
       - run: flutter pub get
       - name: Try the parts that only Windows has
         timeout-minutes: 20

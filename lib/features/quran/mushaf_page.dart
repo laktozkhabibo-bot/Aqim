@@ -47,12 +47,12 @@ class MushafPageView extends StatefulWidget {
 
 class _MushafPageViewState extends State<MushafPageView> {
   late final MushafPage _page = widget.mushaf.page(widget.number);
-  bool _ready = false;
+  late bool _ready = hasPageFonts(_page);
 
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    if (!_ready) unawaited(_load());
   }
 
   Future<void> _load() async {

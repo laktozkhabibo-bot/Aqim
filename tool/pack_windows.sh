@@ -10,7 +10,7 @@ assets=$app/data/flutter_assets/assets
 rm -rf "$root/build/windows-app"
 mkdir -p "$app" "$out"
 cp -r "$release/." "$app/"
-rm -f "$assets/quran/fonts/none.txt" "$assets/recitation/none.txt"
+rm -f "$assets/recitation/none.txt" "$assets"/quran/fonts/*
 cp "$root"/assets/quran/fonts/*.ttf "$assets/quran/fonts/"
 cp "$root"/assets/recitation/*.ogg "$assets/recitation/"
 for file in audio/adhan.ogg recitation/114.ogg data/recitation_times.json data/recitation_sizes.json; do
