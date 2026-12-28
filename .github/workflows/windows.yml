@@ -28,11 +28,21 @@ jobs:
         run: mkdir -p assets/quran/fonts && touch assets/quran/fonts/none.txt
       - run: flutter pub get
       - name: Try the parts that only Windows has
+        timeout-minutes: 20
         run: flutter test integration_test/windows_test.dart -d windows
       - run: flutter build windows --release
+      - name: The C++ runtime, for a Windows without it
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
+          $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Select-Object -Last 1
+          Copy-Item "$crt/msvcp140*.dll", "$crt/vcruntime140*.dll" build/windows/x64/runner/Release
       - name: Pictures of the app running
         shell: pwsh
         run: ./integration_test/pictures.ps1
+      - name: Install it, and remove it
+        shell: pwsh
+        run: ./integration_test/installer.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

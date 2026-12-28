@@ -21,6 +21,7 @@ import 'package:aqim/data/reading.dart';
 import 'package:aqim/data/recital.dart';
 import 'package:aqim/data/recitation.dart';
 import 'package:aqim/data/system.dart';
+import 'package:aqim/data/windows_system.dart';
 import 'package:aqim/features/adhkar_screen.dart';
 import 'package:aqim/features/hadith_screen.dart';
 import 'package:aqim/features/intro.dart';
@@ -269,7 +270,7 @@ const cairo = Place(
 
 Future<void> _pump(
   WidgetTester tester,
-  FakeSystem system, {
+  AqimSystem system, {
   Size size = const Size(390, 844),
   double textScale = 1,
   Settings settings = const Settings(place: cairo, onboarded: true),
@@ -866,6 +867,75 @@ void main() {
       await _shoot(tester, 'sky-$name');
     });
   }
+
+  testWidgets('on a computer, the adhan stands over a waiting recitation', (
+    tester,
+  ) async {
+    const channel = MethodChannel('aqim/desktop');
+    var startsWithWindows = false;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'setStartsWithWindows') {
+        startsWithWindows = (call.arguments as Map)['on'] as bool;
+      }
+      return call.method == 'startsWithWindows' ? startsWithWindows : null;
+    });
+    SharedPreferences.setMockInitialValues({});
+    final system = WindowsSystem(await SharedPreferences.getInstance());
+    final player = FakePlayer();
+    await _pump(tester, system, size: const Size(1164, 761), player: player);
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, 'desktop-home');
+
+    await openMushaf(tester, page: 293);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.text('٢٩٥'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.text('٢٩٣'), findsOneWidget);
+
+    final recital = ProviderScope.containerOf(
+      tester.element(find.byType(MushafScreen)),
+    ).read(recitalProvider.notifier);
+    unawaited(recital.play(2141));
+    await tester.pump();
+    await tester.pump();
+    player.at(17, 0);
+    await tester.pump();
+    system.calling.value = Salah.asr;
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('يؤذَّن الآن لصلاة العصر'), findsOneWidget);
+    expect(player.calls.last, 'pause');
+    player.at(17, 0, isPlaying: false);
+    await tester.pump();
+    await _shoot(tester, 'desktop-adhan');
+    system.calling.value = null;
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('أوقف الأذان'), findsNothing);
+    expect(player.calls.last, 'play');
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('الأذونات'), findsNothing);
+    await tester.scrollUntilVisible(find.text('ابدأ مع ويندوز'), 200);
+    await tester.tap(find.text('ابدأ مع ويندوز'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(startsWithWindows, isTrue);
+    await _shoot(tester, 'desktop-settings');
+    system.dispose();
+  });
 
   // Every screen on every class of device, at normal and large text.
   // Overflow fails the test; SHOTS=1 also writes screenshots for review.

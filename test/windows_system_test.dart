@@ -11,10 +11,12 @@ class _Speaker implements AdhanSpeaker {
   final heard = <Uri>[];
   Completer<void>? _sounding;
   bool likes = true;
+  String? cannotPlay;
 
   @override
   Future<void> play(Uri sound) {
     heard.add(sound);
+    if (sound.path.endsWith('${cannotPlay ?? '?'}')) throw Exception('broken');
     return (_sounding = Completer()).future;
   }
 
@@ -91,6 +93,22 @@ void main() {
     expect(system.calling.value, isNull);
     await pass(const Duration(seconds: 5));
     expect(speaker.heard, hasLength(1));
+
+    // A file of the user that went bad gives way to the one in the app.
+    File('${folder.path}\\adhan').writeAsStringSync('x');
+    speaker
+      ..heard.clear()
+      ..cannotPlay = 'adhan';
+    await system.schedule(at({4: Salah.asr}), const Settings(), 0);
+    await pass(const Duration(minutes: 1));
+    expect(speaker.heard, hasLength(2));
+    expect(speaker.heard.last.path, endsWith('assets/audio/adhan.ogg'));
+    await system.stopAdhan();
+    await tester.pump();
+    speaker.heard
+      ..clear()
+      ..add(Uri());
+    await system.schedule(at({60: Salah.maghrib}), const Settings(), 0);
 
     // Asleep through maghrib: it is not called when the lid opens.
     await pass(const Duration(hours: 3));

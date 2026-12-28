@@ -190,6 +190,14 @@ void main() {
     await downloads.delete(other.id);
     expect(shelf(), isNull);
     expect((await store.kept(other.id)).surahs, isEmpty);
-    expect(await store.estimate(other), 1000000000);
+    // The size is known; that of a reciter the site added is worked out.
+    expect(await store.estimate(other), 725000000);
+    final added = Reciter(
+      id: 99999,
+      name: other.name,
+      style: other.style,
+      folder: other.folder,
+    );
+    expect(await store.estimate(added), 1000000000);
   });
 }

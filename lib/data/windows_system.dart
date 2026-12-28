@@ -22,9 +22,15 @@ abstract interface class AdhanSpeaker {
 class DeviceSpeaker implements AdhanSpeaker {
   late final AudioPlayer _player = AudioPlayer();
 
+  /// On a bad file the player only reports an error: its loading never ends.
+  static Future<Duration?> _load(AudioPlayer player, Uri sound) => Future.any([
+    player.setAudioSource(AudioSource.uri(sound)),
+    player.errorStream.first.then((error) => throw error),
+  ]).timeout(const Duration(seconds: 10));
+
   @override
   Future<void> play(Uri sound) async {
-    await _player.setAudioSource(AudioSource.uri(sound));
+    await _load(_player, sound);
     final ended = _player.processingStateStream.firstWhere(
       (s) => s == ProcessingState.completed || s == ProcessingState.idle,
     );
@@ -40,7 +46,7 @@ class DeviceSpeaker implements AdhanSpeaker {
   Future<bool> accepts(Uri sound) async {
     final probe = AudioPlayer();
     try {
-      final length = await probe.setAudioSource(AudioSource.uri(sound));
+      final length = await _load(probe, sound);
       return length != null && length > Duration.zero;
     } on Exception {
       return false;
@@ -120,14 +126,17 @@ class WindowsSystem implements AqimSystem {
     calling.value = salah;
     await _tell('حان وقت صلاة ${salah.label}', 'الله أكبر، الله أكبر');
     await _channel.invokeMethod<void>('adhanMenu', {'on': true});
-    try {
-      await _speaker.play(await _soundOf(fajr: salah == Salah.fajr));
-    } on Exception catch (error) {
-      debugPrint('Cannot sound the adhan: $error');
-    } finally {
-      calling.value = null;
-      await _channel.invokeMethod<void>('adhanMenu', {'on': false});
+    // A file of the user that went bad does not silence the adhan.
+    for (final sound in await _soundsOf(fajr: salah == Salah.fajr)) {
+      try {
+        await _speaker.play(sound);
+        break;
+      } on Exception catch (error) {
+        debugPrint('Cannot sound the adhan: $error');
+      }
     }
+    calling.value = null;
+    await _channel.invokeMethod<void>('adhanMenu', {'on': false});
   }
 
   Future<void> stopAdhan() => _speaker.stop();
@@ -140,13 +149,15 @@ class WindowsSystem implements AqimSystem {
 
   static String _nameKey({required bool fajr}) => 'soundName$fajr';
 
-  Future<Uri> _soundOf({required bool fajr}) async {
-    for (final isFajr in {fajr, false}) {
-      final own = await _own(fajr: isFajr);
-      if (own.existsSync()) return own.uri;
-    }
+  /// The user's own, if any, before the one in the app.
+  Future<List<Uri>> _soundsOf({required bool fajr}) async {
     final app = File(Platform.resolvedExecutable).parent.path;
-    return Uri.file('$app/data/flutter_assets/assets/audio/adhan.ogg');
+    return [
+      for (final isFajr in {fajr, false})
+        if (await _own(fajr: isFajr) case final own when own.existsSync())
+          own.uri,
+      Uri.file('$app/data/flutter_assets/assets/audio/adhan.ogg'),
+    ];
   }
 
   @override
@@ -199,7 +210,7 @@ class WindowsSystem implements AqimSystem {
   @override
   Future<void> preview({required bool fajr}) async {
     try {
-      await _speaker.play(await _soundOf(fajr: fajr));
+      await _speaker.play((await _soundsOf(fajr: fajr)).first);
     } on Exception catch (error) {
       throw PlatformException(code: 'bad_sound', message: '$error');
     }

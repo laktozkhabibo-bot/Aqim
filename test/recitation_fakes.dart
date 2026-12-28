@@ -12,10 +12,15 @@ class FakePlayer implements RecitationPlayer {
   final calls = <String>[];
   bool refuses = false;
 
-  void at(int track, int milliseconds, {bool isOver = false}) => heard.add((
+  void at(
+    int track,
+    int milliseconds, {
+    bool isOver = false,
+    bool isPlaying = true,
+  }) => heard.add((
     track: track,
     position: Duration(milliseconds: milliseconds),
-    isPlaying: true,
+    isPlaying: isPlaying,
     isWaiting: false,
     isOver: isOver,
   ));

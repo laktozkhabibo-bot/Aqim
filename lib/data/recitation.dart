@@ -236,9 +236,14 @@ class RecitationStore {
     if (folder.existsSync()) await folder.delete(recursive: true);
   }
 
-  /// Roughly how many bytes the whole recitation is, judged by its second
-  /// surah, which is a thirteenth of any mushaf. Null when offline.
+  /// How many bytes the whole recitation is, or null when that needs a
+  /// connection and there is none.
   Future<int?> estimate(Reciter reciter) async {
+    final sizes = jsonDecode(
+      await _assets.loadString('assets/data/recitation_sizes.json'),
+    ) as Map<String, dynamic>;
+    // In megabytes; a reciter the site added since is judged by one surah.
+    if (sizes['${reciter.id}'] case final int size) return size * 1000000;
     const surah = 2;
     try {
       final response = await _client

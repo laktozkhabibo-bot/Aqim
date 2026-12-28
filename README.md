@@ -1,6 +1,6 @@
 # أَقِمْ — Aqim
 
-منبه صلاة ومصحف لأندرويد: أذان عند كل صلاة، والمصحف كاملًا مع ورد يومي وجلسات مع الأصحاب، والمواقيت والقبلة وحديث كل يوم والمسبحة والأذكار وأسماء الله الحسنى.
+منبه صلاة ومصحف لأندرويد وويندوز: أذان عند كل صلاة، والمصحف كاملًا مكتوبًا ومتلوًّا مع ورد يومي وجلسات مع الأصحاب، والمواقيت والقبلة وحديث كل يوم والمسبحة والأذكار وأسماء الله الحسنى.
 
 ## Layout
 
@@ -10,6 +10,7 @@
 | `lib/features` | Screens |
 | `android/.../adhan` | Alarm, sound, overlay and lock page (Kotlin; runs without Flutter) |
 | `android/.../day` | Prayer bar, the ayah after each unlock, the passing dhikr, the spoken salawat, and the daily reminders |
+| `windows/runner/desktop.cpp`, `lib/data/windows_system.dart` | On a computer: the icon beside the clock, starting with Windows, and the adhan while the app runs |
 | `server/` | Wird sessions: a Cloudflare Worker with one Durable Object per session |
 | `tool/` | Scripts that rebuild the bundled data |
 
@@ -22,6 +23,16 @@ above the keyguard and above system Settings (which hides overlays).
 `assets/quran/fonts/*.ttf` is not in the repository: the fonts are © King Fahd Glorious Quran
 Printing Complex and may not be redistributed here. Rebuild them before building the app with
 `tool/prepare_quran.py` (its header says where the inputs come from).
+
+## Recitation
+
+`assets/recitation/*.ogg` is not in the repository either: 250 MB of sound. Rebuild it with
+`python3 -I tool/prepare_recitation.py FOLDER` (needs ffmpeg).
+
+## Windows
+
+`.github/workflows/windows.yml` builds the program and tries it on a real Windows. With its artifact unpacked,
+`tool/pack_windows.sh RELEASE_FOLDER VERSION` adds the fonts and the recitation, and makes the installer.
 
 ## Sessions server
 
@@ -58,8 +69,9 @@ installed release.
   Cities from GeoNames (CC BY 4.0) through `tool/prepare_cities.cjs`; the Earth from NASA Blue Marble and Black Marble.
   Fonts Aref Ruqaa, Alexandria and Amiri (OFL 1.1), cut by `tool/prepare_site.py`, which also gathers the Names,
   the adhkar and the mushaf words from the app's data. Credits are served at `/credits.txt`
-- Adhans: Wikimedia Commons; credits and licences are in `lib/data/adhans.dart`. One ships in the
-  app, the rest download when the user picks them
+- Adhan: Sheikh al-Albani, the only one in the app; the user may add their own
+- Recitations: mp3quran.net. Maher al-Muaiqly's mushaf ships in the app; the others are downloaded by
+  the user (`tool/prepare_reciters.py` makes the list)
 - Hadith and explanations: HadeethEnc.com, Arabic v1.8.0, unmodified, sahih only. Check for
   newer versions at https://hadeethenc.com/en/check/ar/v1.8.0
 - Towns: GeoNames, CC BY 4.0. Address search: © OpenStreetMap contributors
