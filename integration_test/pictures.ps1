@@ -19,7 +19,7 @@ public static class Win {
   public struct R { public int L, T, Rt, B; }
 }
 '@
-function Window { [Win]::FindWindowW('FLUTTER_RUNNER_WIN32_WINDOW', $null) }
+function Window { [Win]::FindWindowW('FLUTTER_RUNNER_WIN32_WINDOW', [NullString]::Value) }
 function Picture($name) {
   $size = [Windows.Forms.SystemInformation]::VirtualScreen
   $map = New-Object Drawing.Bitmap $size.Width, $size.Height
@@ -36,7 +36,11 @@ function Click($x, $y) {
   Start-Sleep 3
 }
 function Check($what, $isSo) {
-  if (-not $isSo) { Picture 'failed'; throw "Failed: $what" }
+  if (-not $isSo) {
+    Get-Process aqim -ErrorAction SilentlyContinue | Format-List Id, StartTime, MainWindowHandle, MainWindowTitle | Out-String
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List Message | Out-String
+    Picture 'failed'; throw "Failed: $what"
+  }
   "OK: $what"
 }
 function Launch($theme, $arguments) {
@@ -52,6 +56,8 @@ Get-ChildItem (Split-Path $exe) | Select-Object Name, Length | Out-String
 Launch 'light'
 Check 'the window opens' ([Win]::IsWindowVisible((Window)))
 Picture 'home-light'
+Click 150 95
+Picture 'settings-light'
 
 # Closing hides it beside the clock; opening it again shows the same one.
 [Win]::PostMessageW((Window), 0x10, 0, 0) | Out-Null
