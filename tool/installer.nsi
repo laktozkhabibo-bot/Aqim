@@ -1,7 +1,7 @@
 ; The Windows installer. Made by tool/pack_windows.sh, which gives FILES, OUT, ICON, SIZE and VERSION.
 ; Installs for the user alone, so Windows asks for no administrator.
 Unicode true
-SetCompressor /SOLID lzma
+SetCompressor lzma
 !include MUI2.nsh
 !include LogicLib.nsh
 
@@ -40,7 +40,11 @@ Section
   SetOutPath "$INSTDIR"
   ; What an older version left behind.
   RMDir /r "$INSTDIR\data"
-  File /r "${FILES}"
+  File /r /x *.ogg "${FILES}"
+  ; Sound does not get smaller.
+  SetCompress off
+  File /r "${FILES}.ogg"
+  SetCompress auto
   CreateShortcut "$SMPROGRAMS\أقم.lnk" "$INSTDIR\aqim.exe"
   CreateShortcut "$DESKTOP\أقم.lnk" "$INSTDIR\aqim.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"

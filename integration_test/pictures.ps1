@@ -56,7 +56,7 @@ Get-ChildItem (Split-Path $exe) | Select-Object Name, Length | Out-String
 Launch 'light'
 Check 'the window opens' ([Win]::IsWindowVisible((Window)))
 Picture 'home-light'
-Click 150 95
+Click 84 69
 Picture 'settings-light'
 
 # Closing hides it beside the clock; opening it again shows the same one.
@@ -76,7 +76,7 @@ Check 'starts hidden with Windows' (-not [Win]::IsWindowVisible((Window)))
 Quit
 
 # The clock is moved to twenty seconds before dhuhr in Makkah on that day.
-Set-Date ([DateTime]::SpecifyKind('2027-01-07 09:27:40', 'Utc').ToLocalTime()) | Out-Null
+Set-Date ([DateTime]::SpecifyKind('2027-01-07 09:26:40', 'Utc').ToLocalTime()) | Out-Null
 Launch 'dark'
 Start-Sleep 10
 Picture 'adhan-dark'
