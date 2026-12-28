@@ -7,7 +7,7 @@ on:
   push:
     paths: ['windows/**', 'lib/**', 'integration_test/**', 'pubspec.*', '.github/workflows/windows.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -50,12 +50,3 @@ jobs:
           path: |
             build/windows/x64/runner/Release
             build/pictures
-      - name: Hand the build over
-        if: always()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p build/pictures
-          7z a -tzip build/aqim-windows.zip ./build/windows/x64/runner/Release ./build/pictures > /dev/null
-          gh release create "windows-build-$GITHUB_RUN_ID" build/aqim-windows.zip --draft --title "Windows build" --notes ""
