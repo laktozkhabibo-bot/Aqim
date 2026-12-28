@@ -231,7 +231,10 @@ class IntroPainter extends CustomPainter {
 
   Paint _ink(double opacity) => Paint()
     ..filterQuality = FilterQuality.medium
-    ..color = Color.fromRGBO(0, 0, 0, opacity);
+    ..colorFilter = ColorFilter.mode(
+      AqimColors.paper.withValues(alpha: opacity),
+      BlendMode.srcIn,
+    );
 
   @override
   bool shouldRepaint(IntroPainter old) => old.t != t || old.logo != logo;

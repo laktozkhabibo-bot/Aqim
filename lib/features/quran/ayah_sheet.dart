@@ -301,7 +301,7 @@ class _Note extends StatelessWidget {
             children: [
               TextSpan(
                 text: '${note.phrase}: ',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AqimColors.dawn,
                   fontWeight: FontWeight.w700,
                 ),

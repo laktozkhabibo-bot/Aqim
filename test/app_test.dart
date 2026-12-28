@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aqim/app.dart';
+import 'package:aqim/core/theme.dart';
 import 'package:aqim/data/adhkar.dart';
 import 'package:aqim/data/hadith.dart';
 import 'package:aqim/data/majlis.dart';
@@ -19,7 +20,6 @@ import 'package:aqim/data/reading.dart';
 import 'package:aqim/data/system.dart';
 import 'package:aqim/features/adhkar_screen.dart';
 import 'package:aqim/features/hadith_screen.dart';
-import 'package:aqim/data/adhans.dart';
 import 'package:aqim/features/intro.dart';
 import 'package:aqim/features/majlis/majlis_chat.dart';
 import 'package:aqim/features/majlis/majlis_form.dart';
@@ -30,7 +30,6 @@ import 'package:aqim/features/quran/quran_search.dart';
 import 'package:aqim/features/names/name_page.dart';
 import 'package:aqim/features/names/names_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
-import 'package:aqim/features/sound_settings.dart';
 import 'package:aqim/features/tasbih_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +48,9 @@ class FakeSystem implements AqimSystem {
   int greetings = 0;
   String? shared;
   int? tested;
-  ({bool fajr, String name})? used;
+  bool? picked;
+  bool? cleared;
+  AdhanSounds chosen = const AdhanSounds();
 
   @override
   Future<void> schedule(String times, Settings settings, int first) async =>
@@ -87,19 +88,17 @@ class FakeSystem implements AqimSystem {
   @override
   Future<void> request(String name) async {}
   @override
-  Future<AdhanSounds> sounds() async => const AdhanSounds();
+  Future<AdhanSounds> sounds() async => chosen;
   @override
-  Future<bool> pickSound({required bool fajr}) async => false;
+  Future<bool> pickSound({required bool fajr}) async {
+    picked = fajr;
+    return true;
+  }
+
   @override
-  Future<void> clearSound({required bool fajr}) async {}
+  Future<void> clearSound({required bool fajr}) async => cleared = fajr;
   @override
-  Future<void> useSound({
-    required bool fajr,
-    required String path,
-    required String name,
-  }) async => used = (fajr: fajr, name: name);
-  @override
-  Future<void> preview(String? path) async {}
+  Future<void> preview({required bool fajr}) async {}
   @override
   Future<void> stopPreview() async {}
   @override
@@ -265,7 +264,6 @@ Future<void> _pump(
         scheduleEncoderProvider.overrideWithValue(
           (now, place, settings) async => encodeSchedule(now, place, settings),
         ),
-        adhanLibraryProvider.overrideWithValue(_ReadyLibrary()),
         gazetteerProvider.overrideWithValue(Future.value(_gazetteer)),
         hadithsProvider.overrideWith((ref) => _collection),
         mushafProvider.overrideWith((ref) => _mushaf),
@@ -314,15 +312,6 @@ Future<void> _shoot(WidgetTester tester, String name) async {
   );
 }
 
-/// Pretends every recording is already on the phone.
-class _ReadyLibrary extends AdhanLibrary {
-  @override
-  Future<File> fetch(
-    AdhanVoice voice, {
-    void Function(double fraction)? onProgress,
-  }) async => File('ready');
-}
-
 Future<void> _loadFonts() async {
   for (final (family, files) in [
     ('Alexandria', ['Alexandria-400', 'Alexandria-600', 'Alexandria-700']),
@@ -349,6 +338,7 @@ Future<void> _loadFonts() async {
     603,
     604,
     for (var p = 289; p < 298; p++) p,
+    for (var p = 393; p < 400; p++) p,
   }) {
     await loadPageFonts(_mushaf.page(page));
   }
@@ -465,6 +455,28 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(reading().lastPage, 2);
   });
+
+  for (final (style, isOrnate, isCream) in [
+    ('plain-white', false, false),
+    ('plain-cream', false, true),
+    ('ornate-white', true, false),
+    ('ornate-cream', true, true),
+  ]) {
+    testWidgets('the mushaf prints in $style', (tester) async {
+      await _pump(tester, FakeSystem());
+      ProviderScope.containerOf(tester.element(find.byType(AqimApp)))
+          .read(readingProvider.notifier)
+          .setStyle(isOrnate: isOrnate, isCream: isCream);
+      for (final page in [396, 1, 604]) {
+        await openMushaf(tester, page: page);
+        await _decodePhotos(tester);
+        expect(tester.takeException(), isNull);
+        await _shoot(tester, 'print-$style-$page');
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+  }
 
   testWidgets('holding a word offers its meaning, tafsir and a copy', (
     tester,
@@ -629,11 +641,7 @@ void main() {
     expect(container.read(tasbihProvider).total, 33);
   });
 
-  testWidgets('choosing a downloaded adhan hands its file to the alarm', (
-    tester,
-  ) async {
-    final system = FakeSystem();
-    await _pump(tester, system);
+  Future<void> openSettings(WidgetTester tester, String upTo) async {
     unawaited(
       tester
           .state<NavigatorState>(find.byType(Navigator))
@@ -643,20 +651,69 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.scrollUntilVisible(find.text('أذان بقية الصلوات'), 200);
-    await tester.ensureVisible(find.text('أذان بقية الصلوات'));
+    await tester.scrollUntilVisible(find.text(upTo), 200);
+    await tester.ensureVisible(find.text(upTo));
     await tester.pump();
-    await tester.tap(find.text('أذان بقية الصلوات'));
+  }
+
+  testWidgets('the adhan is the app\'s own or a file of the user', (
+    tester,
+  ) async {
+    final system = FakeSystem();
+    await _pump(tester, system);
+    await openSettings(tester, 'أذان الشيخ الألباني');
+    await _shoot(tester, 'adhan');
+    await tester.tap(find.text('أضف أذانًا من جهازك').first);
+    system.chosen = const AdhanSounds(regular: 'أذاني.mp3');
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    // A fajr recording says "prayer is better than sleep": never offered here.
-    expect(find.text('بسيم عظيمي'), findsNothing);
-    expect(find.text('صوت من هاتفك'), findsOneWidget);
-    await _shoot(tester, 'voices');
-    await tester.tap(find.text('من الحرم المكي'));
+    expect(system.picked, isFalse);
+    expect(find.text('أذاني.mp3'), findsOneWidget);
+    await tester.tap(find.text('أعد أذان التطبيق'));
+    system.chosen = const AdhanSounds();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(system.used, (fajr: false, name: 'من الحرم المكي'));
+    expect(system.cleared, isFalse);
+    expect(find.text('أذان الشيخ الألباني'), findsOneWidget);
+  });
+
+  testWidgets('the colours and the mushaf are chosen in the settings', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    await openSettings(tester, 'المظهر');
+    Color ground() =>
+        Theme.of(tester.element(find.text('المظهر'))).scaffoldBackgroundColor;
+    expect(ground(), Palette.light.ink);
+    await _shoot(tester, 'look-light');
+    await tester.tap(find.text('مزخرف'));
+    await tester.tap(find.text('سكري'));
+    await tester.tap(find.text('داكن'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(ground(), Palette.dark.ink);
+    await _shoot(tester, 'look-dark');
+    final reading = ProviderScope.containerOf(
+      tester.element(find.byType(AqimApp)),
+    ).read(readingProvider);
+    expect((reading.isOrnate, reading.isCream), (true, true));
+  });
+
+  testWidgets('the maker stands above the licences', (tester) async {
+    await _pump(tester, FakeSystem());
+    await openSettings(tester, 'المصادر والتراخيص');
+    expect(
+      tester.getTopLeft(find.text('المطور والمبرمج')).dy,
+      lessThan(tester.getTopLeft(find.text('المصادر والتراخيص')).dy),
+    );
+    await tester.tap(find.text('المطور والمبرمج'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('ميسرة العيساوي'), findsOneWidget);
+    expect(find.text('Vibe Coder'), findsOneWidget);
+    await _decodePhotos(tester);
+    await _shoot(tester, 'maker');
   });
 
   testWidgets('the intro plays once and leaves the home page', (tester) async {

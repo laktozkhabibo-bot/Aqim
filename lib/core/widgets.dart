@@ -55,7 +55,7 @@ class Muted extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     textAlign: align,
-    style: const TextStyle(color: AqimColors.muted, fontSize: 14, height: 1.6),
+    style: TextStyle(color: AqimColors.muted, fontSize: 14, height: 1.6),
   );
 }
 

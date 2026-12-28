@@ -347,7 +347,7 @@ class ReminderSettings extends ConsumerWidget {
             title: const Text('وقته'),
             trailing: Text(
               formatTime(DateTime(2026, 1, 1, time.hour, time.minute)),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AqimColors.dawn,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,

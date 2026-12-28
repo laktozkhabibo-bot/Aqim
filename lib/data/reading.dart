@@ -61,6 +61,8 @@ class Reading {
     this.khatma = const {},
     this.khatmas = 0,
     this.nightPaper = false,
+    this.isOrnate = false,
+    this.isCream = false,
   });
 
   factory Reading.fromJson(Map<String, dynamic> json) => Reading(
@@ -86,6 +88,8 @@ class Reading {
     khatma: (json['khatma'] as List<dynamic>).cast<int>().toSet(),
     khatmas: json['khatmas'] as int,
     nightPaper: json['nightPaper'] as bool,
+    isOrnate: json['ornate'] as bool? ?? false,
+    isCream: json['cream'] as bool? ?? false,
   );
 
   final int lastPage;
@@ -114,6 +118,12 @@ class Reading {
   /// Khatmas completed.
   final int khatmas;
   final bool nightPaper;
+
+  /// Framed surah names and dark ayah numbers, as in older prints.
+  final bool isOrnate;
+
+  /// Cream paper by day instead of white.
+  final bool isCream;
 
   /// Pages of the wird read on [day].
   int readOn(DateTime day) {
@@ -164,6 +174,8 @@ class Reading {
     Set<int>? khatma,
     int? khatmas,
     bool? nightPaper,
+    bool? isOrnate,
+    bool? isCream,
   }) => Reading(
     lastPage: lastPage ?? this.lastPage,
     target: target ?? this.target,
@@ -175,6 +187,8 @@ class Reading {
     khatma: khatma ?? this.khatma,
     khatmas: khatmas ?? this.khatmas,
     nightPaper: nightPaper ?? this.nightPaper,
+    isOrnate: isOrnate ?? this.isOrnate,
+    isCream: isCream ?? this.isCream,
   );
 
   Map<String, dynamic> toJson() => {
@@ -190,6 +204,8 @@ class Reading {
     'khatma': khatma.toList(),
     'khatmas': khatmas,
     'nightPaper': nightPaper,
+    'ornate': isOrnate,
+    'cream': isCream,
   };
 }
 
@@ -238,6 +254,9 @@ class ReadingNotifier extends Notifier<Reading> {
   /// Remembers where the wird goes on after [page].
   void wirdReached(int page) =>
       _save(state.copyWith(wirdPage: page % mushafPages + 1));
+
+  void setStyle({bool? isOrnate, bool? isCream}) =>
+      _save(state.copyWith(isOrnate: isOrnate, isCream: isCream));
 
   void setNightPaper({required bool on}) =>
       _save(state.copyWith(nightPaper: on));

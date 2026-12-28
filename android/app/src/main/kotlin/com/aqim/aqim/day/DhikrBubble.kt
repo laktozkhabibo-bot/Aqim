@@ -17,6 +17,7 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.aqim.aqim.adhan.AlarmStore
 
 /** The short dhikr, one a line, each followed by "|" and the hadith it comes from. */
 object Adhkar {
@@ -101,13 +102,14 @@ class DhikrBubble(service: Context) {
         includeFontPadding = false
         typeface = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Amiri-700.ttf")
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-        setTextColor(Color.rgb(231, 236, 239))
+        val isDark = AlarmStore(context).isDark
+        setTextColor(if (isDark) Color.rgb(231, 236, 239) else Color.rgb(34, 56, 67))
         gravity = Gravity.CENTER
         maxWidth = (resources.displayMetrics.widthPixels * 0.78f).toInt()
         setPadding(dp(18), dp(8), dp(18), dp(10))
         background = GradientDrawable().apply {
-            setColor(Color.rgb(20, 34, 42))
-            setStroke(dp(1), Color.rgb(232, 178, 106))
+            setColor(if (isDark) Color.rgb(20, 34, 42) else Color.rgb(248, 250, 251))
+            setStroke(dp(1), if (isDark) Color.rgb(232, 178, 106) else Color.rgb(167, 116, 47))
             cornerRadius = dp(20).toFloat()
         }
     }

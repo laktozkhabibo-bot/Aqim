@@ -103,7 +103,8 @@ class AdhanService : Service() {
 
     /** Runs twice a second. Returns false once the session is over. */
     private fun update(): Boolean {
-        val left = endElapsed - SystemClock.elapsedRealtime()
+        // A page shorter than the adhan stays until its last word.
+        val left = maxOf(endElapsed - SystemClock.elapsedRealtime(), player.leftMillis)
         if (left <= 0) {
             finish()
             return false

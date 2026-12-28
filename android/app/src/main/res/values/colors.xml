@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The logo's ink; tints notifications. -->
     <color name="brand">#223843</color>
+    <!-- The ground of the launcher icon and of the first moment on screen. -->
+    <color name="ground">#E7ECEF</color>
 </resources>

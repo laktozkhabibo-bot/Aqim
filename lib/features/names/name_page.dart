@@ -194,7 +194,7 @@ class _Part extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: AqimColors.dawn,
@@ -226,7 +226,7 @@ class LongText extends StatelessWidget {
           child: AyahText(
             paragraph,
             style: const TextStyle(height: 2),
-            ayahStyle: const TextStyle(
+            ayahStyle: TextStyle(
               fontFamily: 'Amiri',
               fontSize: 19,
               color: AqimColors.dawn,

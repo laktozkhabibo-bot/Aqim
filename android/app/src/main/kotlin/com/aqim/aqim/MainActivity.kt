@@ -7,6 +7,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.WindowManager
 import com.aqim.aqim.adhan.AlarmScheduler
 import com.aqim.aqim.adhan.AlarmStore
 import com.aqim.aqim.day.DayService
@@ -48,6 +49,7 @@ class MainActivity : FlutterActivity() {
                     call.argument<String>("city") ?: "",
                 )
                 store.pageMinutes = call.argument<Int>("pageMinutes") ?: 0
+                store.isDark = call.argument<Boolean>("dark") ?: false
                 store.showsBar = call.argument<Boolean>("bar") ?: true
                 store.showsVerse = call.argument<Boolean>("verse") ?: false
                 store.showsVerseInApp = call.argument<Boolean>("verseInApp") ?: false
@@ -100,7 +102,7 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "keepAwake" -> {
-                val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 if (call.argument<Boolean>("on") == true) window.addFlags(flag) else window.clearFlags(flag)
                 result.success(null)
             }
@@ -116,8 +118,7 @@ class MainActivity : FlutterActivity() {
                 store.customSound(call.argument<Boolean>("fajr") ?: false).delete()
                 result.success(null)
             }
-            "useSound" -> useSound(call, result)
-            "preview" -> preview(call.argument<String>("path"), result)
+            "preview" -> preview(call.argument<Boolean>("fajr") ?: false, result)
             "stopPreview" -> {
                 stopPreview()
                 result.success(null)
@@ -126,32 +127,24 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun useSound(call: MethodCall, result: MethodChannel.Result) {
-        val source = Uri.fromFile(File(call.argument<String>("path") ?: ""))
-        val fajr = call.argument<Boolean>("fajr") ?: false
-        val name = call.argument<String>("name") ?: ""
-        Thread {
-            val saved = copySound(source, fajr, name)
-            runOnUiThread {
-                if (saved) result.success(null) else result.error("bad_sound", null, null)
-            }
-        }.start()
-    }
-
     /** Answers [result] when the sound ends or is stopped. */
-    private fun preview(path: String?, result: MethodChannel.Result) {
+    private fun preview(fajr: Boolean, result: MethodChannel.Result) {
         stopPreview()
         val player = MediaPlayer()
         previewPlayer = player
         previewResult = result
         try {
-            if (path == null) {
+            // As the alarm chooses: fajr's own file, else the general one, else the app's.
+            val file = listOf(fajr, false).map(store::customSound).firstOrNull { it.exists() }
+            if (file == null) {
                 resources.openRawResourceFd(R.raw.adhan).use {
                     player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
                 }
             } else {
-                player.setDataSource(path)
+                player.setDataSource(file.path)
             }
+            // A screen that goes to sleep would stop it before its end.
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             player.setOnPreparedListener { it.start() }
             player.setOnCompletionListener { stopPreview() }
             player.setOnErrorListener { _, _, _ ->
@@ -166,6 +159,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun stopPreview(failed: Boolean = false) {
+        if (previewPlayer != null) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         previewPlayer?.release()
         previewPlayer = null
         val result = previewResult ?: return

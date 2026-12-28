@@ -61,11 +61,7 @@ class MyWird extends ConsumerWidget {
                   context,
                   MushafScreen(page: reading.wirdStart(today), isWird: true),
                 ),
-                icon: const SignIcon(
-                  Sign.rehal,
-                  color: AqimColors.deep,
-                  size: 30,
-                ),
+                icon: SignIcon(Sign.rehal, color: AqimColors.deep, size: 30),
                 label: Text(isDone ? 'زِد في القراءة' : 'إلى المصحف'),
               ),
               TextButton(
@@ -108,7 +104,7 @@ class MembersBoard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: SelectableText(
               'أنت وحدك هنا بعد. أرسل الرمز لأصحابك: ${majlis.code}',
-              style: const TextStyle(color: AqimColors.muted, height: 1.6),
+              style: TextStyle(color: AqimColors.muted, height: 1.6),
             ),
           ),
         for (final member in majlis.members)
@@ -204,7 +200,7 @@ class _MemberRow extends StatelessWidget {
                   ),
                   Center(
                     child: share >= 1
-                        ? const SignIcon(Sign.check, color: AqimColors.dawn)
+                        ? SignIcon(Sign.check, color: AqimColors.dawn)
                         : MediaQuery.withNoTextScaling(
                             child: Text(
                               member.name.characters.first,
@@ -243,7 +239,7 @@ class _MemberRow extends StatelessWidget {
               ),
             ),
             if (onTap != null)
-              const SignIcon(
+              SignIcon(
                 Sign.cheer,
                 color: AqimColors.muted,
                 size: 24,

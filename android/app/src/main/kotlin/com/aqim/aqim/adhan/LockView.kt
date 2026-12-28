@@ -18,10 +18,14 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.min
 
-private const val INK = 0xFF223843.toInt()
-private const val PAPER = 0xFFE7ECEF.toInt()
-private const val TRACK = 0xFF35505D.toInt()
-private const val DAWN = 0xFFE8B26A.toInt()
+/** The app's colours, dark or light as chosen in its settings. */
+private class Tints(isDark: Boolean) {
+    val ink = (if (isDark) 0xFF223843 else 0xFFE7ECEF).toInt()
+    val paper = (if (isDark) 0xFFE7ECEF else 0xFF223843).toInt()
+    val track = (if (isDark) 0xFF35505D else 0xFFCBD6DC).toInt()
+    val dawn = (if (isDark) 0xFFE8B26A else 0xFF8A5510).toInt()
+}
+
 private const val PHRASE_MILLIS = 12_000L
 
 /**
@@ -35,14 +39,15 @@ class LockView(context: Context) : FrameLayout(context) {
     private val body = font("Alexandria-400.ttf")
     private val scripture = font("Amiri-700.ttf")
 
-    private val ring = RingView(context, bold)
-    private val phrase = label(24f, PAPER, bold)
-    private val source = label(13f, DAWN, body)
+    private val tints = Tints(AlarmStore(context).isDark)
+    private val ring = RingView(context, bold, tints)
+    private val phrase = label(24f, tints.paper, bold)
+    private val source = label(13f, tints.dawn, body)
     private var phraseIndex = -1
     private var phraseSize = 24f
 
     init {
-        setBackgroundColor(INK)
+        setBackgroundColor(tints.ink)
         layoutDirection = LAYOUT_DIRECTION_RTL
         isClickable = true
         arrange()
@@ -60,8 +65,8 @@ class LockView(context: Context) : FrameLayout(context) {
         phraseSize = if (large) 32f else 24f
         fitPhrase()
         val heading = column().apply {
-            addView(label(if (large) 60f else 46f, PAPER, bold).apply { text = prayerTitle() })
-            addView(label(if (large) 24f else 19f, DAWN, body).apply {
+            addView(label(if (large) 60f else 46f, tints.paper, bold).apply { text = prayerTitle() })
+            addView(label(if (large) 24f else 19f, tints.dawn, body).apply {
                 text = "حي على الصلاة، حي على الفلاح"
             })
         }
@@ -155,7 +160,7 @@ class LockView(context: Context) : FrameLayout(context) {
     }
 }
 
-private class RingView(context: Context, face: Typeface) : View(context) {
+private class RingView(context: Context, face: Typeface, private val tints: Tints) : View(context) {
     private val density = resources.displayMetrics.density
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -163,7 +168,7 @@ private class RingView(context: Context, face: Typeface) : View(context) {
         strokeWidth = 10 * density
     }
     private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = PAPER
+        color = tints.paper
         typeface = face
         textAlign = Paint.Align.CENTER
     }
@@ -184,9 +189,9 @@ private class RingView(context: Context, face: Typeface) : View(context) {
         val x = width / 2f
         val y = height / 2f
         box.set(x - radius, y - radius, x + radius, y + radius)
-        stroke.color = TRACK
+        stroke.color = tints.track
         canvas.drawOval(box, stroke)
-        stroke.color = DAWN
+        stroke.color = tints.dawn
         canvas.drawArc(box, -90f, -360f * fraction, false, stroke)
         digits.textSize = radius * 0.52f
         canvas.drawText(text, x, y - (digits.ascent() + digits.descent()) / 2, digits)

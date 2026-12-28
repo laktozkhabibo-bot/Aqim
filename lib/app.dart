@@ -29,16 +29,43 @@ class AqimApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final onboarded = ref.watch(settingsProvider.select((s) => s.onboarded));
+    final theme = ref.watch(settingsProvider.select((s) => s.theme));
+    final isDark = theme.isDark(MediaQuery.platformBrightnessOf(context));
+    final palette = isDark ? Palette.dark : Palette.light;
+    if (AqimColors.palette != palette) {
+      AqimColors.palette = palette;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _repaintAll(context);
+      });
+    }
     return MaterialApp(
       title: 'أَقِمْ',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      // The palette switches at once, so the theme must not lag behind it.
+      themeAnimationDuration: Duration.zero,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (_, page) => intro ? IntroGate(child: page!) : page!,
+      builder: (_, page) => AnnotatedRegion(
+        value: barsOver(AqimColors.ink),
+        child: intro ? IntroGate(child: page!) : page!,
+      ),
       home: onboarded ? const HomeShell() : const OnboardingScreen(),
     );
+  }
+
+  /// Colours are read from [AqimColors], not inherited, so a change must reach
+  /// every widget, constant ones too. Screens and what they hold stay as is.
+  static void _repaintAll(BuildContext context) {
+    void visit(Element element) {
+      element
+        ..markNeedsBuild()
+        ..renderObject?.markNeedsPaint()
+        ..visitChildren(visit);
+    }
+
+    context.visitChildElements(visit);
   }
 }
 

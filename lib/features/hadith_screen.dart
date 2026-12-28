@@ -70,7 +70,7 @@ class _HadithPage extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsetsDirectional.only(top: 13, end: 12),
                     child: CircleAvatar(
                       radius: 3,
@@ -100,7 +100,7 @@ class _Heading extends StatelessWidget {
     padding: const EdgeInsets.only(top: 28, bottom: 10),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.w700,
         color: AqimColors.dawn,

@@ -79,7 +79,12 @@ class _TopBar extends ConsumerWidget {
     final hijri = HijriCalendar.fromDate(today);
     return Row(
       children: [
-        Image.asset('assets/images/logo.png', height: 52, semanticLabel: 'أقم'),
+        Image.asset(
+          'assets/images/logo.png',
+          height: 52,
+          color: AqimColors.paper,
+          semanticLabel: 'أقم',
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -116,7 +121,7 @@ class _PermitWarning extends ConsumerWidget {
       child: Panel(
         color: AqimColors.raised,
         onTap: () => push(context, const PermitsScreen()),
-        child: const Row(
+        child: Row(
           children: [
             SignIcon(Sign.bellOff, color: AqimColors.alert),
             SizedBox(width: 14),
@@ -206,7 +211,7 @@ class _NameOfDay extends ConsumerWidget {
               ],
             ),
           ),
-          const SignIcon(Sign.next, color: AqimColors.muted),
+          SignIcon(Sign.next, color: AqimColors.muted),
         ],
       ),
     );
@@ -246,7 +251,7 @@ class _HadithCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'حديث اليوم',
             style: TextStyle(
               color: AqimColors.dawn,
@@ -263,7 +268,7 @@ class _HadithCard extends StatelessWidget {
           const SizedBox(height: 10),
           Muted('${hadith.grade} · ${hadith.attribution}'),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'اقرأ الشرح',
             style: TextStyle(
               color: AqimColors.dawn,

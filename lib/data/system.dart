@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:aqim/data/models.dart';
 import 'package:flutter/services.dart';
 
@@ -89,15 +91,8 @@ abstract interface class AqimSystem {
   Future<bool> pickSound({required bool fajr});
   Future<void> clearSound({required bool fajr});
 
-  /// Copies [path] into the alarm. Throws [PlatformException] on a bad file.
-  Future<void> useSound({
-    required bool fajr,
-    required String path,
-    required String name,
-  });
-
-  /// Plays a file, or the built-in adhan; completes when it ends or stops.
-  Future<void> preview(String? path);
+  /// Plays the adhan as it will sound; completes when it ends or stops.
+  Future<void> preview({required bool fajr});
   Future<void> stopPreview();
   Future<bool> hasCompass();
   Stream<Heading> headings(double lat, double lon);
@@ -123,6 +118,9 @@ class AndroidSystem implements AqimSystem {
         'remindsWird': settings.remindsWird,
         'nameMinute': settings.teachesName ? settings.nameMinute : -1,
         'firstNameDay': firstNameDay,
+        'dark': settings.theme.isDark(
+          PlatformDispatcher.instance.platformBrightness,
+        ),
       });
 
   @override
@@ -197,19 +195,8 @@ class AndroidSystem implements AqimSystem {
       _channel.invokeMethod('clearSound', {'fajr': fajr});
 
   @override
-  Future<void> useSound({
-    required bool fajr,
-    required String path,
-    required String name,
-  }) => _channel.invokeMethod('useSound', {
-    'fajr': fajr,
-    'path': path,
-    'name': name,
-  });
-
-  @override
-  Future<void> preview(String? path) =>
-      _channel.invokeMethod('preview', {'path': path});
+  Future<void> preview({required bool fajr}) =>
+      _channel.invokeMethod('preview', {'fajr': fajr});
 
   @override
   Future<void> stopPreview() => _channel.invokeMethod('stopPreview');

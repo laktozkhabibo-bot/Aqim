@@ -99,7 +99,7 @@ class _SeatRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: const SignIcon(Sign.group, color: AqimColors.dawn),
+    leading: SignIcon(Sign.group, color: AqimColors.dawn),
     title: Text(
       majlis?.name ?? seat.name,
       style: const TextStyle(fontWeight: FontWeight.w600),

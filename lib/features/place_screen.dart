@@ -177,7 +177,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
         Text(
           error,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AqimColors.alert, height: 1.6),
+          style: TextStyle(color: AqimColors.alert, height: 1.6),
         ),
         if (_failure == LocateFailure.serviceOff)
           const TextButton(
@@ -193,7 +193,7 @@ class _PlacePickerState extends ConsumerState<PlacePicker> {
       for (final place in _results)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const SignIcon(Sign.place, color: AqimColors.muted),
+          leading: SignIcon(Sign.place, color: AqimColors.muted),
           title: Text(place.name),
           onTap: () => unawaited(_save(place)),
         ),

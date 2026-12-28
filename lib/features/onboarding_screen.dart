@@ -89,12 +89,16 @@ class _Intro extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showLogo) ...[
-            Image.asset('assets/images/logo.png', height: 120),
+            Image.asset(
+              'assets/images/logo.png',
+              height: 120,
+              color: AqimColors.paper,
+            ),
             const SizedBox(height: 32),
           ],
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 30,
               fontWeight: FontWeight.w700,
               color: AqimColors.paper,

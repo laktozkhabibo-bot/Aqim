@@ -64,7 +64,7 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private companion object {
-        /** The service ends with the sound; this only bounds a broken file. */
+        /** The service ends with the sound; this is for one that never starts. */
         const val LONGEST_ADHAN_MINUTES = 15
     }
 }

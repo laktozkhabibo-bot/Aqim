@@ -71,7 +71,7 @@ class _PermitListState extends ConsumerState<PermitList> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'خطوة تخص هاتفك',
                   style: TextStyle(
                     color: AqimColors.dawn,
@@ -81,7 +81,7 @@ class _PermitListState extends ConsumerState<PermitList> {
                 const SizedBox(height: 6),
                 Text(advice, style: const TextStyle(height: 1.8)),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'افتح إعدادات التطبيق',
                   style: TextStyle(color: AqimColors.dawn),
                 ),
@@ -103,7 +103,7 @@ class _RestrictedHelp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
     onTap: onOpenApp,
-    child: const Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(

@@ -140,7 +140,7 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: AqimColors.alert)),
+              Text(_error!, style: TextStyle(color: AqimColors.alert)),
             ],
             const SizedBox(height: 24),
             FilledButton(

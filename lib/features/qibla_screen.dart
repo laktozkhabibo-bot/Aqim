@@ -181,8 +181,8 @@ class _DialPainter extends CustomPainter {
         center,
         radius,
         Paint()
-          ..shader = const RadialGradient(
-            colors: [Color(0xFF294452), AqimColors.deep],
+          ..shader = RadialGradient(
+            colors: [AqimColors.raised, AqimColors.deep],
           ).createShader(face),
       )
       ..drawCircle(
@@ -322,7 +322,7 @@ class _DialPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Alexandria',
           fontSize: 13,
           color: AqimColors.paper,
@@ -375,7 +375,7 @@ class _SunGuide extends ConsumerWidget {
     return Panel(
       child: Row(
         children: [
-          const SignIcon(Sign.sun, color: AqimColors.dawn),
+          SignIcon(Sign.sun, color: AqimColors.dawn),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

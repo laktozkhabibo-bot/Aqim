@@ -61,7 +61,7 @@ class _Content extends ConsumerWidget {
             onTap: () => open(today),
             child: Column(
               children: [
-                const Text(
+                Text(
                   'اسم اليوم',
                   style: TextStyle(
                     color: AqimColors.dawn,
@@ -80,7 +80,7 @@ class _Content extends ConsumerWidget {
                     style: scriptureStyle.copyWith(fontSize: 21),
                   ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'تعلّمه بالشرح والدليل',
                   style: TextStyle(
                     color: AqimColors.dawn,
@@ -161,7 +161,7 @@ class _Reading extends StatelessWidget {
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 12),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const SignIcon(Sign.down, color: AqimColors.muted),
+      trailing: SignIcon(Sign.down, color: AqimColors.muted),
       children: [
         for (final quote in quotes)
           Padding(

@@ -69,6 +69,13 @@ class AdhanPlayer(private val context: Context, private val onFinished: () -> Un
         }
     }
 
+    /** How much of the adhan is still to be heard; 0 when none is playing. */
+    val leftMillis: Long
+        get() {
+            val current = player ?: return 0
+            return (current.duration - current.currentPosition).coerceAtLeast(1).toLong()
+        }
+
     fun setPaused(value: Boolean) {
         val current = player ?: return
         if (value == paused) return

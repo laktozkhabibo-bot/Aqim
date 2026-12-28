@@ -33,7 +33,7 @@ class ChatCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const SignIcon(Sign.chat, color: AqimColors.dawn),
+              SignIcon(Sign.chat, color: AqimColors.dawn),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
@@ -109,10 +109,7 @@ List<TextSpan> _called(Message message, List<Member> members) {
       ..add(
         TextSpan(
           text: match[0],
-          style: const TextStyle(
-            color: AqimColors.dawn,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AqimColors.dawn, fontWeight: FontWeight.w600),
         ),
       );
     from = match.end;
@@ -277,7 +274,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (message.number case final number?
                 when isMine || majlis.owner == me.id)
               ListTile(
-                leading: const SignIcon(Sign.trash, color: AqimColors.alert),
+                leading: SignIcon(Sign.trash, color: AqimColors.alert),
                 title: const Text('احذف عند الجميع'),
                 onTap: () {
                   Navigator.of(sheet).pop();
@@ -521,7 +518,7 @@ class _Bubble extends StatelessWidget {
                   if (namesWriter && !isMine)
                     Text(
                       message.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AqimColors.muted,
@@ -533,10 +530,7 @@ class _Bubble extends StatelessWidget {
                   ),
                   Text(
                     formatTime(message.at),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AqimColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AqimColors.muted),
                   ),
                 ],
               ),

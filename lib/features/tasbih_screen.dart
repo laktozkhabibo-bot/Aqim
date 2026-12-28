@@ -115,7 +115,7 @@ class TasbihScreen extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, index) => ChoiceChip(
                   label: Text(_phrases[index]),
-                  labelStyle: const TextStyle(
+                  labelStyle: TextStyle(
                     fontFamily: 'Amiri',
                     fontSize: 17,
                     color: AqimColors.paper,

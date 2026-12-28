@@ -140,7 +140,24 @@ enum Method {
   };
 }
 
-/// Everything the prayer times depend on.
+/// The colours of the whole app.
+enum AppTheme {
+  light('فاتح'),
+  dark('داكن'),
+  device('حسب الجهاز');
+
+  const AppTheme(this.label);
+  final String label;
+
+  /// Whether to draw in the dark colours on a device set to [device].
+  bool isDark(Brightness device) => switch (this) {
+    light => false,
+    dark => true,
+    AppTheme.device => device == Brightness.dark,
+  };
+}
+
+/// Everything the user chose in the settings.
 @immutable
 class Settings {
   const Settings({
@@ -162,6 +179,7 @@ class Settings {
     this.remindsWird = true,
     this.teachesName = true,
     this.nameMinute = 10 * 60,
+    this.theme = AppTheme.light,
   });
 
   factory Settings.fromJson(Map<String, dynamic> json) => Settings(
@@ -185,6 +203,7 @@ class Settings {
     remindsWird: json['remindsWird'] as bool? ?? true,
     teachesName: json['teachesName'] as bool? ?? true,
     nameMinute: json['nameMinute'] as int? ?? 10 * 60,
+    theme: AppTheme.values.asNameMap()[json['theme']] ?? AppTheme.light,
   );
 
   final Place? place;
@@ -233,6 +252,7 @@ class Settings {
 
   /// Minute of the day.
   final int nameMinute;
+  final AppTheme theme;
 
   Method get effectiveMethod =>
       method ?? Method.forCountry(place?.country ?? '');
@@ -256,6 +276,7 @@ class Settings {
     bool? remindsWird,
     bool? teachesName,
     int? nameMinute,
+    AppTheme? theme,
   }) => Settings(
     place: place ?? this.place,
     method: method == null ? this.method : method(),
@@ -275,6 +296,7 @@ class Settings {
     remindsWird: remindsWird ?? this.remindsWird,
     teachesName: teachesName ?? this.teachesName,
     nameMinute: nameMinute ?? this.nameMinute,
+    theme: theme ?? this.theme,
   );
 
   Map<String, dynamic> toJson() => {
@@ -296,5 +318,6 @@ class Settings {
     'remindsWird': remindsWird,
     'teachesName': teachesName,
     'nameMinute': nameMinute,
+    'theme': theme.name,
   };
 }

@@ -39,7 +39,7 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
           onTap: () => push(context, const PlaceScreen()),
           child: Row(
             children: [
-              const SignIcon(Sign.place, color: AqimColors.dawn),
+              SignIcon(Sign.place, color: AqimColors.dawn),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -56,7 +56,7 @@ class _TimesScreenState extends ConsumerState<TimesScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text('تغيير', style: TextStyle(color: AqimColors.dawn)),
+              Text('تغيير', style: TextStyle(color: AqimColors.dawn)),
             ],
           ),
         ),
@@ -154,7 +154,7 @@ class _TimeRow extends StatelessWidget {
     );
     return MergeSemantics(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AqimColors.line)),
         ),
         child: Padding(
@@ -163,7 +163,7 @@ class _TimeRow extends StatelessWidget {
             children: [
               Expanded(child: Text(label, style: style)),
               if (isNext)
-                const Padding(
+                Padding(
                   padding: EdgeInsetsDirectional.only(end: 14),
                   child: Text(
                     'التالية',

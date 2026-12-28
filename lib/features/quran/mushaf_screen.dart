@@ -190,14 +190,21 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   Widget build(BuildContext context) {
     final mushaf = ref.watch(mushafProvider);
     final reading = ref.watch(readingProvider);
-    final paper = reading.nightPaper ? Paper.night : Paper.day;
-    return Scaffold(
-      backgroundColor: paper.ground,
-      body: switch (mushaf) {
-        AsyncData(:final value) => _book(value, reading, paper),
-        AsyncError() => const Center(child: Text('تعذّر فتح المصحف.')),
-        _ => const SizedBox.expand(),
-      },
+    final paper = Paper.of(
+      isNight: reading.nightPaper,
+      isCream: reading.isCream,
+      isOrnate: reading.isOrnate,
+    );
+    return AnnotatedRegion(
+      value: barsOver(paper.ground),
+      child: Scaffold(
+        backgroundColor: paper.ground,
+        body: switch (mushaf) {
+          AsyncData(:final value) => _book(value, reading, paper),
+          AsyncError() => const Center(child: Text('تعذّر فتح المصحف.')),
+          _ => const SizedBox.expand(),
+        },
+      ),
     );
   }
 
@@ -444,10 +451,7 @@ class _ToolsState extends ConsumerState<_Tools> {
                       widget.reading.isDoneOn(today)
                           ? 'أتممت ورد اليوم: ${countPages(read)}'
                           : 'ورد اليوم: $read من ${widget.reading.target}',
-                      style: const TextStyle(
-                        color: AqimColors.muted,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AqimColors.muted, fontSize: 14),
                     ),
                   ],
                 ),

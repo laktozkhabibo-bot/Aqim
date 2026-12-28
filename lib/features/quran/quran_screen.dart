@@ -132,7 +132,7 @@ class _Continue extends ConsumerWidget {
       onTap: () => push(context, MushafScreen(page: page)),
       child: Row(
         children: [
-          const SignIcon(Sign.rehal, color: AqimColors.dawn, size: 30),
+          SignIcon(Sign.rehal, color: AqimColors.dawn, size: 30),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -193,7 +193,7 @@ class _WirdCard extends ConsumerWidget {
                 ),
                 Center(
                   child: done
-                      ? const SignIcon(Sign.check, color: AqimColors.dawn)
+                      ? SignIcon(Sign.check, color: AqimColors.dawn)
                       : MediaQuery.withNoTextScaling(
                           child: Text(
                             '$read',
@@ -229,7 +229,7 @@ class _WirdCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SignIcon(Sign.tune, color: AqimColors.muted),
+          SignIcon(Sign.tune, color: AqimColors.muted),
         ],
       ),
     );

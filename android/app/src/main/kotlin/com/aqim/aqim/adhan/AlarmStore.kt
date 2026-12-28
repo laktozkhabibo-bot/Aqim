@@ -37,6 +37,11 @@ class AlarmStore(context: Context) {
         get() = prefs.getInt("pageMinutes", 0)
         set(value) = prefs.edit().putInt("pageMinutes", value).apply()
 
+    /** The dark colours, for the pages drawn without Flutter. */
+    var isDark: Boolean
+        get() = prefs.getBoolean("dark", false)
+        set(value) = prefs.edit().putBoolean("dark", value).apply()
+
     var showsBar: Boolean
         get() = prefs.getBoolean("bar", true)
         set(value) = prefs.edit().putBoolean("bar", value).apply()
@@ -166,6 +171,17 @@ class AlarmStore(context: Context) {
     fun soundName(fajr: Boolean): String? =
         if (customSound(fajr).exists()) prefs.getString("soundName$fajr", null) else null
 
+    /** The app once offered other recordings; a phone that chose one gets the adhan of today. */
+    fun dropRetiredSounds() {
+        for (fajr in listOf(false, true)) {
+            if (soundName(fajr) in RETIRED) customSound(fajr).delete()
+        }
+    }
+
     fun saveSoundName(fajr: Boolean, name: String?) =
         prefs.edit().putString("soundName$fajr", name).apply()
+
+    private companion object {
+        val RETIRED = setOf("بسيم عظيمي", "من الحرم المكي", "عاقب عزيز", "أذان مسجّل")
+    }
 }

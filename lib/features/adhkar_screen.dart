@@ -190,7 +190,7 @@ class _DhikrGroupScreenState extends ConsumerState<DhikrGroupScreen> {
             for (final dhikr in section.items) _card(dhikr, index++, said),
           ],
           if (occasion.isCounted && finished == group.items.length)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 12),
               child: Text(
                 'أتممتها، تقبّل الله منك.',
@@ -247,7 +247,7 @@ class _DhikrCard extends StatelessWidget {
             child: AyahText(
               dhikr.text,
               style: scriptureStyle.copyWith(fontSize: 23, height: 2),
-              ayahStyle: const TextStyle(color: AqimColors.dawn),
+              ayahStyle: TextStyle(color: AqimColors.dawn),
             ),
           ),
           const SizedBox(height: 12),
@@ -263,7 +263,7 @@ class _DhikrCard extends StatelessWidget {
               IconButton(
                 tooltip: 'انسخ الذكر',
                 onPressed: () => unawaited(_copy(context)),
-                icon: const SignIcon(Sign.copy, color: AqimColors.muted),
+                icon: SignIcon(Sign.copy, color: AqimColors.muted),
               ),
             ],
           ),
@@ -299,11 +299,7 @@ class _NoteState extends State<_Note> {
       widget.text,
       maxLines: isLong && !_isOpen ? 2 : null,
       overflow: isLong && !_isOpen ? TextOverflow.ellipsis : null,
-      style: const TextStyle(
-        color: AqimColors.muted,
-        fontSize: 14,
-        height: 1.8,
-      ),
+      style: TextStyle(color: AqimColors.muted, fontSize: 14, height: 1.8),
     );
     if (!isLong) return text;
     return InkWell(
@@ -319,11 +315,7 @@ class _NoteState extends State<_Note> {
           ),
           Text(
             _isOpen ? 'أقل' : 'اقرأ الفضل والمصدر كاملًا',
-            style: const TextStyle(
-              color: AqimColors.dawn,
-              fontSize: 14,
-              height: 2.2,
-            ),
+            style: TextStyle(color: AqimColors.dawn, fontSize: 14, height: 2.2),
           ),
         ],
       ),
@@ -360,7 +352,7 @@ class _Count extends StatelessWidget {
               ),
               Center(
                 child: isDone
-                    ? const SignIcon(Sign.check, color: AqimColors.dawn)
+                    ? SignIcon(Sign.check, color: AqimColors.dawn)
                     : Text(
                         '${times - said}',
                         textScaler: TextScaler.noScaling,
