@@ -222,3 +222,4 @@ details p{padding-bottom:20px;color:#D3DCE0;max-width:62ch}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}
 }
+small a,p a{color:inherit;text-underline-offset:4px}

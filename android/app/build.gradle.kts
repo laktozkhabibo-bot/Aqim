@@ -56,6 +56,12 @@ android {
     }
 }
 
+// The release is built for phones, whose processors are ARM. Without this, plugins
+// leave a folder for x86_64 with no Flutter in it, and such a device would open nothing.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) {
+    it.packaging.jniLibs.excludes.add("lib/x86_64/**")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
