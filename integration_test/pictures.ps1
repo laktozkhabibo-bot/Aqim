@@ -4,7 +4,7 @@ $exe = Resolve-Path 'build/windows/x64/runner/Release/aqim.exe'
 $out = New-Item -ItemType Directory -Force 'build/pictures'
 $data = New-Item -ItemType Directory -Force "$env:APPDATA/Maysara Al-Issawi/Aqim"
 
-$settings = '{"place":{"name":"مكة المكرمة، السعودية","lat":21.42,"lon":39.83,"country":"SA","gps":false},"onboarded":true,"theme":"THEME"}'
+$settings = '{"place":{"name":"مكة المكرمة، السعودية","lat":21.42,"lon":39.83,"country":"SA","gps":false},"adjustments":[0,0,0,0,0],"onboarded":true,"theme":"THEME"}'
 
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @'
@@ -86,3 +86,4 @@ Picture 'adhan-near-its-end'
 Start-Sleep 30
 Picture 'adhan-over'
 Quit
+Set-Service w32time -StartupType Manual; Start-Service w32time; w32tm /resync /force | Out-Null

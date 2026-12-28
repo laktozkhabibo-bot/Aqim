@@ -4,7 +4,7 @@ $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Select-Object -Last 3 }
 $root = (Get-Location).Path
 $setup = "$env:RUNNER_TEMP\setup.exe"
-& $nsis /V2 /INPUTCHARSET UTF8 "/DAPP=$root\build\windows\x64\runner\Release" "/DOUT=$setup" /DVERSION=1.0.0 /DSIZE=1 `
+& $nsis /V2 /INPUTCHARSET UTF8 "/DFILES=$root\build\windows\x64\runner\Release\*" "/DOUT=$setup" /DVERSION=1.0.0 /DSIZE=1 `
   "/DICON=$root\windows\runner\resources\app_icon.ico" "$root\tool\installer.nsi"
 if ($LASTEXITCODE) { throw 'makensis failed' }
 

@@ -22,7 +22,7 @@ for file in assets/audio/adhan.ogg assets/recitation/114.ogg assets/quran/fonts;
 done
 rm -f "$out/Aqim-$version-windows.zip"
 (cd "$app/.." && zip -qr -1 "$out/Aqim-$version-windows.zip" Aqim)
-makensis -V2 -DAPP="$app" -DOUT="$out/Aqim-$version-setup.exe" -DVERSION="$version" \
+makensis -V2 -DFILES="$app/*" -DOUT="$out/Aqim-$version-setup.exe" -DVERSION="$version" \
   -DICON="$root/windows/runner/resources/app_icon.ico" \
   -DSIZE="$(du -sk "$app" | cut -f1)" "$root/tool/installer.nsi"
 ls -l "$out"/Aqim-"$version"-*

@@ -50,7 +50,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project, is_hidden);
   Win32Window::Point origin(60, 40);
-  Win32Window::Size size(1180, 800);
+  // No larger than the screen leaves room for.
+  RECT work;
+  ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+  const double scale = ::GetDpiForSystem() / 96.0;
+  const auto fitting = [scale](unsigned int wanted, LONG room, unsigned int at) {
+    return std::min(wanted, static_cast<unsigned int>(room / scale) - 2 * at);
+  };
+  Win32Window::Size size(fitting(1180, work.right - work.left, origin.x),
+                         fitting(800, work.bottom - work.top, origin.y));
   if (!window.Create(kTitle, origin, size)) {
     return EXIT_FAILURE;
   }

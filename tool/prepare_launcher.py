@@ -42,4 +42,5 @@ for name, scale in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 
 windows = ROOT / 'windows/runner/resources'
 if windows.exists():
     sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    tile(256).save(windows / 'app_icon.ico', sizes=[(s, s) for s in sizes], append_images=[tile(s) for s in sizes[:-1]])
+    tile(256).save(windows / 'app_icon.ico', sizes=[(s, s) for s in sizes], append_images=[tile(s) for s in sizes[:-1]],
+                   bitmap_format='bmp')
