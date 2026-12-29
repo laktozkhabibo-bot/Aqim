@@ -24,7 +24,7 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   const LAMP = [1, 0.8, 0, 0, 0.85, 1];
   const spot = (list, p) => [between(list.map((m) => m[0]), p), between(list.map((m) => m[1]), p)];
 
-  const scene = Scene($('sky'), Math.min(innerWidth, innerHeight) * devicePixelRatio < 1300 && Math.min(innerWidth, innerHeight) < 860);
+  const scene = Scene($('sky'), Math.min(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) < 1300 && Math.min(innerWidth, innerHeight) < 860);
   let tops = [], shown = -1, step = 0, pointer = [0, 0], sway = [0, 0], view = [0, 0, 1, 1], stick = 0;
   let born = 0, visible = true, queued = false, lit = 0, wish = null, height = 1;
 
@@ -36,12 +36,26 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   const arrive = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); arrive.unobserve(e.target); } }), { threshold: 0.3 });
   says.forEach((s) => arrive.observe(s));
 
-  let eased = -1, before = 0;
-  const pill = () => { const a = hours[Math.max(0, shown - 1)]; $('pill').style.cssText = `width:${a.offsetWidth}px;left:${a.offsetLeft}px;opacity:${shown > 0 ? 1 : 0}`; };
+  // On a phone the words stay in their place under the sill, and one hour's
+  // give way to the next's where they are.
+  const words = Object.assign(document.createElement('div'), { className: 'words' });
+  function seat() {
+    if (narrow.matches === words.isConnected) return;
+    if (narrow.matches) { stage.append(words); words.append(...says); }
+    else { says.forEach((el, i) => steps[i].append(el)); words.remove(); }
+  }
+  words.addEventListener('focusin', (e) => {
+    const i = says.findIndex((el) => el.contains(e.target));
+    if (i !== shown) steps[i].scrollIntoView();
+  });
+
+  let eased = -1, before = 0, drawn = 0, end = 0, spots = [];
+  const pill = () => { const [w, x] = spots[Math.max(0, shown - 1)]; $('pill').style.cssText = `width:${w}px;left:${x}px;opacity:${shown > 0 ? 1 : 0}`; };
   const put = (el, [a, b, c, d]) => { el.style.cssText = `left:${view[0] + a * view[2]}px;top:${view[1] + b * view[3]}px;width:${(c - a) * view[2]}px;height:${(d - b) * view[3]}px`; };
 
   /** Where the picture lies: the whole arch and its sill always in sight. */
   function measure() {
+    seat();
     const w = stage.clientWidth, h = height = stage.clientHeight; let s, x, y;
     if (narrow.matches) {
       const foot = 1.20 + 0.097;
@@ -57,8 +71,11 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
     put(phone, place.screen); put($('lantern'), place.lantern); put($('hang'), [place.lamp[0] - 0.036, 0, place.lamp[0] + 0.036, place.lamp[1] + 0.115]);
     put($('petals'), [0.03, 0.18, 0.2, place.sill]);
     // On a phone the words wait under the sill, or higher when they are long.
-    says.forEach((el) => { const top = narrow.matches ? Math.min(stick - 14, h - $('hours').offsetHeight - el.offsetHeight) : 0; el.style.setProperty('--stick', `${top}px`); el.at = top; });
-    pill(); tops = steps.map((s) => s.offsetTop);
+    const room = h - $('hours').offsetHeight, tall = says.map((el) => el.offsetHeight);
+    tops = steps.map((s) => s.offsetTop); end = stage.parentElement.offsetHeight - 90;
+    spots = hours.map((a) => [a.offsetWidth, a.offsetLeft]);
+    says.forEach((el, i) => el.style.setProperty('--stick', `${narrow.matches ? Math.min(stick - 14, room - tall[i]) : 0}px`));
+    pill();
   }
 
   /** How far through the day the page is: 0 at the top, 5 at isha. */
@@ -73,6 +90,7 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   function show(i) {
     if (i === shown) return;
     shown = i; wish = null;
+    says.forEach((s, n) => s.classList.toggle('here', n === i));
     shots.forEach((s, n) => { s.classList.toggle('on', n === i); s.classList.toggle('past', n < i); });
     hours.forEach((a, n) => {
       a.classList.toggle('on', n === i - 1);
@@ -80,7 +98,7 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
     });
     if (!scene) stage.style.backgroundImage = `url(/hadi/still-${HOURS[i]}.jpg)`;
     pill(); act(); light();
-    phone.classList.remove('sweep'); void phone.offsetWidth; phone.classList.add('sweep');
+    phone.classList.remove('sweep'); requestAnimationFrame(() => requestAnimationFrame(() => phone.classList.add('sweep')));
   }
 
   // Touch a lamp and it is lit, or put out.
@@ -88,15 +106,28 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   function light() { for (const b of [$('lantern'), $('hang')]) b.setAttribute('aria-pressed', burning() > 0); }
   for (const b of [$('lantern'), $('hang')]) b.addEventListener('click', () => { wish = burning() > 0 ? 0 : 1; light(); ask(); });
 
+  // A device that cannot keep up is given fewer dots to draw, a step at a time,
+  // for as long as that helps it.
+  const pace = { sum: 0, count: 0, last: 0, done: !scene };
+  function keepUp(gap) {
+    if (pace.done || !scene.ready || gap <= 0 || gap > 250) return;
+    pace.sum += gap;
+    if (++pace.count < 40) return;
+    const mean = pace.sum / pace.count; pace.sum = pace.count = 0;
+    if (pace.last && mean > pace.last * 0.92) { scene.fine = pace.from; pace.done = true; return; }
+    if (mean < 21 || scene.fine <= 1) { pace.last = 0; return; }
+    pace.last = mean; pace.from = scene.fine; scene.fine = Math.max(1, scene.fine * 0.75);
+  }
+
   function frame(now) {
     queued = false;
     // The sky never jumps, however fast the page is moved.
+    keepUp(before && now - before);
     const to = progress(), dt = before ? Math.min(0.06, (now - before) / 1000) : 0; before = now;
     if (eased < 0 || calm.matches) eased = to;
-    eased += (to - eased) * (1 - Math.exp(-dt * 3.4));
+    eased += (to - eased) * (1 - Math.exp(-dt * (narrow.matches ? 7 : 3.4)));
     const p = (step = eased);
     show(Math.round(p));
-    if (narrow.matches) says.forEach((el) => { const top = el.getBoundingClientRect().top; if (top < height && top > -height * 2) el.style.opacity = clamp((top - el.at + 130) / 110); });
     if (scene?.ready) born ||= now;
     const since = born ? now - born : 0;
     const intro = calm.matches ? 1 : smooth(clamp(since / 1300));
@@ -104,7 +135,9 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
     const want = since < 900 && !calm.matches ? 0 : wish ?? between(LAMP, p);
     lit = calm.matches ? want : lit + (want - lit) * (1 - Math.exp(-dt * 2.6));
     sway = sway.map((v, i) => v + (pointer[i] - v) * 0.05);
-    if (scene && visible) scene.draw({
+    // At rest only the air moves: half the frames are enough for it on a phone.
+    const rests = narrow.matches && since > 2500 && Math.abs(to - p) < 0.002 && Math.abs(want - lit) < 0.01;
+    if (scene && visible && !(rests && now - drawn < 30)) drawn = now, scene.draw({
       p, light: between(LIGHT, p), sun: spot(SUN, p), moon: spot(MOON, p), view, lit, intro, calm: calm.matches,
       time: calm.matches ? 40 : 40 + (now % 3.6e6) / 1000, shift: [sway[0] * 0.012, -sway[1] * 0.006],
     });
@@ -113,10 +146,12 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
   const ask = () => { if (!queued) queued = requestAnimationFrame(frame) > 0; };
 
   addEventListener('scroll', () => {
-    document.querySelector('header').classList.toggle('solid', scrollY > stage.parentElement.offsetHeight - 90);
+    document.querySelector('header').classList.toggle('solid', scrollY > end);
     ask();
   }, { passive: true });
-  addEventListener('resize', () => { measure(); ask(); });
+  // A phone's address bar coming and going changes nothing here.
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === wide && stage.clientHeight === height) return; wide = innerWidth; measure(); ask(); });
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') pointer = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1];
   }, { passive: true });
@@ -187,24 +222,37 @@ import { Scene, HOURS, LEFT, TOP, UW, UH, place } from './window.js';
 
   // The screens lie one on another, and are dealt out when you reach them.
   const cards = [...$('rail').children];
-  if (!calm.matches && 'IntersectionObserver' in window) {
+  const rail = $('rail');
+  // Under a finger they are ready to be swept at once.
+  if (!calm.matches && matchMedia('(hover:hover) and (pointer:fine) and (min-width:861px)').matches) {
     const seat = $('rail').getBoundingClientRect(), mid = seat.left + seat.width / 2;
     cards.forEach((c, i) => { const r = c.getBoundingClientRect(); c.style.setProperty('--dx', `${mid - r.left - r.width / 2}px`); c.style.setProperty('--tilt', `${(i % 2 ? 1 : -1) * (3 + i)}deg`); c.style.setProperty('--i', i); });
-    $('rail').classList.add('deck');
-    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { $('rail').classList.add('dealt'); setTimeout(() => $('rail').classList.remove('deck', 'dealt'), 2600); o.disconnect(); } }, { threshold: 0.35 }).observe($('rail'));
+    rail.classList.add('deck');
+    const settle = () => rail.classList.remove('deck', 'dealt');
+    for (const sign of ['wheel', 'pointerdown', 'keydown']) rail.parentElement.addEventListener(sign, settle, { once: true, passive: true });
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { rail.classList.add('dealt'); setTimeout(settle, 2000); o.disconnect(); } }, { threshold: 0.35 }).observe($('rail'));
   }
   const near = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); near.unobserve(e.target); } }), { threshold: 0.45 });
   for (const el of [...document.querySelectorAll('.way li'), $('last')]) near.observe(el);
 
   // The row of screens. In a right-to-left page, "next" is to the left.
-  const rail = $('rail');
-  const slide = (way) => rail.scrollBy({
-    left: -way * (rail.firstElementChild.offsetWidth + 30), behavior: calm.matches ? 'auto' : 'smooth',
-  });
-  $('next').addEventListener('click', () => slide(1));
-  $('prev').addEventListener('click', () => slide(-1));
+  // Presses add up: each goes on from where the last one is heading.
+  let goal = null, resting;
+  const slide = (way, many) => {
+    const pitch = cards[0].offsetLeft - cards[1].offsetLeft, last = (rail.scrollWidth - rail.clientWidth) / pitch;
+    const from = goal ?? Math.round(-rail.scrollLeft / pitch);
+    goal = clamp(from + way * (many ? Math.max(1, Math.floor(rail.clientWidth / pitch) - 1) : 1), 0, Math.ceil(last));
+    clearTimeout(resting);
+    rail.scrollTo({ left: -goal * pitch, behavior: calm.matches ? 'auto' : 'smooth' });
+  };
+  rail.addEventListener('scroll', () => { clearTimeout(resting); resting = setTimeout(() => { goal = null; }, 160); }, { passive: true });
+  rail.addEventListener('pointerdown', () => { goal = null; }, { passive: true });
+  $('next').addEventListener('click', () => slide(1, true));
+  $('prev').addEventListener('click', () => slide(-1, true));
   rail.addEventListener('keydown', (e) => {
     const way = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
     if (way) { e.preventDefault(); slide(way); }
   });
+  // Their pictures are fetched a little before they are reached.
+  new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); for (const c of cards) { const i = c.firstElementChild; i.loading = 'eager'; i.decode?.().catch(() => {}); } }, { rootMargin: '900px' }).observe(rail);
 }

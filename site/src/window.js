@@ -83,14 +83,14 @@ void main(){
   vec2 wind=vec2(sin(time*.8+q.y*5.+q.x*3.)+.6*sin(time*1.7+q.x*9.),.5*sin(time*1.1+q.x*6.));
   w+=wind*airy*mix(.0016,.0060,smoothstep(.62,.95,q.x));
   vec2 v=clamp(vec2((w.x+${f(LEFT)})/${f(UW)},(${f(TOP)}-w.y)/${f(UH)}),0.,1.);
-  vec4 room=mix(texture2D(roomA,v),texture2D(roomB,v),fade);
+  vec4 room=fade>0.?mix(texture2D(roomA,v),texture2D(roomB,v),fade):texture2D(roomA,v);
   vec3 c=room.rgb;
   if(room.a<.996){
     vec2 far=q+shift;
     vec3 s=heaven(q+shift*1.5);
     vec2 g=vec2((far.x+${f(LEFT)})/${f(UW)},(${f(TOP)}-far.y)/${f(UH)}); g.x+=calm*.0007*(sin(time*1.1+g.y*60.)+sin(time*.7+g.x*70.))*smoothstep(.25,.6,far.y);
     g=(g-vec2(${f(place.garden[0])},${f(place.garden[1])}))/vec2(${f(place.garden[2] - place.garden[0])},${f(place.garden[3] - place.garden[1])});
-    vec4 e=mix(texture2D(gardenA,g),texture2D(gardenB,g),fade); s=s*(1.-e.a)+e.rgb;
+    vec4 e=fade>0.?mix(texture2D(gardenA,g),texture2D(gardenB,g),fade):texture2D(gardenA,g); s=s*(1.-e.a)+e.rgb;
     c=c+s*(1.-room.a);
   }
   // Steam above the tea
@@ -125,7 +125,22 @@ export function Scene(canvas, small) {
   ['roomA', 'roomB', 'gardenA', 'gardenB', 'lamp', 'clouds'].forEach((n, i) => gl.uniform1i(at(n), i));
 
   const pictures = {};
-  const load = (name, repeat) => pictures[name] ??= new Promise((done) => {
+  // Unpacked away from the page, so that a picture arriving never stops a scroll.
+  const unpack = async (url) => {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+    bitmap.close();
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  };
+  const load = (name, repeat) => pictures[name] ??= repeat ? draw(name, repeat) : unpack(`/hadi/${name}${small ? '-m' : ''}.webp`)
+    .then((tex) => { pictures[name].tex = tex; scene.onload?.(); }, () => (pictures[name] = draw(name, repeat)));
+  const draw = (name, repeat) => new Promise((done) => {
     const image = new Image();
     image.decoding = 'async';
     image.onerror = () => { delete pictures[name]; done(); };
@@ -155,8 +170,10 @@ export function Scene(canvas, small) {
       for (const h of HOURS) await hour(h);
     },
     ready: false,
+    /** Dots drawn for one of the page's; the pictures hold no more than this on a phone. */
+    fine: Math.min(devicePixelRatio, small ? 1.5 : 1.75),
     draw({ p, light, sun, moon, view, time, shift, lit, intro, calm }) {
-      const ratio = Math.min(devicePixelRatio, small ? 2 : 1.75), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+      const ratio = scene.fine, w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
       if (!w || !h || !scene.ready) return;
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
