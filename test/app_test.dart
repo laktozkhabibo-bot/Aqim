@@ -538,15 +538,16 @@ void main() {
     });
   }
 
-  for (final (screen, size, perView) in [
-    ('phone', const Size(390, 844), 1),
-    ('computer', const Size(1366, 768), 2),
+  for (final (screen, size, ratio, perView) in [
+    ('phone', const Size(1080, 2340), 2.625, 1),
+    ('computer', const Size(1366, 768), 1.0, 2),
+    ('computer enlarged to 125%', const Size(1536, 864), 1.25, 2),
   ]) {
     testWidgets('pages turn without a tremble on a $screen', (tester) async {
-      await _pump(tester, FakeSystem(), size: size);
+      await _pump(tester, FakeSystem(), size: size / ratio);
       tester.view
         ..physicalSize = size
-        ..devicePixelRatio = 1;
+        ..devicePixelRatio = ratio;
       await openMushaf(tester, page: 51);
       await _decodePhotos(tester);
       final pages = StillPages();
@@ -571,7 +572,7 @@ void main() {
           var compared = 0;
           var changed = 0;
           for (var y = 100; y < 600; y++) {
-            for (var x = left; x < left + row ~/ perView - 28; x++) {
+            for (var x = left; x < left + row ~/ perView - 28 * ratio; x++) {
               if (x + by < 0 || x + by >= row) continue;
               compared++;
               if (still[y * row + x] != moving[y * row + x + by]) changed++;

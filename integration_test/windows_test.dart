@@ -48,7 +48,10 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 5));
+    // Opened, and the pages around it printed.
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     final size = tester.view.physicalSize / tester.view.devicePixelRatio;
     final perView = size.width > size.height * 1.15 ? 2 : 1;
     final pages = StillPages();
