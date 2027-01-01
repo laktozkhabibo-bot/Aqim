@@ -11,6 +11,7 @@ import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:aqim/features/home_screen.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
+import 'package:aqim/features/majlis/manners.dart';
 import 'package:aqim/features/quran/mushaf_screen.dart';
 import 'package:aqim/features/quran/wird_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,13 +149,15 @@ class _MemberRow extends StatelessWidget {
   final Mushaf mushaf;
   final VoidCallback? onTap;
 
-  String get _wird => member.target == null
+  String get _wird => member.isBlocked
+      ? 'محجوب عنك'
+      : member.target == null
       ? 'ورده مخفي'
       : describeWird(member.target!, member.surah, mushaf);
 
   String? get _today {
     final target = member.target;
-    if (target == null) return null;
+    if (target == null || member.isBlocked) return null;
     final page = member.readingPage;
     if (page != null && !isMe) {
       return 'في المصحف الآن: ${mushaf.surahsOn(page)}، صفحة $page';
@@ -278,42 +281,76 @@ class _MemberSheet extends ConsumerWidget {
             ),
             if (member.target != null)
               Muted('مجموع القراءة في الجلسة: ${countPages(member.total)}.'),
-            const SizedBox(height: 10),
-            const Muted('اختر كلمة، ويراها الجميع:'),
-            const SizedBox(height: 8),
+            if (!member.isBlocked) ...[
+              const SizedBox(height: 10),
+              const Muted('اختر كلمة، ويراها الجميع:'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (index, phrase) in cheerPhrases.indexed)
+                    ActionChip(
+                      label: Text(phrase),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        unawaited(
+                          report(
+                            context,
+                            notifier.cheer(code, member.id, index),
+                            done: 'وصلت كلمتك إلى ${member.name}.',
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 4,
               children: [
-                for (final (index, phrase) in cheerPhrases.indexed)
-                  ActionChip(
-                    label: Text(phrase),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      unawaited(
-                        report(
-                          context,
-                          notifier.cheer(code, member.id, index),
-                          done: 'وصلت كلمتك إلى ${member.name}.',
-                        ),
-                      );
-                    },
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    unawaited(
+                      report(
+                        context,
+                        notifier.block(code, member.id, on: !member.isBlocked),
+                        done: member.isBlocked
+                            ? 'أُلغي حجب ${member.name}.'
+                            : 'حُجب ${member.name} عنك.',
+                      ),
+                    );
+                  },
+                  child: Text(
+                    member.isBlocked ? 'ألغِ الحجب' : 'احجب العضو عني',
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final navigator = Navigator.of(context)..pop();
+                    unawaited(
+                      showReportSheet(
+                        navigator.context,
+                        code: code,
+                        memberId: member.id,
+                        name: member.name,
+                      ),
+                    );
+                  },
+                  child: const Text('أبلغ عن العضو'),
+                ),
+                if (canRemove)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AqimColors.alert,
+                    ),
+                    onPressed: () => unawaited(_confirmRemoval(context, ref)),
+                    child: const Text('إخراج من الجلسة'),
                   ),
               ],
             ),
-            if (canRemove) ...[
-              const SizedBox(height: 16),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AqimColors.alert,
-                  ),
-                  onPressed: () => unawaited(_confirmRemoval(context, ref)),
-                  child: const Text('إخراج من الجلسة'),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -322,14 +359,34 @@ class _MemberSheet extends ConsumerWidget {
 
   Future<void> _confirmRemoval(BuildContext context, WidgetRef ref) async {
     final notifier = ref.read(majalisProvider.notifier);
-    final sure = await confirm(
-      context,
-      title: 'إخراج ${member.name}؟',
-      text: 'تُمحى هذه القراءة من سجل الجلسة، والعودة ممكنة بالرمز.',
-      action: 'إخراج',
+    final bar = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: AqimColors.deep,
+        title: Text('إخراج ${member.name}؟'),
+        content: const Text(
+          'تُمحى القراءة والرسائل من الجلسة. والمنع يوقف العودة من الجهاز '
+          'نفسه ولو بالرمز.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('إخراج'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AqimColors.alert),
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('إخراج ومنع العودة'),
+          ),
+        ],
+      ),
     );
-    if (!sure || !context.mounted) return;
+    if (bar == null || !context.mounted) return;
     Navigator.of(context).pop();
-    await report(context, notifier.removeMember(code, member.id));
+    await report(context, notifier.removeMember(code, member.id, bar: bar));
   }
 }

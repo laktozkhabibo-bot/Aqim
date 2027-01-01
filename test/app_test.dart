@@ -35,6 +35,7 @@ import 'package:aqim/features/quran/quran_search.dart';
 import 'package:aqim/features/quran/reciters_screen.dart';
 import 'package:aqim/features/names/name_page.dart';
 import 'package:aqim/features/names/names_screen.dart';
+import 'package:aqim/features/privacy_screen.dart';
 import 'package:aqim/features/settings_screen.dart';
 import 'package:aqim/features/tasbih_screen.dart';
 import 'package:flutter/rendering.dart';
@@ -276,6 +277,9 @@ const cairo = Place(
   country: 'EG',
 );
 
+/// What the app asked of the session server: the action, and its body.
+final _sent = <(String, String)>[];
+
 Future<void> _pump(
   WidgetTester tester,
   AqimSystem system, {
@@ -330,10 +334,13 @@ Future<void> _pump(
         ),
         majlisApiProvider.overrideWithValue(
           MajlisApi(
-            MockClient(
-              (_) async =>
-                  http.Response.bytes(utf8.encode(jsonEncode(_session)), 200),
-            ),
+            MockClient((request) async {
+              _sent.add((request.url.pathSegments.last, request.body));
+              return http.Response.bytes(
+                utf8.encode(jsonEncode(_session)),
+                200,
+              );
+            }),
           ),
         ),
       ],
@@ -700,6 +707,84 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('manners come before words; a member is reported or barred', (
+    tester,
+  ) async {
+    await _pump(tester, FakeSystem());
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    List<String> sent(String action) => [
+      for (final (path, body) in _sent)
+        if (path == action) body,
+    ];
+    _sent.clear();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ChatScreen(code: 'ABCDEFGH'),
+        ),
+      ),
+    );
+    await settle();
+    await tester.enterText(find.byType(TextField), 'السلام عليكم');
+    await tester.tap(find.byTooltip('أرسل'));
+    await settle();
+    expect(find.text('آداب الجلسات'), findsOneWidget);
+    await _shoot(tester, 'manners');
+    await tester.tapAt(const Offset(190, 20));
+    await settle();
+    expect(sent('say'), isEmpty);
+    await tester.tap(find.byTooltip('أرسل'));
+    await settle();
+    await tester.tap(find.text('أوافق'));
+    await settle();
+    expect(sent('say'), hasLength(1));
+
+    await tester.tap(find.textContaining('أتممته والحمد لله'));
+    await settle();
+    await _shoot(tester, 'message');
+    await tester.tap(find.text('أبلغ عن الرسالة'));
+    await settle();
+    await tester.tap(find.text('كلام فاحش'));
+    await tester.pump();
+    await _shoot(tester, 'report');
+    await tester.tap(find.text('أرسل البلاغ'));
+    await settle();
+    expect(sent('report').single, contains('"n":2,"reason":1'));
+    expect(sent('block').single, contains('"on":true'));
+    expect(find.textContaining('وصل بلاغك'), findsOneWidget);
+
+    navigator.pop();
+    await settle();
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MajlisScreen(code: 'ABCDEFGH'),
+        ),
+      ),
+    );
+    await settle();
+    await tester.scrollUntilVisible(find.text('يوسف'), 200);
+    await tester.tap(find.text('يوسف'));
+    await settle();
+    await _shoot(tester, 'member-owner');
+    await tester.tap(find.text('إخراج من الجلسة'));
+    await settle();
+    await _shoot(tester, 'bar');
+    await tester.tap(find.text('إخراج ومنع العودة'));
+    await settle();
+    expect(sent('remove').single, contains('"bar":true'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a learned Name gives its place on the home page to the next', (
     tester,
   ) async {
@@ -1035,6 +1120,7 @@ void main() {
     'majlis': () => const MajlisScreen(code: 'ABCDEFGH'),
     'create': () => const MajlisForm.create(),
     'join': () => const MajlisForm.join(),
+    'privacy': () => const PrivacyScreen(),
   };
   for (final device in devices.entries) {
     for (final scale in [1.0, 1.6]) {

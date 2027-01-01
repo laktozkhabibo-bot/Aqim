@@ -1,5 +1,6 @@
 // Run: NODE_PATH with miniflare 4 installed, then `node --test server/test`.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
 
@@ -10,9 +11,14 @@ const options = (limit) => ({
   scriptPath: new URL('../src/index.js', import.meta.url).pathname,
   compatibilityDate: '2026-06-01',
   durableObjects: { ROOMS: { className: 'Room', useSQLite: true } },
+  d1Databases: ['REPORTS'],
   ratelimits: { DOOR: { namespace_id: '1001', simple: { limit, period: 60 } } },
 });
-before(() => { mf = new Miniflare(options(1000)); });
+before(async () => {
+  mf = new Miniflare(options(1000));
+  const schema = readFileSync(new URL('../reports.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '').replace(/\s+/g, ' ');
+  await (await mf.getD1Database('REPORTS')).exec(schema);
+});
 after(() => mf.dispose());
 
 const day = new Date().toISOString().slice(0, 10);
@@ -175,6 +181,91 @@ test('a flood of messages is refused', async () => {
   const answers = [];
   for (let i = 0; i < 13; i++) answers.push((await call('POST', `/${a.code}/say`, { text: `${i}` }, a)).status);
   assert.deepEqual(answers, [...Array(12).fill(200), 429]);
+});
+
+const phone = (letter) => ({ phone: letter.repeat(32) });
+
+test('a barred phone cannot return with the code; one only removed can', async () => {
+  const a = await open();
+  const b = await join(a.code, 'زائر', phone('b'));
+  const c = await join(a.code, 'صديق', phone('c'));
+  assert.equal((await call('POST', `/${a.code}/remove`, { id: c.id, bar: true }, b)).status, 403);
+  await call('POST', `/${a.code}/remove`, { id: b.id, bar: true }, a);
+  await call('POST', `/${a.code}/remove`, { id: c.id }, a);
+  const again = await join(a.code, 'اسم آخر', phone('b'));
+  assert.deepEqual([again.status, again.error], [403, 'barred']);
+  const back = await join(a.code, 'صديق', phone('c'));
+  assert.equal(back.status, 200);
+  assert.ok(!JSON.stringify(back).includes('barred') && !JSON.stringify(back).includes('phone'));
+});
+
+test('a phone that joined before phones were numbered is known once it writes', async () => {
+  const a = await open();
+  const b = await join(a.code, 'قديم');
+  await call('POST', `/${a.code}/say`, { text: 'السلام عليكم', ...phone('d') }, b);
+  await call('POST', `/${a.code}/remove`, { id: b.id, bar: true }, a);
+  assert.equal((await join(a.code, 'قديم', phone('d'))).status, 403);
+});
+
+test('a blocked member is silent for the one who blocked, and stays so after returning', async () => {
+  const a = await open();
+  const b = await join(a.code, 'مزعج', phone('e'));
+  const c = await join(a.code, 'ثالث');
+  await call('POST', `/${a.code}/say`, { text: 'كلام' }, b);
+  await call('POST', `/${a.code}/cheer`, { to: c.id, phrase: 1 }, b);
+  let seen = await call('POST', `/${a.code}/block`, { id: b.id }, c);
+  assert.equal(seen.chat.length, 0);
+  assert.ok(!seen.events.some((e) => e.by === b.id));
+  assert.equal(mine(seen, b).blocked, true);
+  assert.equal((await call('GET', `/${a.code}`, undefined, a)).chat.length, 1);
+  assert.equal(mine(await call('GET', `/${a.code}`, undefined, b), c).blocked, undefined);
+  await call('DELETE', `/${a.code}/me`, undefined, b);
+  const back = await join(a.code, 'اسم جديد', phone('e'));
+  await call('POST', `/${a.code}/say`, { text: 'عدت' }, back);
+  assert.equal((await call('GET', `/${a.code}`, undefined, c)).chat.length, 0);
+  seen = await call('POST', `/${a.code}/block`, { id: back.id, on: false }, c);
+  assert.equal(seen.chat.length, 1);
+  assert.equal((await call('POST', `/${a.code}/block`, { id: c.id }, c)).status, 404);
+});
+
+test('a report keeps the words, and the decision on it is carried out', async () => {
+  const a = await open();
+  const b = await join(a.code, 'مسيء', phone('f'));
+  await call('POST', `/${a.code}/say`, { text: 'كلام سيئ' }, b);
+  const said = await call('POST', `/${a.code}/say`, { text: 'وأسوأ منه' }, b);
+  const send = (body, who = a) => call('POST', `/${a.code}/report`, body, who);
+  assert.equal((await send({ n: said.chat[0].n, reason: 1 })).status, 200);
+  assert.equal((await send({ id: b.id, reason: 0 })).status, 200);
+  assert.equal((await send({ n: 999, reason: 1 })).status, 404);
+  assert.equal((await send({ id: b.id, reason: 9 })).status, 400);
+  assert.equal((await send({ id: b.id, reason: 1 }, b)).status, 404);
+  const db = await mf.getD1Database('REPORTS');
+  const rows = async () => (await db.prepare('SELECT * FROM reports WHERE code = ? ORDER BY id').bind(a.code).all()).results;
+  const [first, second] = await rows();
+  assert.deepEqual([first.text, first.name, first.reason, second.text], ['كلام سيئ', 'مسيء', 1, null]);
+  const act = async (id, action) => {
+    await db.prepare('UPDATE reports SET action = ? WHERE id = ?').bind(action, id).run();
+    await (await mf.getWorker()).scheduled({ cron: '*/10 * * * *' });
+  };
+  await act(first.id, 'delete');
+  let seen = await call('GET', `/${a.code}`, undefined, a);
+  assert.deepEqual([seen.chat.length, seen.members.length], [1, 2]);
+  assert.ok((await rows())[0].done_at);
+  await act(second.id, 'remove');
+  seen = await call('GET', `/${a.code}`, undefined, a);
+  assert.deepEqual([seen.chat.length, seen.members.length], [0, 1]);
+  assert.equal((await join(a.code, 'مسيء', phone('f'))).status, 403);
+  await db.prepare("INSERT INTO reports (at, code, session, reporter, member, name, reason) VALUES ('2020-01-01', ?, 'x', 'x', 'x', 'x', 0)").bind(a.code).run();
+  await act(first.id, 'close');
+  assert.equal((await rows()).length, 2);
+});
+
+test('reports have a pace', async () => {
+  const a = await open();
+  const b = await join(a.code, 'عضو');
+  const answers = [];
+  for (let i = 0; i < 7; i++) answers.push((await call('POST', `/${a.code}/report`, { id: b.id, reason: 0 }, a)).status);
+  assert.deepEqual(answers, [200, 200, 200, 200, 200, 200, 429]);
 });
 
 test('knocking too often is refused', async () => {

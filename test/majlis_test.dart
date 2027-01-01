@@ -226,4 +226,37 @@ void main() {
     expect(await notifier().leave('ABCDEFGH'), MajlisProblem.offline);
     expect(container.read(majalisProvider).seats, hasLength(1));
   });
+
+  test(
+    'this phone keeps one number, and sends it with what it writes',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      String? phone() => ProviderContainer.test(
+        overrides: [preferencesProvider.overrideWithValue(preferences)],
+      ).read(majlisApiProvider).phone;
+      final first = phone();
+      expect(first, matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect(phone(), first);
+
+      final api = MajlisApi(MockClient(server.answer), first);
+      await api.call('POST', '/ABCDEFGH/say', 'me.secret', {'text': 'x'});
+      expect(server.requests.single.$3, {'text': 'x', 'phone': first});
+    },
+  );
+
+  test('blocking, reporting and barring reach the server', () async {
+    await join();
+    server.requests.clear();
+    expect(await notifier().block('ABCDEFGH', 'x', on: true), isNull);
+    expect(await notifier().reportMember('ABCDEFGH', 'x', 2), isNull);
+    await notifier().reportMember('ABCDEFGH', 'x', 0, message: 4);
+    await notifier().removeMember('ABCDEFGH', 'x', bar: true);
+    expect(server.requests.map((r) => (r.$2, r.$3.toString())), [
+      ('/ABCDEFGH/block', '{id: x, on: true}'),
+      ('/ABCDEFGH/report', '{id: x, reason: 2}'),
+      ('/ABCDEFGH/report', '{id: x, n: 4, reason: 0}'),
+      ('/ABCDEFGH/remove', '{id: x, bar: true}'),
+    ]);
+  });
 }

@@ -7,6 +7,7 @@ import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -42,11 +43,19 @@ class Permissions(private val activity: Activity) {
             "fullScreen" -> if (Build.VERSION.SDK_INT >= 34) {
                 open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app))
             }
-            "battery" -> open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
+            // The store's build may not ask directly, so it opens the system's list instead.
+            "battery" -> if (holds(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)) {
+                open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
+            } else {
+                open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
             "dnd" -> open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             else -> open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
         }
     }
+
+    private fun holds(permission: String) =
+        activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     private fun requestNotifications() {
         val canAsk = Build.VERSION.SDK_INT >= 33 && !askedNotifications

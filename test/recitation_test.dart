@@ -188,9 +188,15 @@ void main() {
     keep(other.id, 1);
     keep(other.id, 114);
     container.listen(downloadsProvider, (_, _) {});
-    await pumpEventQueue();
     final downloads = container.read(downloadsProvider.notifier);
     Shelf? shelf() => container.read(downloadsProvider)[other.id];
+    Future<void> until(bool Function() ready) async {
+      for (var i = 0; i < 200 && !ready(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    await until(() => shelf() != null);
     expect(shelf()!.surahs, 2);
     expect(shelf()!.bytes, 6);
 
@@ -203,7 +209,7 @@ void main() {
     }
     courier.onTheWay = 0;
     courier.arrived.add(other.id);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await until(() => shelf()!.isWhole && !shelf()!.isLoading);
     expect(shelf()!.isWhole, isTrue);
     expect(shelf()!.isLoading, isFalse);
 

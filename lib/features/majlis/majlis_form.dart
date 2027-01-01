@@ -6,6 +6,7 @@ import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
+import 'package:aqim/features/majlis/manners.dart';
 import 'package:aqim/features/quran/wird_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +41,7 @@ class _MajlisFormState extends ConsumerState<MajlisForm> {
 
   Future<void> _submit() async {
     if (_isBusy || !_form.currentState!.validate()) return;
+    if (!await agreeToManners(context, ref) || !mounted) return;
     setState(() {
       _isBusy = true;
       _error = null;

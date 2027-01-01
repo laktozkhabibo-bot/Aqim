@@ -15,6 +15,12 @@ const MESSAGE_LETTERS = 400;
 const MESSAGE_DAYS = 30;
 /** Messages one member may send in a minute. */
 const MESSAGE_PACE = 12;
+const MAX_BARRED = 200;
+/** Why a message or a member is reported, in the order the app lists them. */
+const REASONS = 5;
+/** Reports one member may send in an hour. */
+const REPORT_PACE = 6;
+const REPORT_DAYS = 90;
 const SURAHS = 114;
 /** Phones older than 1.3 expect these fields; there is no shared khatma. */
 const LEGACY = { round: 1, covered: '0'.repeat(PAGES), claims: {} };
@@ -71,6 +77,10 @@ const cleanMessage = (value) => {
   if (text.length === 0 || Array.from(text).length > MESSAGE_LETTERS) throw new Refusal(400, 'bad_text');
   return text;
 };
+
+/** A random number the app made for itself; only its digest is kept. */
+const phoneOf = async (body) =>
+  typeof body.phone === 'string' && /^[0-9a-f]{32}$/.test(body.phone) ? digest(body.phone) : null;
 
 const whole = (value, low, high, code) => {
   if (!Number.isInteger(value) || value < low || value > high) throw new Refusal(400, code);
@@ -137,6 +147,19 @@ export default {
       return json({ error: 'server' }, 500);
     }
   },
+
+  /** Carries out what was decided on each report (see README), and forgets old ones. */
+  async scheduled(_, env) {
+    const decided = await env.REPORTS.prepare(
+      'SELECT id, code, member, message, action FROM reports WHERE action IS NOT NULL AND done_at IS NULL LIMIT 50',
+    ).all();
+    for (const report of decided.results) {
+      await env.ROOMS.get(env.ROOMS.idFromName(report.code)).judge(report);
+      await env.REPORTS.prepare('UPDATE reports SET done_at = ? WHERE id = ?').bind(new Date().toISOString(), report.id).run();
+    }
+    const oldest = new Date(Date.now() - REPORT_DAYS * 86_400_000).toISOString();
+    await env.REPORTS.prepare('DELETE FROM reports WHERE at < ?').bind(oldest).run();
+  },
 };
 
 export class Room extends DurableObject {
@@ -153,6 +176,24 @@ export class Room extends DurableObject {
     });
   }
 
+  /** «delete» takes the message away, «remove» its writer as well, «close» the whole session. */
+  async judge({ action, member, message }) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      this.room = await this.ctx.storage.get('room');
+      if (!this.room) return;
+      if (action === 'close') return this.ctx.storage.deleteAll();
+      this.members = await this.ctx.storage.list({ prefix: 'm:' });
+      if (message !== null) this.room.chat = this.chat().filter((m) => m.n !== message);
+      const other = this.members.get(`m:${member}`);
+      if (action === 'remove' && other) {
+        this.bar(other);
+        await this.erase(other);
+      } else {
+        await this.ctx.storage.put('room', this.room);
+      }
+    });
+  }
+
   async route(action, body, authorization, code) {
     this.room = await this.ctx.storage.get('room');
     if (action === 'create') return this.create(body, code);
@@ -160,6 +201,7 @@ export class Room extends DurableObject {
     this.members = await this.ctx.storage.list({ prefix: 'm:' });
     if (action === 'POST join') return this.join(body);
     const me = await this.identify(authorization);
+    me.phone ??= await phoneOf(body);
     switch (action) {
       case 'GET':
         return this.view(me);
@@ -171,6 +213,10 @@ export class Room extends DurableObject {
         return this.say(me, body);
       case 'POST unsay':
         return this.unsay(me, body);
+      case 'POST block':
+        return this.block(me, body);
+      case 'POST report':
+        return this.report(me, body);
       case 'PATCH me':
         return this.edit(me, body);
       case 'DELETE me':
@@ -206,6 +252,8 @@ export class Room extends DurableObject {
   }
 
   async join(body) {
+    const phone = await phoneOf(body);
+    if (phone && this.room.barred?.includes(phone)) throw new Refusal(403, 'barred');
     if (this.members.size >= MAX_MEMBERS) throw new Refusal(409, 'full');
     const joined = await this.admit(body);
     this.note(joined.member, 'joined');
@@ -226,6 +274,7 @@ export class Room extends DurableObject {
       total: 0,
       now: null,
       seenAt: Date.now(),
+      phone: await phoneOf(body),
     };
     this.members.set(`m:${member.id}`, member);
     return { member, token };
@@ -339,7 +388,48 @@ export class Room extends DurableObject {
     if (this.room.owner !== me.id) throw new Refusal(403, 'not_owner');
     const other = this.members.get(`m:${body.id}`);
     if (!other || other.id === me.id) throw new Refusal(404, 'no_member');
+    if (body.bar === true) this.bar(other);
     await this.erase(other);
+    return this.view(me);
+  }
+
+  /** The same phone cannot come back with the code. Saved by the caller. */
+  bar(member) {
+    if (member.phone) this.room.barred = [...(this.room.barred ?? []), member.phone].slice(-MAX_BARRED);
+  }
+
+  /** What a blocked member writes is no longer sent to [me], even if they leave and return. */
+  async block(me, body) {
+    const other = this.members.get(`m:${body.id}`);
+    if (!other || other.id === me.id) throw new Refusal(404, 'no_member');
+    const rest = (me.blocked ?? []).filter((b) => b !== other.id && b !== other.phone);
+    me.blocked = body.on === false ? rest : [...rest, other.id, ...(other.phone ? [other.phone] : [])].slice(-2 * MAX_BARRED);
+    await this.save(me);
+    return this.view(me);
+  }
+
+  hasBlocked(me, member) {
+    return member.id !== me.id && (me.blocked ?? []).some((b) => b === member.id || b === member.phone);
+  }
+
+  /** Copies a member's name, or one message, to the list the developer reviews. */
+  async report(me, body) {
+    const reason = whole(body.reason, 0, REASONS - 1, 'bad_reason');
+    const message = body.n == null ? null : this.chat().find((m) => m.n === body.n);
+    const other = this.members.get(`m:${message ? message.by : body.id}`);
+    if (message === undefined || !other || other.id === me.id) throw new Refusal(404, 'no_member');
+    const recent = (me.reports ?? []).filter((at) => Date.now() - at < 3_600_000);
+    if (recent.length >= REPORT_PACE) throw new Refusal(429, 'slow_down');
+    await this.env.REPORTS.prepare(
+      'INSERT INTO reports (at, code, session, reporter, member, name, message, text, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        new Date().toISOString(), this.room.code, this.room.name, me.id,
+        other.id, other.name, message?.n ?? null, message?.text ?? null, reason,
+      )
+      .run();
+    me.reports = [...recent, Date.now()];
+    await this.save(me);
     return this.view(me);
   }
 
@@ -398,16 +488,17 @@ export class Room extends DurableObject {
   view(me) {
     const room = this.room;
     const members = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt);
+    const blocked = new Set(members.filter((m) => this.hasBlocked(me, m)).map((m) => m.id));
     return {
       code: room.code,
       name: room.name,
       owner: room.owner,
       ...LEGACY,
-      events: room.events.filter((e) => !RETIRED.includes(e.kind)).toReversed(),
-      chat: this.chat(),
+      events: room.events.filter((e) => !RETIRED.includes(e.kind) && !blocked.has(e.by)).toReversed(),
+      chat: this.chat().filter((m) => !blocked.has(m.by)),
       serverTime: Date.now(),
       members: members.map((m) => {
-        const shown = { id: m.id, name: m.name, hidden: m.hidden, joinedAt: m.joinedAt };
+        const shown = { id: m.id, name: m.name, hidden: m.hidden, joinedAt: m.joinedAt, ...(blocked.has(m.id) && { blocked: true }) };
         if (m.hidden && m.id !== me.id) return shown;
         const reading = m.now && Date.now() - m.now.at < READING_NOW_MS ? m.now.page : null;
         const days = Object.fromEntries(

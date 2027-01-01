@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:aqim/data/names.dart' show epochDay;
 import 'package:flutter/foundation.dart';
@@ -22,6 +24,16 @@ const cheerPhrases = [
   'تعاونّا على البر والتقوى',
 ];
 
+/// Why a member is reported. The server stores only the position, so the order
+/// must never change.
+const reportReasons = [
+  'إساءة أو سخرية',
+  'كلام فاحش',
+  'تهديد أو كراهية',
+  'إعلان أو احتيال',
+  'شيء آخر',
+];
+
 /// One reader as the session shows them. Hidden members have no numbers.
 @immutable
 class Member {
@@ -35,6 +47,7 @@ class Member {
     required this.readingPage,
     required this.joinedDay,
     this.surah,
+    this.isBlocked = false,
   });
 
   factory Member.fromJson(Map<String, dynamic> json) => Member(
@@ -53,6 +66,7 @@ class Member {
       DateTime.fromMillisecondsSinceEpoch(json['joinedAt'] as int),
     ),
     surah: json['surah'] as int?,
+    isBlocked: json['blocked'] as bool? ?? false,
   );
 
   final String id;
@@ -74,6 +88,9 @@ class Member {
 
   /// The surah that is their daily wird, or null for pages of any kind.
   final int? surah;
+
+  /// Blocked by me: the server sends me none of their words.
+  final bool isBlocked;
 
   int readOn(DateTime day) => days[epochDay(day)] ?? 0;
 
@@ -209,6 +226,7 @@ enum MajlisProblem {
   offline('لا اتصال بالإنترنت الآن. حاول بعد قليل.'),
   noSession('لا جلسة بهذا الرمز. راجع الرمز مع من أرسله.'),
   notMember('لم تعد عضوًا في هذه الجلسة.'),
+  barred('أخرجك مدير الجلسة منها، فلا تعود إليها.'),
   full('اكتملت الجلسة، وأقصى عدد فيها 50.'),
   slowDown('مهلًا، حاول بعد دقيقة.'),
   badName('اكتب اسمًا أقصر.'),
@@ -221,6 +239,7 @@ enum MajlisProblem {
   static MajlisProblem fromCode(Object? code) => switch (code) {
     'no_session' => noSession,
     'not_member' => notMember,
+    'barred' => barred,
     'full' => full,
     'slow_down' => slowDown,
     'bad_name' => badName,
@@ -247,7 +266,12 @@ typedef Joined = ({Majlis majlis, String id, String token});
 
 /// Talks to the session server, which keeps nicknames, page numbers and the chat.
 class MajlisApi {
-  MajlisApi([http.Client? client]) : _client = client ?? http.Client();
+  MajlisApi([http.Client? client, this.phone])
+    : _client = client ?? http.Client();
+
+  /// A random number for this installation, so that a session's owner can keep
+  /// someone out. It says nothing about the device.
+  final String? phone;
 
   static const _base = 'https://aqim-wird.meysarasalem.workers.dev/v1/sessions';
   static const _patience = Duration(seconds: 15);
@@ -308,7 +332,7 @@ class MajlisApi {
     if (body != null) {
       request
         ..headers['content-type'] = 'application/json; charset=utf-8'
-        ..body = jsonEncode(body);
+        ..body = jsonEncode({...body, 'phone': ?phone});
     }
     try {
       final response = await http.Response.fromStream(
@@ -331,7 +355,20 @@ class MajlisApi {
   }
 }
 
-final majlisApiProvider = Provider<MajlisApi>((ref) => MajlisApi());
+final majlisApiProvider = Provider<MajlisApi>((ref) {
+  const key = 'phone';
+  final preferences = ref.watch(preferencesProvider);
+  var phone = preferences.getString(key);
+  if (phone == null) {
+    final random = Random.secure();
+    phone = [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+    unawaited(preferences.setString(key, phone));
+  }
+  return MajlisApi(null, phone);
+});
 
 /// Letters and digits the server uses in codes.
 final _codeLetters = RegExp('[^A-HJ-NP-Z2-9]');

@@ -42,6 +42,9 @@ node --test server/test/room.test.mjs   # needs miniflare 4
 cd server && npx wrangler deploy
 ```
 
+Reports of members and messages go to the D1 database `aqim-reports` (`server/reports.sql`). Setting a row's
+`action` to `delete`, `remove` or `close` has the server do it within ten minutes.
+
 The app's address for it is in `lib/data/majlis_api.dart`.
 
 ## Build
@@ -50,6 +53,7 @@ The app's address for it is in `lib/data/majlis_api.dart`.
 flutter pub get
 flutter test
 flutter build apk --release
+AQIM_STORE=1 flutter build appbundle --release   # for Google Play
 ```
 
 Release signing reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,

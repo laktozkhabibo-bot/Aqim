@@ -45,6 +45,11 @@ android {
         }
     }
 
+    // AQIM_STORE=1 builds for Google Play, which restricts one permission.
+    if (System.getenv("AQIM_STORE") == "1") {
+        sourceSets.getByName("release").manifest.srcFile("src/store/AndroidManifest.xml")
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

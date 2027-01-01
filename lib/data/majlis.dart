@@ -377,8 +377,30 @@ class MajalisNotifier extends Notifier<Majalis> {
     required bool isHidden,
   }) => _act(code, 'PATCH', 'me', {'nick': nick, 'hidden': isHidden});
 
-  Future<MajlisProblem?> removeMember(String code, String member) =>
-      _act(code, 'POST', 'remove', {'id': member});
+  /// With [bar], their phone cannot come back with the code.
+  Future<MajlisProblem?> removeMember(
+    String code,
+    String member, {
+    required bool bar,
+  }) => _act(code, 'POST', 'remove', {'id': member, 'bar': bar});
+
+  Future<MajlisProblem?> block(
+    String code,
+    String member, {
+    required bool on,
+  }) => _act(code, 'POST', 'block', {'id': member, 'on': on});
+
+  /// [reason] is a place in [reportReasons].
+  Future<MajlisProblem?> reportMember(
+    String code,
+    String member,
+    int reason, {
+    int? message,
+  }) => _act(code, 'POST', 'report', {
+    'id': member,
+    'n': ?message,
+    'reason': reason,
+  });
 
   /// Leaves and erases my data there. Needs a connection, so that nothing of
   /// mine is left behind unnoticed.

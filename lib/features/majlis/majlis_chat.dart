@@ -9,6 +9,7 @@ import 'package:aqim/data/majlis.dart';
 import 'package:aqim/data/majlis_api.dart';
 import 'package:aqim/features/home_screen.dart';
 import 'package:aqim/features/majlis/majlis_screen.dart';
+import 'package:aqim/features/majlis/manners.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -189,6 +190,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _send(List<Member> members) async {
     final text = _text.text.trim();
     if (text.isEmpty || _isSending) return;
+    if (!await agreeToManners(context, ref) || !mounted) return;
     setState(() => _isSending = true);
     final problem = await _majalis.say(
       widget.code,
@@ -271,6 +273,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 unawaited(Clipboard.setData(ClipboardData(text: message.text)));
               },
             ),
+            if (!isMine) ...[
+              ListTile(
+                leading: const SignIcon(Sign.shield),
+                title: const Text('أبلغ عن الرسالة'),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(
+                    showReportSheet(
+                      context,
+                      code: majlis.code,
+                      memberId: message.by,
+                      name: message.name,
+                      message: message.number == null ? null : message,
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const SignIcon(Sign.close),
+                title: Text('احجب ${message.name} عني'),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(
+                    report(
+                      context,
+                      _majalis.block(majlis.code, message.by, on: true),
+                      done:
+                          'حُجب ${message.name} عنك. '
+                          'وتلغي الحجب من قائمة أهل الجلسة.',
+                    ),
+                  );
+                },
+              ),
+            ],
             if (message.number case final number?
                 when isMine || majlis.owner == me.id)
               ListTile(
@@ -509,6 +545,7 @@ class _Bubble extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            onTap: onOpen,
             onLongPress: onOpen,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),

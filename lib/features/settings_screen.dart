@@ -7,8 +7,10 @@ import 'package:aqim/data/models.dart';
 import 'package:aqim/data/providers.dart';
 import 'package:aqim/data/reading.dart';
 import 'package:aqim/features/desktop.dart';
+import 'package:aqim/features/home_screen.dart';
 import 'package:aqim/features/outside_settings.dart';
 import 'package:aqim/features/permits_screen.dart';
+import 'package:aqim/features/privacy_screen.dart';
 import 'package:aqim/features/sound_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +95,10 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             child: const Text('المطور والمبرمج'),
+          ),
+          TextButton(
+            onPressed: () => push(context, const PrivacyScreen()),
+            child: const Text('سياسة الخصوصية'),
           ),
           TextButton(
             onPressed: () =>

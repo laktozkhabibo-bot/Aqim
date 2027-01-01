@@ -8,6 +8,7 @@ rm -rf "$out"
 mkdir -p "$out/public"
 cp -r "$(dirname "$0")/public/." "$out/public/"
 cp "$(dirname "$0")/worker.js" "$(dirname "$0")/wrangler.jsonc" "$out/"
+python3 -I "$(dirname "$0")/privacy.py" "$(dirname "$0")/../assets/data/privacy.txt" "$out/public/privacy"
 cut_up() { # address, file, type
   name=$(basename "$2")
   mkdir -p "$out/public/parts/$name"
